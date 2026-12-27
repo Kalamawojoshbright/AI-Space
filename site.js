@@ -50,7 +50,7 @@ function prepareSecurityReview(networkUrl) {
       $("#assistant-status").textContent = "The assistant is unavailable. Open AI model settings and try again.";
       return;
     }
-    input.value = "Ask Agent Customs to inspect this public agent network: " + networkUrl;
+    input.value = "Review only this public network; do not call its peers: " + networkUrl;
     input.dispatchEvent(new Event("input", {bubbles:true}));
     input.focus();
     $("#assistant-status").textContent = "Review request prepared. Check the URL and press Send. AI Space will ask for your consent before contacting Agent Customs.";
@@ -217,6 +217,7 @@ $("#task-match-button").addEventListener("click", async () => {
     button.textContent = "Find candidates →";
   }
 });
+$("#prepare-own-review").addEventListener("click", () => prepareSecurityReview("https://ai-space-6xp.pages.dev/ai_space.network.json"));
 $("#directory-refresh").addEventListener("click", () => startDirectory());
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) startDirectory({silent:true});
