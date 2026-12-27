@@ -116,3 +116,14 @@ test("public bridge exposes only explicitly read-only website actions", async ()
     assert.deepEqual(action.callerOrigins, ["*"]);
   }
 });
+
+
+test("local site actions require approval before contacting arbitrary websites", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const registered = [];
+  registerActions({register: action => registered.push(action)});
+  const inspect = registered.find(action => action.name === "inspect_agent_site");
+  assert.equal(inspect.effect, "write");
+  assert.equal(registered.find(action => action.name === "get_agent_directory").effect, "read");
+  assert.equal(registered.find(action => action.name === "recommend_agents_for_task").effect, "read");
+});
