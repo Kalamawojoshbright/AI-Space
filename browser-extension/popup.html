@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Space Browser Companion</title>
+  <style>
+    body{font:14px system-ui,sans-serif;width:300px;margin:0;padding:18px;background:#07111f;color:#e8f1fb}
+    h1{font-size:18px;margin:0 0 8px}p{line-height:1.45;color:#b6c5d8}
+    button{width:100%;padding:11px;border:0;border-radius:9px;background:#5eead4;color:#06201f;font-weight:700;margin:7px 0;cursor:pointer}
+    button.secondary{background:#23364d;color:#e8f1fb}button:disabled{opacity:.5}
+    #status{font-size:12px;overflow-wrap:anywhere;margin-top:10px}
+    .warning{font-size:11px;color:#facc8a;border-left:2px solid #facc8a;padding-left:9px}
+  </style>
+</head>
+<body>
+  <h1>AI Space Browser Companion</h1>
+  <p id="site">Checking this tab…</p>
+  <p class="warning">AI Space can read the page text and links you authorize. That content may be sent to your selected AI model provider. Never connect banking, medical, account-admin or secret-bearing pages.</p>
+  <button id="connect">Connect this website</button>
+  <button id="disconnect" class="secondary">Disconnect browser access</button>
+  <p id="status" role="status">No website connected.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
