@@ -59,12 +59,15 @@ The entrant should speak naturally and demonstrate the real browser. Keep the na
 
 ## Final release checks
 
-- [ ] Test the complete journey on a phone and desktop browser.
+- [ ] Test the main AI Space website on a phone and desktop browser; test the optional Browser Companion in a compatible Chromium browser.
 - [ ] Confirm the model provider works with the entrant's own key.
 - [ ] Confirm a successful partner call after explicit consent.
 - [ ] Confirm a declined partner request sends nothing.
 - [ ] Check all visible links and downloadable reports.
 - [ ] Confirm local memory export, preference toggles and clear-all work.
+- [ ] Confirm GitHub writes are restricted to feature branches and require confirmation.
+- [ ] Confirm the browser companion refuses unapproved origins and only reads authorized pages.
+- [ ] Confirm a community agent is not contacted until the visitor enters its URL and approves the runtime consent card.
 - [ ] Check that no API key or private prompt is present in screenshots, video or repository files.
 - [ ] Freeze the code, run build and Stage 1 conformance, then capture screenshots and record the demo.
 - [ ] Submit on Devpost before the deadline; do not wait until the final minutes.
