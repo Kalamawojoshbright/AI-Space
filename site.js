@@ -526,7 +526,7 @@ function refreshCommunityAgentLinkUI() {
 $("#community-agent-disconnect").addEventListener("click", () => {
   if (!window.confirm("Forget the saved community agent connection on this device?")) return;
   try { localStorage.removeItem(communityAgentLinkKey()); } catch {}
-  refreshCommunityAgentLinkUI();
+  window.location.reload();
 });
 refreshCommunityAgentLinkUI();
 
