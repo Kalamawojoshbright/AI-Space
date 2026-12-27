@@ -142,6 +142,9 @@ test("assistant task-discovery action writes to the same local task memory", asy
     await action.execute({task:"find security agents"});
     assert.equal(readMemory().taskMatches.length, 1);
     assert.equal(readMemory().taskMatches[0].task, "find security agents");
+    assert.equal(readMemory().toolCalls.length, 1);
+    assert.equal(readMemory().toolCalls[0].toolName, "recommend_agents_for_task");
+    assert.equal(readMemory().toolCalls[0].category, "discovery");
   } finally {
     globalThis.fetch = originalFetch;
   }
