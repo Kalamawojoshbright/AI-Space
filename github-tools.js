@@ -231,7 +231,7 @@ export function registerGitHubActions(actions) {
       if (branch === repository.default_branch) throw new Error("I only write files to a feature branch. Create a separate branch first.");
       const body = { message: args.message, content: encodeBase64(args.content), branch };
       if (args.sha) body.sha = args.sha;
-      const result = await githubRequest(root + "/contents/" + encodePath(args.path), {
+      const result = await githubRequest(root + "/contents/" + safeFilePath(args.path), {
         method: "PUT",
         body
       });
