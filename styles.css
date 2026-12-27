@@ -325,3 +325,7 @@ body{
 .quiet-button:hover{border-color:var(--cyan);color:var(--cyan)}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff12}
 @media(max-width:520px){.inspection-history{padding:15px}.history-row{align-items:flex-start}.history-meta{align-items:end}.history-info small{max-width:190px}}
+
+.overview-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:850px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.overview-stats{grid-template-columns:1fr}}
