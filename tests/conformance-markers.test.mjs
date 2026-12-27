@@ -8,4 +8,5 @@ test("the live AI Space page exposes official agent conformance start, input and
   assert.match(html,/data-agent-check="start"/);
   assert.match(runtimeUi,/id="ns-input"[^>]*data-agent-check="input"/);
   assert.match(runtimeUi,/id="ns-send"[^>]*data-agent-check="send"/);
+  assert.match(runtimeUi,/id="ns-key"[^>]*data-agent-check="key"/);
 });
