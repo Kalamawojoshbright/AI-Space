@@ -334,6 +334,43 @@ function renderMemoryControls() {
   const partners = $("#memory-remember-partners");
   if (tasks) tasks.checked = summary.preferences.rememberTaskHistory;
   if (partners) partners.checked = summary.preferences.rememberPartnerCalls;
+
+  const recurring = $("#memory-recurring-agents");
+  if (recurring) {
+    recurring.replaceChildren();
+    if (summary.recurringCandidates.length) {
+      for (const candidate of summary.recurringCandidates) {
+        const row = make("div", "memory-row");
+        const link = make("a", "agent-open-link", candidate.name);
+        link.href = candidate.siteUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        row.append(link, make("small", "", candidate.matches + " task match(es) · " + candidate.matchedTerms.join(", ")));
+        recurring.append(row);
+      }
+    } else {
+      recurring.append(make("p", "muted", "No task matches saved yet."));
+    }
+  }
+
+  const partnerRoot = $("#memory-partner-stats");
+  if (partnerRoot) {
+    partnerRoot.replaceChildren();
+    if (summary.partnerStats.length) {
+      for (const partner of summary.partnerStats) {
+        const row = make("div", "memory-row");
+        const link = make("a", "agent-open-link", partner.brand || partner.peerOrigin);
+        link.href = partner.peerOrigin;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const average = partner.averageDurationMs === null ? "duration unavailable" : "avg " + (partner.averageDurationMs / 1000).toFixed(1) + "s";
+        row.append(link, make("small", "", partner.calls + " call(s) · " + partner.successes + " succeeded · " + partner.failures + " failed · " + average));
+        partnerRoot.append(row);
+      }
+    } else {
+      partnerRoot.append(make("p", "muted", "No partner calls saved yet."));
+    }
+  }
   updateOverviewMemory();
 }
 function renderInspectionHistory() {
