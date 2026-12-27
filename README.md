@@ -78,7 +78,7 @@ node --test tests/*.test.mjs
 
 ## Competition submission
 
-AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). The [submission checklist](docs/submission_checklist.md) tracks conformance, live partner testing, judging criteria, screenshots and the required short browser demo.
+AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). The [submission checklist](docs/submission_checklist.md) tracks conformance, live partner testing and judging criteria; the [95-second demo script](docs/demo_script.md) prepares the entrant-voiced browser walkthrough.
 
 ## Project status
 
