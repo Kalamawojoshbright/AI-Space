@@ -81,6 +81,8 @@ async function startDirectory() {
     const result = await getAgentDirectory();
     directoryEntries = result.entries;
     directoryCount.textContent = result.total + " listed websites";
+    const overviewCount = $("#overview-directory-count");
+    if (overviewCount) overviewCount.textContent = result.total.toLocaleString() + " agents";
     directoryStatus.textContent = "Loaded from the public Open Agentic Web contributed-agent directory.";
     renderDirectory(directoryEntries);
   } catch (error) {
