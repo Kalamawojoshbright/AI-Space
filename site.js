@@ -300,6 +300,21 @@ $("#inspect-form").addEventListener("submit", async event => {
 
 async function startAssistant() {
   const status = $("#assistant-status");
+  const app = $("#agent-app");
+  const markControls = () => {
+    const controls = [
+      ["#ns-key", "key"],
+      ["#ns-apply", "key-save"],
+      ["#ns-input", "input"],
+      ["#ns-send", "send"]
+    ];
+    for (const [selector, mark] of controls) {
+      const element = app.querySelector(selector);
+      if (element) element.dataset.agentCheck = mark;
+    }
+  };
+  const observer = new MutationObserver(markControls);
+  observer.observe(app, {childList:true, subtree:true});
   const siteBase = new URL("./", import.meta.url).href;
   try {
     const { boot } = await import("./runtime/index.js");
@@ -307,6 +322,7 @@ async function startAssistant() {
       originUrl: siteBase,
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href
     });
+    markControls();
     status.textContent = "Browser agent runtime loaded. Choose your LLM provider and key in AI model settings to start chatting.";
     return booted.engine;
   } catch (error) {
