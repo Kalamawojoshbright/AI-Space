@@ -9,7 +9,7 @@
 - **Inspection memory:** keeps the latest 10 public inspection reports in browser-local storage and supports reopening, copying and downloading JSON reports.
 - **Inspect:** browser-side checks for public manifest readability, network JSON structure, front-agent declarations and peer policy.
 - **AI Workspace:** the official Open Agentic Web browser runtime with visitor-controlled model/provider credentials (BYOK).
-- **Public agent bridge:** external agentic websites can request the three public read-only discovery, task-matching and inspection actions. No write actions are shared; the caller runtime requires visitor consent for cross-site network calls.
+- **Public agent bridge:** external agentic websites can request public directory and task-matching actions, plus a consent-gated external inspection action. The inspection does not mutate remote data, but contacting an arbitrary website requires visitor approval.
 - **Privacy boundary:** AI Space starts with read-only inspection actions. External peer networks are not enabled by default.
 
 ## Run locally
