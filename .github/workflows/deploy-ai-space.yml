@@ -1,0 +1,63 @@
+name: Build and deploy AI Space
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "site.js"
+      - "site-actions.js"
+      - "agent-audit.js"
+      - "agent-manifest.json"
+      - "links.json"
+      - "ai_space.hocon"
+      - "docs/agentic_websites.md"
+      - "skills/agentify-website/runtime/**"
+      - "skills/agentify-website/scripts/**"
+      - ".github/workflows/deploy-ai-space.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and validate the published agent network
+        run: |
+          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json
+          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --check
+      - name: Assemble the static website with the official runtime
+        run: |
+          mkdir -p _site/runtime _site/docs
+          cp index.html styles.css site.js site-actions.js agent-audit.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _site/
+          cp -R runtime/. _site/runtime/ 2>/dev/null || true
+          cp -R skills/agentify-website/runtime/. _site/runtime/
+          cp -R bridge _site/bridge
+          cp -R .well-known _site/.well-known
+          cp docs/agentic_websites.md _site/docs/agentic_websites.md
+          touch _site/.nojekyll
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          include-hidden-files: true
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
