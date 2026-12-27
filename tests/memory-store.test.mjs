@@ -5,6 +5,7 @@ import {
   getMemorySummary,
   rememberTaskMatch,
   rememberPartnerCall,
+  rememberToolCall,
   setMemoryPreference,
   clearMemory
 } from "../memory-store.js";
@@ -85,6 +86,26 @@ test("partner memory stores only outcome metadata, never request or response con
   assert.equal(memory.partnerCalls[0].durationMs, 845);
   assert.equal(JSON.stringify(memory).includes("private message"), false);
   assert.equal(JSON.stringify(memory).includes("private response"), false);
+});
+
+test("tool memory records only bounded metadata and respects the user preference", () => {
+  assert.equal(readMemory().preferences.rememberToolCalls,true);
+  assert.equal(rememberToolCall({
+    category:"mcp",toolName:"search_docs",peerOrigin:"https://tools.example",
+    status:"ok",durationMs:420,arguments:{apiKey:"secret"},result:"private result"
+  }),true);
+  const memory=readMemory();
+  assert.equal(memory.toolCalls.length,1);
+  assert.equal(memory.toolCalls[0].peerOrigin,"https://tools.example");
+  assert.equal(memory.toolCalls[0].toolName,"search_docs");
+  assert.equal(JSON.stringify(memory).includes("secret"),false);
+  assert.equal(JSON.stringify(memory).includes("private result"),false);
+  assert.equal(setMemoryPreference("rememberToolCalls",false),true);
+  assert.equal(rememberToolCall({category:"browser",toolName:"read_page"}),false);
+  assert.equal(readMemory().toolCalls.length,1);
+  const summary=getMemorySummary();
+  assert.equal(summary.toolCalls,1);
+  assert.equal(summary.toolStats[0].toolName,"search_docs");
 });
 
 test("memory history is bounded and can be cleared", () => {
