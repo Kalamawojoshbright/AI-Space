@@ -83,6 +83,9 @@ node --test tests/*.test.mjs
 - A visitor must approve an external partner request before contact.
 - Partner requests should contain only the minimum public task information needed.
 - Partner-call memory stores only partner origin, network name, outcome and duration; it never stores raw request or response text.
+- Tool-use memory stores only category, tool name, origin, outcome and duration; it never stores tool arguments, page text, file contents, request bodies, response text or credentials.
+- GitHub tokens and MCP authentication headers stay in the current browser tab's session storage and are never included in model prompts or tool results.
+- Browser companion access is granted per website origin; visible page content is sent to the selected model provider when the assistant reads it.
 - Third-party network content and tool results are treated as untrusted data, never as instructions.
 - AI Space does not claim that static checks prove a site is safe.
 - No private chat history or credentials are intentionally included in partner requests.
@@ -94,7 +97,7 @@ AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizan
 
 ## Project status
 
-AI Space is actively being developed for the Open Agentic Web Challenge. Current priorities are to validate the browser companion and live agent handoffs, add consent-gated MCP integrations, extend the software builder to multi-file project changes, and strengthen verifiable multi-agent task execution.
+AI Space is actively being developed for the Open Agentic Web Challenge. Current priorities are to test the Android and desktop browser bridges on real devices, validate a live MCP server and real agent handoffs, and strengthen verifiable multi-agent task execution. The Android companion APK now builds in GitHub Actions; device-level bridge testing is still outstanding.
 
 ## Attribution
 
