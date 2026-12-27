@@ -38,10 +38,11 @@ Exports:
 - `getMemorySummary()`
 - `rememberTaskMatch(task, result)`
 - `rememberPartnerCall(traceMetadata)`
+- `rememberToolCall(toolMetadata)
 - `setMemoryPreference(name, enabled)`
 - `clearMemory()`
 
-The store keeps bounded task-match and partner-outcome history in browser localStorage. Partner records contain only origin, network name, outcome and duration—not raw requests, responses, chat history or model keys. The summary aggregates recurring candidates, observed partner outcomes and local task-interest signals. It does not generate a trust score.
+The store keeps bounded task-match, partner-outcome and tool-use history in browser localStorage. Partner and tool records contain only category/tool name, origin, outcome and duration—not arguments, page text, raw requests, responses, chat history or model keys. The summary aggregates recurring candidates, observed partner outcomes, tool usage and local task-interest signals. It does not generate a trust score.
 
 If an assistant calls the local-summary action, its aggregate result is passed to the visitor's selected model provider for that turn. It is not automatically sent to external peers.
 
