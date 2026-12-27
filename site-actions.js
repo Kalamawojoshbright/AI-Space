@@ -1,5 +1,5 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch } from "./memory-store.js";
+import { rememberTaskMatch, getMemorySummary } from "./memory-store.js";
 
 export function registerActions(actions) {
   actions.register({
@@ -29,6 +29,14 @@ export function registerActions(actions) {
       rememberTaskMatch(args.task, result);
       return result;
     }
+  });
+
+  actions.register({
+    name: "get_local_learning_summary",
+    description: "Read the visitor's local AI Space learning summary: recurring task-matched agents and observed partner-call outcomes. This is browser-local usage history, not a trust rating or safety certification.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => getMemorySummary()
   });
 
   actions.register({
