@@ -185,3 +185,28 @@ body{
   #agent-app .ns-inputbar input{flex-basis:100%}
   #agent-app .ns-inputbar button{width:100%}
 }
+
+/* Multi-view application shell */
+.app-main{min-height:68vh}
+.app-view[hidden]{display:none!important}
+.app-view{animation:view-enter .22s ease both}
+@keyframes view-enter{from{opacity:.45;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.topbar{min-height:72px;display:flex;align-items:center;gap:28px}
+.workspace-nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.workspace-nav .nav-item{appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);font:600 13px inherit;padding:10px 14px;border-radius:10px;cursor:pointer}
+.workspace-nav .nav-item:hover{color:var(--text);background:rgba(139,180,255,.07)}
+.workspace-nav .nav-item.active{color:var(--text);background:rgba(101,234,216,.10);border-color:rgba(101,234,216,.28)}
+.app-view:not([data-page="overview"]){max-width:1160px;margin:0 auto;padding:58px 28px 80px;min-height:72vh}
+.app-view:not([data-page="overview"]) .section-heading{max-width:850px}
+#discover .search-wrap{margin:24px 0}
+#discover .directory-grid{margin-top:22px}
+#inspect .inspect-form{margin:28px 0}
+#assistant .privacy-note{margin:20px 0}
+#assistant #agent-app{margin-top:22px}
+@media(max-width:760px){
+ .topbar{height:auto;min-height:unset;flex-wrap:wrap;padding:12px 14px;gap:10px}
+ .workspace-nav{order:3;width:100%;margin:0;overflow-x:auto;justify-content:flex-start;padding:3px 0}
+ .workspace-nav .nav-item{flex:0 0 auto;padding:9px 12px}
+ .status-pill{margin-left:auto;font-size:10px}
+ .app-view:not([data-page="overview"]){padding:34px 16px 60px}
+}
