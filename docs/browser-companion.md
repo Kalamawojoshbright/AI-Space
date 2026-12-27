@@ -4,7 +4,7 @@ The optional browser companion gives AI Space a controlled way to read and navig
 
 ## Install the extension
 
-A packaged ZIP is produced by the **Package AI Space Browser Companion** workflow. Open the repository's **Actions** tab, select the latest successful run, and download the `ai-space-browser-companion` artifact. Extract it before loading the unpacked extension.
+A packaged ZIP is produced by the **Package AI Space Browser Companion** workflow. Open the [browser companion workflow runs](https://github.com/Kalamawojoshbright/AI-Space/actions/workflows/build-browser-companion.yml), select the latest successful run, and download the `ai-space-browser-companion` artifact. Extract it before loading the unpacked extension.
 
 1. Download the AI Space repository ZIP from [GitHub](https://github.com/Kalamawojoshbright/AI-Space) and extract it.
 2. Open the browser's Extensions page.
