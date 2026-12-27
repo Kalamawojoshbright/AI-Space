@@ -6,6 +6,7 @@ node --check site.js
 node --check site-actions.js
 node --check agent-audit.js
 node --check memory-store.js
+node --check github-tools.js
 node --check scripts/watch-directory.mjs
 node --test tests/*.test.mjs
 
@@ -23,7 +24,7 @@ node skills/agentify-website/scripts/build_network.mjs ai_space.hocon \
 
 rm -rf _site
 mkdir -p _site/runtime _site/docs
-cp index.html styles.css site.js site-actions.js agent-audit.js memory-store.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _headers _site/
+cp index.html styles.css site.js site-actions.js agent-audit.js memory-store.js github-tools.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _headers _site/
 cp -R skills/agentify-website/runtime/. _site/runtime/
 cp -R bridge _site/bridge
 cp -R .well-known _site/.well-known
