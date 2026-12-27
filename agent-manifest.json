@@ -85,9 +85,9 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "mcp_call_tool",
-      "mcp_list_tools",
       "mcp_connection_status",
+      "mcp_list_tools",
+      "mcp_call_tool",
       "get_agent_directory",
       "recommend_agents_for_task",
       "get_agent_customs_link",
