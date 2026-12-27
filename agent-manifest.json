@@ -77,7 +77,8 @@
     "agentTools": [
       "get_agent_directory",
       "recommend_agents_for_task",
-      "get_agent_customs_link"
+      "get_agent_customs_link",
+      "get_local_learning_summary"
     ]
   }
 }
