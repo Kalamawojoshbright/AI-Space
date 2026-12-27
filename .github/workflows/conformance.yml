@@ -9,6 +9,7 @@ on:
       - "site.js"
       - "site-actions.js"
       - "agent-audit.js"
+      - "memory-store.js"
       - "agent-manifest.json"
       - "ai_space.hocon"
       - "agent-mcp.json"
