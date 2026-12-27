@@ -146,3 +146,18 @@ test("learning summary aggregates observed partner outcomes and recurring task m
   assert.equal(summary.partnerStats[0].averageDurationMs, 200);
   assert.equal("trustScore" in summary.partnerStats[0], false);
 });
+
+
+test("assistant learning tool exposes aggregate history without raw task text", async () => {
+  rememberTaskMatch("private project details", {
+    candidates:[{name:"Example Agent",siteUrl:"https://example.test/",matchedTerms:["research"]}]
+  });
+  const { registerActions } = await import("../site-actions.js");
+  const registered = [];
+  registerActions({register: action => registered.push(action)});
+  const action = registered.find(item => item.name === "get_local_learning_summary");
+  const summary = action.execute();
+  assert.equal(summary.taskMatches, 1);
+  assert.equal(summary.recurringCandidates[0].name, "Example Agent");
+  assert.equal(JSON.stringify(summary).includes("private project details"), false);
+});
