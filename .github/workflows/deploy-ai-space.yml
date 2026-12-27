@@ -10,6 +10,7 @@ on:
       - "site.js"
       - "site-actions.js"
       - "agent-audit.js"
+      - "memory-store.js"
       - "agent-manifest.json"
       - "_headers"
       - "bridge/**"
