@@ -9,11 +9,15 @@
 - [x] Public agent manifest and network files are accessible.
 - [x] Browser runtime loads and the front agent starts.
 - [x] Website actions are registered and callable.
-- [x] External peer is explicitly allowlisted and uses a closed peer policy.
+- [x] Agent Customs is pre-allowed; additional peers are admitted only through a visitor-entered HTTPS link prompt and per-call consent.
+- [x] Community agent link slots persist locally and can be forgotten by the visitor.
 - [x] Consent appears before an external partner request.
 - [x] Declining consent sends no partner request.
 - [ ] Run one real model request with a visitor-configured provider key.
 - [ ] Complete one visitor-approved Agent Customs review of a public network and verify the returned assessment.
+- [ ] Install the browser companion in a compatible browser; authorize Google and one ordinary website; test search, page reading and same-origin navigation.
+- [ ] Connect GitHub with a fine-grained token; create a feature branch, commit a small multi-file change after confirmation and verify the Actions result.
+- [ ] Find a community agent, enter its public network URL through the link prompt, approve one call and verify the response.
 - [ ] Re-run the public conformance workflow after the final code freeze.
 
 The automated Stage 1 check has passed, but its model request was skipped because no conformance API key was configured. A passing conformance report is not a substitute for the two live tests above.
@@ -24,10 +28,10 @@ The challenge evaluates these four criteria equally:
 
 | Criterion | What AI Space should demonstrate |
 |---|---|
-| Technological implementation | A conforming open agentic website, live browser runtime, public network, working site actions, explicit peer policy and a real consent-gated partner call. |
-| Design | A coherent mobile-friendly journey: discover → match → inspect → request specialist review → learn from outcomes. |
-| Potential impact | Help independent developers and website owners discover agent networks and make better-informed decisions before connecting them. |
-| Quality of idea | Evidence-first discovery, peer-policy mapping, specialist security review, user-controlled local memory and scheduled directory monitoring. |
+| Technological implementation | A conforming agentic website, live browser runtime, public network, discovery and inspection actions, permission-scoped browser companion, GitHub software builder, visitor-directed agent links and consent-gated partner calls. |
+| Design | A coherent journey: discover → match → inspect → browse authorized sites → collaborate → build → verify → learn. |
+| Potential impact | Help independent developers discover specialists, browse the web with controlled agent access, build software and make better-informed decisions before connecting agents. |
+| Quality of idea | A first-person AI that can discover agents, use browser and GitHub tools, consult visitor-selected peers, verify work and improve from user-controlled local history. |
 
 ## Required Devpost materials
 
@@ -43,12 +47,13 @@ The challenge evaluates these four criteria equally:
 
 ## Recommended 100–110 second demo sequence
 
-1. **0–12 seconds — the problem:** agents are hard to discover and their declared capabilities are difficult to compare.
-2. **12–30 seconds — discovery:** refresh the directory, enter a task and show the evidence behind candidate matches.
-3. **30–48 seconds — inspection:** inspect a public network and show its manifest, declared tools and external peer policy.
-4. **48–75 seconds — collaboration:** prepare an Agent Customs review, send it, approve the consent card and show the returned security assessment. Use a real test, not a mock result.
-5. **75–92 seconds — memory:** show local task history, observed partner outcomes and user controls for export and deletion.
-6. **92–105 seconds — impact:** explain who benefits and how the open-source components can be reused.
+1. **0–10 seconds — the problem:** agents are hard to discover, websites are difficult for agents to operate safely, and AI coding tools need access to real projects.
+2. **10–24 seconds — discovery:** refresh the directory, enter a task and show evidence behind candidate matches.
+3. **24–36 seconds — inspection:** inspect a public network and show its manifest and peer policy.
+4. **36–50 seconds — browser:** use the installed companion to search Google or read an authorized website.
+5. **50–68 seconds — builder:** show a GitHub repository, feature branch, confirmed multi-file commit and successful Actions run.
+6. **68–84 seconds — collaboration:** connect a community agent or show a real Agent Customs review after consent. Never use a mock response.
+7. **84–95 seconds — learning and impact:** show local memory controls and explain who benefits.
 
 The entrant should speak naturally and demonstrate the real browser. Keep the narration factual: do not call static inspection a safety certification or claim an agent performed work that was not demonstrated.
 
