@@ -2,7 +2,7 @@
 
 **An AI that discovers, connects, reasons and builds.**
 
-AI Space is a first-person agentic AI for the Open Agentic Web. It understands goals, discovers independent agents, inspects public capabilities, browses websites through a permission-scoped companion, consults user-selected agents, builds software through visitor-authorized GitHub tools, verifies returned results and remembers selected local task, partner and tool-use metadata.
+AI Space is a first-person agentic AI for the Open Agentic Web. It understands goals, discovers independent agents, delegates software work to its specialist Builder agent, inspects public capabilities, browses websites through a permission-scoped companion, consults user-selected agents, builds software through visitor-authorized GitHub tools, verifies returned results and remembers selected local task, partner and tool-use metadata.
 
 **Live website:** https://ai-space-6xp.pages.dev/  
 **Open Agentic Web network:** https://ai-space-6xp.pages.dev/ai_space.network.json  
