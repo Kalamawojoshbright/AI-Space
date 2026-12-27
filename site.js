@@ -666,4 +666,4 @@ function startAssistantOnce() {
 
 startDirectory();
 const initialView = location.hash.replace("#", "");
-activateView(initialView || "overview", false);
+activateView(initialView || "assistant", false);
