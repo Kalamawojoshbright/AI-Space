@@ -45,11 +45,13 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Chrome
-        id: chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          install-dependencies: true
+      - name: Install Google Chrome with the system sandbox
+        run: |
+          wget --quiet https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --output-document=/tmp/google-chrome.deb
+          sudo apt-get update
+          sudo apt-get install --yes /tmp/google-chrome.deb
+          echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          google-chrome --version
 
       - name: Wait for matching Cloudflare production build
         if: github.event_name == 'push' || github.event_name == 'schedule'
@@ -74,7 +76,6 @@ jobs:
 
       - name: Run official Open Agentic Web conformance check
         env:
-          CHROME: ${{ steps.chrome.outputs.chrome-path }}
           TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
         run: |
           set -o pipefail
