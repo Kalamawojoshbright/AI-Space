@@ -17,6 +17,7 @@ on:
       - "skills/agentify-website/runtime/**"
       - "skills/agentify-website/scripts/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/deploy-ai-space.yml"
   workflow_dispatch:
 
