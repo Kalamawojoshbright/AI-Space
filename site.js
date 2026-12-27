@@ -18,7 +18,18 @@ function activateView(name, updateHash = true) {
 document.querySelectorAll("[data-view]").forEach(button => {
   button.addEventListener("click", () => activateView(button.dataset.view));
 });
-const initialView = location.hash.replace("#", "");
+
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener("click", event => {
+    const target = link.getAttribute("href").slice(1);
+    if (["discover", "inspect", "assistant", "overview"].includes(target)) {
+      event.preventDefault();
+      activateView(target);
+    }
+  });
+});
+window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
+\nconst initialView = location.hash.replace("#", "");
 activateView(initialView || "overview", false);
 
 import { getAgentDirectory, inspectAgentSite } from "./agent-audit.js";
