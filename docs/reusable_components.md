@@ -59,13 +59,19 @@ File: `github-tools.js`
 
 The GitHub integration uses the visitor's fine-grained token stored in the current browser tab's session storage. It can list repositories and file trees, read bounded text files, create feature branches, commit single or multiple files to a feature branch after confirmation, and inspect recent GitHub Actions runs. It blocks common secret-bearing file paths and never returns the token as a tool result. Repository names and file contents read by the assistant are sent to the selected model provider. See [GitHub builder setup](github-builder.md).
 
-## 5. Visitor-directed community peers
+## 5. Generic MCP tool hub
+
+File: `mcp-tools.js`
+
+The MCP connector uses the runtime's Streamable HTTP MCP client to initialize one visitor-selected HTTPS server, discover its tool schemas, and call tools by name. It blocks local/private endpoints and redirects, keeps optional auth headers in session storage, and requires visitor confirmation for every tool call. See [MCP setup](mcp-tools.md).
+
+## 6. Visitor-directed community peers
 
 File: `skills/agentify-website/runtime/peer-policy.js`
 
 The helper permits a new peer origin only when the visitor has just entered an exact HTTPS origin through the runtime link prompt and the network uses prompt mode. The runtime then adds that origin to its in-memory peer allowlist; the normal consent card still gates remote execution. Previously saved visitor links may be reused after reload, but each remote call still requires consent. Closed-policy networks remain closed.
 
-## 6. Scheduled directory monitor
+## 7. Scheduled directory monitor
 
 File: `scripts/watch-directory.mjs`
 
@@ -85,7 +91,7 @@ It fetches the public contributed-agent directory, compares it with a previous s
 
 Capability counts describe publisher-submitted supply. They are not user-demand measurements, quality rankings or safety assessments.
 
-## 7. Public bridge actions
+## 8. Public bridge actions
 
 File: `bridge/bridge-actions.js`
 
