@@ -335,6 +335,8 @@ body{
 .memory-row{display:grid;gap:3px;padding:9px 10px;border:1px solid #263d53;border-radius:9px;background:#0a1726;min-width:0}
 .memory-row .agent-open-link{font-size:10px;overflow-wrap:anywhere}
 .memory-row small{font-size:9px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.memory-signals{display:flex;gap:6px;flex-wrap:wrap}
+.memory-signal{display:inline-flex;padding:5px 8px;border:1px solid #35516c;border-radius:999px;background:#102238;color:#c4d6e8;font-size:9px}
 @media(max-width:600px){.memory-learning{grid-template-columns:1fr}}
 @media(max-width:520px){.inspection-history{padding:15px}.history-row{align-items:flex-start}.history-meta{align-items:end}.history-info small{max-width:190px}}
 
