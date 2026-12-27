@@ -29,7 +29,7 @@ flowchart TD
 
 - Directory records are public community submissions, not endorsements.
 - Static inspection reads public HTTPS files and validates basic structure. It does not execute inspected agents.
-- The bridge exposes public directory lookup and task-to-agent keyword matching as read actions. External website inspection is a consent-gated action because it contacts a third-party origin, although it does not mutate remote data.
+- The front agent can read the public directory and perform task-to-agent keyword matching. Manual website inspection requires the visitor to submit a URL in the Inspect workspace. The external bridge also offers an inspection action that requires visitor confirmation because it contacts a third-party origin, although it does not mutate remote data.
 - Bridge callers are unrestricted at the origin layer because the results are public. The Open Agentic Web caller runtime still obtains visitor consent before a cross-site network call.
 - No API key or private chat history is stored in the published artifacts.
 - The local inspection history is stored in browser-local storage on the visitor's device.
