@@ -99,8 +99,10 @@ export async function connectGitHubToken(value) {
   if (token.length < 20 || token.length > 300 || /\s/.test(token)) throw new Error("That does not look like a valid GitHub token.");
   const user = await githubRequest("/user", { token });
   if (!user?.login) throw new Error("GitHub did not return an account name. The token was not saved.");
-  try { globalThis.sessionStorage?.setItem(TOKEN_KEY, token); }
-  catch { throw new Error("This browser does not allow session storage, so I could not keep the token for this tab."); }
+  try {
+    if (!globalThis.sessionStorage?.setItem) throw new Error("unavailable");
+    globalThis.sessionStorage.setItem(TOKEN_KEY, token);
+  } catch { throw new Error("This browser does not allow session storage, so I could not keep the token for this tab."); }
   return { login: user.login };
 }
 
