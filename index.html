@@ -174,6 +174,17 @@
         <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
         <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
       </section>
+      <section class="task-match-panel" aria-labelledby="mcp-tools-title">
+        <div class="task-match-copy"><p class="eyebrow">TOOL HUB · MCP</p><h3 id="mcp-tools-title">Connect an MCP tool server</h3><p>Give me access to tools published by an MCP server you trust. I can discover its tools and call them with your confirmation.</p></div>
+        <form id="mcp-connect-form" class="task-match-input">
+          <input id="mcp-server-url" type="url" maxlength="2000" placeholder="https://your-server.example/mcp" required aria-label="MCP server HTTPS URL">
+          <select id="mcp-header-name" aria-label="Authentication header"><option value="Authorization">Authorization</option><option value="X-API-Key">X-API-Key</option><option value="None">No authentication header</option></select>
+          <input id="mcp-header-value" type="password" maxlength="500" placeholder="Optional authentication header value" autocomplete="new-password" aria-label="MCP authentication value">
+          <button class="button primary" type="submit" id="mcp-connect-button">Connect MCP server</button>
+        </form>
+        <p class="task-match-disclaimer">Use a trusted HTTPS MCP endpoint that allows CORS from AI Space. The endpoint and authentication header stay in this browser tab's session. Every MCP tool call requires your confirmation; results are sent to your selected AI model provider.</p>
+        <div class="directory-summary"><span id="mcp-connection-status" class="muted" role="status">No MCP server connected.</span><button class="quiet-button" type="button" id="mcp-disconnect" hidden>Disconnect MCP</button><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/blob/main/docs/mcp-tools.md" target="_blank" rel="noopener noreferrer">MCP setup and safety ↗</a></div>
+      </section>
       <section class="task-match-panel" aria-labelledby="browser-companion-title">
         <div class="task-match-copy"><p class="eyebrow">OPTIONAL BROWSER COMPANION</p><h3 id="browser-companion-title">Let me use websites</h3><p>Install the AI Space Browser Companion, then open a website and grant access to that site from the extension popup. I can read pages, search Google, navigate within an authorized site and click links after confirmation.</p></div>
         <div class="directory-summary"><span class="muted">Browser access is granted one website origin at a time. Page text you ask me to read is sent to your selected AI model provider.</span><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/tree/main/browser-extension" target="_blank" rel="noopener noreferrer">Install instructions and extension source ↗</a></div>
