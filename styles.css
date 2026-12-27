@@ -329,6 +329,13 @@ body{
 .memory-options label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}
 .memory-options input{accent-color:var(--cyan)}
 #memory-summary{overflow-wrap:anywhere}
+.memory-learning{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.memory-learning h4{font-size:11px;margin:0 0 8px;color:var(--text)}
+.memory-list{display:grid;gap:8px;min-width:0}
+.memory-row{display:grid;gap:3px;padding:9px 10px;border:1px solid #263d53;border-radius:9px;background:#0a1726;min-width:0}
+.memory-row .agent-open-link{font-size:10px;overflow-wrap:anywhere}
+.memory-row small{font-size:9px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){.memory-learning{grid-template-columns:1fr}}
 @media(max-width:520px){.inspection-history{padding:15px}.history-row{align-items:flex-start}.history-meta{align-items:end}.history-info small{max-width:190px}}
 
 .overview-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
