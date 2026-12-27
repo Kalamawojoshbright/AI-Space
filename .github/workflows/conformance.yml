@@ -1,6 +1,20 @@
 name: AI Space public conformance
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "site.js"
+      - "site-actions.js"
+      - "agent-audit.js"
+      - "agent-manifest.json"
+      - "ai_space.hocon"
+      - "bridge/**"
+      - "_headers"
+      - "scripts/build-site.sh"
+      - "skills/agentify-website/runtime/**"
   workflow_dispatch:
     inputs:
       site_url:
@@ -13,6 +27,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ai-space-public-conformance
+  cancel-in-progress: true
 
 jobs:
   conformance:
@@ -32,6 +50,26 @@ jobs:
         uses: browser-actions/setup-chrome@v1
         with:
           install-dependencies: true
+
+      - name: Wait for matching Cloudflare production build
+        if: github.event_name == 'push' || github.event_name == 'schedule'
+        env:
+          TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$TARGET_URL/build-info.json" --output /tmp/ai-space-build-info.json; then
+              DEPLOYED_SHA=$(node -p "require('/tmp/ai-space-build-info.json').commit || ''")
+              if [ "$DEPLOYED_SHA" = "$EXPECTED_SHA" ]; then
+                echo "Cloudflare is serving commit $DEPLOYED_SHA"
+                exit 0
+              fi
+            fi
+            echo "Waiting for Cloudflare to publish $EXPECTED_SHA (attempt $attempt/30)…"
+            sleep 10
+          done
+          echo "Cloudflare did not publish the expected commit within five minutes." >&2
+          exit 1
 
       - name: Run official Open Agentic Web conformance check
         env:
