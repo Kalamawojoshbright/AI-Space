@@ -92,7 +92,7 @@ public final class MainActivity extends Activity {
         addressInput.setSingleLine(true);
         addressInput.setTextSize(14);
         addressInput.setHint("https://website.example");
-        addressInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        addressInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         browserControls.addView(addressInput, new LinearLayout.LayoutParams(0, dp(46), 1));
         Button go = button("Go");
         browserControls.addView(go, new LinearLayout.LayoutParams(dp(62), dp(46)));
@@ -169,6 +169,7 @@ public final class MainActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (url != null && url.startsWith("about:")) return;
                 String origin = originOf(Uri.parse(url));
                 if (origin != null && !isOriginAllowed(origin)) {
                     view.stopLoading();
