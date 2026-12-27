@@ -76,7 +76,8 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_agent_directory",
-      "recommend_agents_for_task"
+      "recommend_agents_for_task",
+      "get_agent_customs_link"
     ]
   }
 }
