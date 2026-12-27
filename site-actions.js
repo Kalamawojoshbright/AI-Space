@@ -76,7 +76,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "get_local_learning_summary",
-    description: "Read the visitor's local AI Space learning summary: recurring task-matched agents and observed partner-call outcomes. The action runs locally, but its aggregate result is sent to the visitor's configured model provider as part of the current assistant turn. It is not exposed to external peers by this action and is not a trust rating or safety certification.",
+    description: "Read the visitor's local AI Space learning summary: recurring task-matched agents, partner-call outcomes and privacy-safe tool-use metadata. The action runs locally, but its aggregate result is sent to the visitor's configured model provider as part of the current assistant turn. It is not exposed to external peers by this action and is not a trust rating or safety certification.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: () => getMemorySummary()
