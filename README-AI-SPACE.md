@@ -1,41 +1,54 @@
 # AI Space
 
-AI Space is an evidence-first discovery website for the Open Agentic Web.
+**AI Space — Agent Discovery and Evidence Network** is an evidence-first interface for the Open Agentic Web. It helps visitors discover public agentic websites, inspect their published manifests and network definitions, and distinguish declared capabilities from verified behaviour.
 
-## Current milestone
+## Current product
 
-- Loads the community contributed-agent directory from \`docs/agentic_websites.md\`.
-- Lets visitors search the directory.
-- Inspects public HTTPS \`agent-manifest.json\` and declared network JSON files from the visitor's browser.
-- Reports structural evidence and clearly states what has not been tested.
-- Includes the official Open Agentic Web browser runtime and a BYOK chat assistant.
-- Uses read-only actions only; it does not execute third-party agents in this milestone.
+- **Overview:** a workspace dashboard with direct entry points and clear capability boundaries.
+- **Discover:** searchable community directory with filters for listings that publish a network link.
+- **Inspect:** browser-side checks for public manifest readability, network JSON structure, front-agent declarations and peer policy.
+- **AI Workspace:** the official Open Agentic Web browser runtime with visitor-controlled model/provider credentials (BYOK).
+- **Privacy boundary:** AI Space starts with read-only inspection actions. External peer networks are not enabled by default.
 
-## Build the network
+## Run locally
 
-Requires Node.js 22 or newer:
+Requires Node.js 22 or newer.
 
-\`\`\`sh
-node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json
-node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --check
-\`\`\`
+```sh
+bash scripts/build-site.sh
+```
 
-## Local preview
+The script checks JavaScript syntax, builds and validates the network artifact, and assembles a deployable static website in `_site/`.
 
-Serve the repository with the official server so the public artifacts have the right CORS headers:
+For a local preview using the official server:
 
-\`\`\`sh
+```sh
 node skills/agentify-website/scripts/serve_site.mjs . --port 8080
-\`\`\`
+```
 
-Open the local address printed by the server.
+## Cloudflare Pages deployment
 
-## Deployment
+Connect this repository to Cloudflare Pages with:
 
-The GitHub Actions workflow builds the network, copies the official runtime unchanged into the deployment folder, and publishes the site with GitHub Pages.
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `bash scripts/build-site.sh` |
+| Build output directory | `_site` |
+| Root directory | `/` |
+| Environment variable | `NODE_VERSION=22` |
 
-After enabling GitHub Pages with **GitHub Actions** as its source, each push to \`main\` deploys the site.
+GitHub Actions also runs the build and validation checks on pushes and saves the deployable `_site/` artifact. Cloudflare's Git integration handles production publishing.
 
 ## Evidence boundaries
 
-Static inspection checks browser readability, manifest structure, network JSON parsing, front-agent presence and declared peer policy. It does not execute a network, test an agent's task performance, certify safety, verify publisher identity or guarantee availability.
+A directory listing is a community submission, not an endorsement. A readable manifest or valid network JSON proves only that the browser could retrieve and structurally parse public files at that moment. Static inspection does **not** execute third-party agents, measure task performance, certify safety, verify publisher identity, or guarantee future availability.
+
+## Competition-readiness work remaining
+
+- Complete and record the official Stage 1 conformance check against the deployed public URL.
+- Add safe, consent-based behavioural testing with explicit user approval and bounded execution.
+- Add evidence-backed agent profiles and test history.
+- Implement multi-agent task planning and coordination only after peer permissions, execution isolation and failure handling are in place.
+- Produce a short demonstration showing discovery, inspection, and transparent evidence reporting.
