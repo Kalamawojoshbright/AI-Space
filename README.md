@@ -76,6 +76,10 @@ node --test tests/*.test.mjs
 - AI Space does not claim that static checks prove a site is safe.
 - No private chat history or credentials are intentionally included in partner requests.
 
+## Competition submission
+
+AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). The [submission checklist](docs/submission_checklist.md) tracks conformance, live partner testing, judging criteria, screenshots and the required short browser demo.
+
 ## Project status
 
 AI Space is actively being developed for the Open Agentic Web Challenge. Current priorities are to finish partner-integration validation, strengthen discovery and inspection evidence, build transparent multi-agent task coordination, and add user-controlled learning from completed tasks.
