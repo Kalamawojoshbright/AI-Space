@@ -21,6 +21,18 @@ function encodePath(path) {
   return path.split("/").map(encodeURIComponent).join("/");
 }
 
+function safeFilePath(path) {
+  const encoded = encodePath(path);
+  const normalized = path.toLowerCase();
+  const baseName = normalized.split("/").pop();
+  if (baseName === ".env" || (baseName.startsWith(".env.") && baseName !== ".env.example") ||
+      [".npmrc","credentials.json","id_rsa","id_ed25519"].includes(baseName) ||
+      /\.(pem|key|p12|pfx)$/.test(baseName) || /(^|\/)secrets?(\/|$)/.test(normalized)) {
+    throw new Error("Secret and credential file paths are blocked.");
+  }
+  return encoded;
+}
+
 function repoPath(owner, repo) {
   const valid = /^[A-Za-z0-9_.-]{1,100}$/;
   if (!valid.test(owner || "") || !valid.test(repo || "") || owner === "." || owner === ".." || repo === "." || repo === "..") {
@@ -151,7 +163,7 @@ export function registerGitHubActions(actions) {
       additionalProperties: false
     },
     execute: async args => {
-      const route = repoPath(args.owner, args.repo) + "/contents/" + encodePath(args.path) +
+      const route = repoPath(args.owner, args.repo) + "/contents/" + safeFilePath(args.path) +
         (args.ref ? "?ref=" + encodeURIComponent(args.ref) : "");
       const file = await githubRequest(route);
       if (Array.isArray(file) || file.type !== "file" || file.encoding !== "base64" || typeof file.content !== "string") {
@@ -271,13 +283,7 @@ export function registerGitHubActions(actions) {
       const seen = new Set();
       let totalBytes = 0;
       for (const file of args.files) {
-        encodePath(file.path);
-        const normalized = file.path.toLowerCase();
-        const baseName = normalized.split("/").pop();
-        if ([".env",".npmrc","id_rsa","id_ed25519"].includes(baseName) ||
-            /\.(pem|key|p12|pfx)$/.test(baseName) || /(^|\/)secrets?(\/|$)/.test(normalized)) {
-          throw new Error("Secret and credential file paths are blocked.");
-        }
+        safeFilePath(file.path);
         if (seen.has(file.path)) throw new Error("A batch cannot contain the same file path twice.");
         seen.add(file.path);
         totalBytes += new TextEncoder().encode(file.content).length;
