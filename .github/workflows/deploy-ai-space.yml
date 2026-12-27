@@ -16,7 +16,7 @@ on:
       - "bridge/**"
       - "links.json"
       - "ai_space.hocon"
-      - "docs/agentic_websites.md"
+      - "docs/**"
       - "skills/agentify-website/runtime/**"
       - "skills/agentify-website/scripts/**"
       - "scripts/**"
