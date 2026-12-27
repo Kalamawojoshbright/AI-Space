@@ -309,12 +309,12 @@ async function startAssistant() {
       ["#ns-send", "send"]
     ];
     for (const [selector, mark] of controls) {
-      const element = app.querySelector(selector);
+      const element = document.querySelector(selector);
       if (element) element.dataset.agentCheck = mark;
     }
   };
   const observer = new MutationObserver(markControls);
-  observer.observe(app, {childList:true, subtree:true});
+  observer.observe(document.body, {childList:true, subtree:true});
   const siteBase = new URL("./", import.meta.url).href;
   try {
     const { boot } = await import("./runtime/index.js");
