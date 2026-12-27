@@ -332,11 +332,13 @@ function renderMemoryControls() {
   if (target) target.textContent =
     readInspectionHistory().length + " inspection reports · " +
     summary.taskMatches + " task matches · " +
-    summary.partnerCalls + " partner calls across " + summary.uniquePartners + " partner site(s). Stored in this browser; if the assistant reads this summary, the aggregate is sent to your selected model provider, not automatically to peers.";
+    summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls. Stored in this browser; if the assistant reads this summary, the aggregate is sent to your selected model provider, not automatically to peers.";
   const tasks = $("#memory-remember-tasks");
   const partners = $("#memory-remember-partners");
+  const tools = $("#memory-remember-tools");
   if (tasks) tasks.checked = summary.preferences.rememberTaskHistory;
   if (partners) partners.checked = summary.preferences.rememberPartnerCalls;
+  if (tools) tools.checked = summary.preferences.rememberToolCalls;
 
   const recurring = $("#memory-recurring-agents");
   if (recurring) {
@@ -353,6 +355,22 @@ function renderMemoryControls() {
       }
     } else {
       recurring.append(make("p", "muted", "No task matches saved yet."));
+    }
+  }
+
+  const toolRoot = $("#memory-tool-stats");
+  if (toolRoot) {
+    toolRoot.replaceChildren();
+    if (summary.toolStats.length) {
+      for (const item of summary.toolStats) {
+        const row = make("div","memory-row");
+        const title = make("strong","",item.toolName);
+        const detail = item.category + " · " + item.calls + " call(s) · " + item.successes + " succeeded · " + item.failures + " failed";
+        row.append(title,make("small","",detail));
+        toolRoot.append(row);
+      }
+    } else {
+      toolRoot.append(make("p","muted","No tool calls saved yet."));
     }
   }
 
@@ -434,6 +452,10 @@ $("#memory-remember-tasks").addEventListener("change", event => {
 });
 $("#memory-remember-partners").addEventListener("change", event => {
   setMemoryPreference("rememberPartnerCalls", event.target.checked);
+  renderMemoryControls();
+});
+$("#memory-remember-tools").addEventListener("change", event => {
+  setMemoryPreference("rememberToolCalls", event.target.checked);
   renderMemoryControls();
 });
 $("#memory-export").addEventListener("click", () => {
