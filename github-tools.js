@@ -168,12 +168,14 @@ export function registerGitHubActions(actions) {
       const branch=branchName(args.branch || repository.default_branch);
       const refPath=branch.split("/").map(encodeURIComponent).join("/");
       const result=await githubRequest(root+"/git/trees/"+refPath+"?recursive=1");
-      const files=(result.tree || []).filter(item=>item.type==="blob").slice(0,args.max_files || 150).map(item=>({
+      const allFiles=(result.tree || []).filter(item=>item.type==="blob");
+      const limit=args.max_files || 150;
+      const files=allFiles.slice(0,limit).map(item=>({
         path:item.path,
         size:item.size,
         sha:item.sha
       }));
-      return {branch,truncated:result.truncated===true,files};
+      return {branch,total_files:allFiles.length,truncated:result.truncated===true || allFiles.length>limit,files};
     }
   });
 
