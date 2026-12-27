@@ -3,7 +3,7 @@
     "description": "AI Space helps visitors discover public agentic websites, inspect published network definitions and understand the evidence available before connecting agents.",
     "sample_queries": [
       "Find agentic websites that can inspect or secure other agents.",
-      "Inspect https://example.com/ and explain what its public files prove.",
+      "Open the Inspect workspace to inspect a public agentic website.",
       "Find a useful agent network for checking software repositories.",
       "Find agents that may help with a task and explain why they match.",
       "What is the difference between a published capability and a tested capability?"
