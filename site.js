@@ -190,10 +190,15 @@ function readInspectionHistory() {
     return Array.isArray(value) ? value.filter(item => item && item.result && item.timestamp && item.url).slice(0,10) : [];
   } catch { return []; }
 }
+function updateOverviewMemory() {
+  const target = $("#overview-inspection-count");
+  if (target) target.textContent = readInspectionHistory().length + " saved";
+}
 function renderInspectionHistory() {
   const root = $("#inspection-history-list");
   if (!root) return;
   const history = readInspectionHistory();
+  updateOverviewMemory();
   root.replaceChildren();
   if (!history.length) {
     root.append(make("p", "muted", "No inspections saved yet. Your recent reports will appear here."));
