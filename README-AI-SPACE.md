@@ -5,7 +5,8 @@
 ## Current product
 
 - **Overview:** a workspace dashboard with direct entry points and clear capability boundaries.
-- **Discover:** searchable community directory with filters for listings that publish a network link.
+- **Discover:** searchable community directory, network-file filters and task-based candidate matching with visible keyword evidence.
+- **Inspection memory:** keeps the latest 10 public inspection reports in browser-local storage and supports reopening, copying and downloading JSON reports.
 - **Inspect:** browser-side checks for public manifest readability, network JSON structure, front-agent declarations and peer policy.
 - **AI Workspace:** the official Open Agentic Web browser runtime with visitor-controlled model/provider credentials (BYOK).
 - **Public agent bridge:** external agentic websites can request the three public read-only discovery, task-matching and inspection actions. No write actions are shared; the caller runtime requires visitor consent for cross-site network calls.
@@ -40,7 +41,7 @@ Connect this repository to Cloudflare Pages with:
 | Root directory | `/` |
 | Environment variable | `NODE_VERSION=22` |
 
-GitHub Actions also runs the build and validation checks on pushes and saves the deployable `_site/` artifact. Cloudflare's Git integration handles production publishing.
+GitHub Actions runs seven unit tests, validates the generated agent network, and saves the deployable `_site/` artifact on pushes. Cloudflare's Git integration handles production publishing.
 
 The **Sync Open Agentic Web directory** workflow refreshes the bundled community directory from the official repository daily, committing only when the source changes. The browser also attempts a live fetch and falls back to the bundled copy when needed.
 
