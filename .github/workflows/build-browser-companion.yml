@@ -1,0 +1,34 @@
+name: Package AI Space Browser Companion
+
+on:
+  push:
+    paths:
+      - "browser-extension/**"
+      - ".github/workflows/build-browser-companion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate extension scripts
+        run: |
+          node --check browser-extension/bridge.js
+          node --check browser-extension/popup.js
+          node --check browser-extension/service-worker.js
+      - name: Package unpacked extension
+        run: |
+          cd browser-extension
+          zip -r ../ai-space-browser-companion.zip .
+      - name: Upload extension ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-space-browser-companion
+          path: ai-space-browser-companion.zip
+          if-no-files-found: error
+          retention-days: 30
