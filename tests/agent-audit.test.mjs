@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getAgentDirectory, inspectAgentSite } from "../agent-audit.js";
+
+const originalFetch = globalThis.fetch;
+const directoryMarkdown = [
+  "# Agentic Websites",
+  "| URL | Name | Description | DevPost Team | Agent URL |",
+  "|---|---|---|---|---|",
+  "|https://example.test/|Example Agent|Research and summarise public reports.|Team A|[Link](https://example.test/example.network.json)|",
+  "|https://plain.test/|Plain Agent|Explains public documents.|Team B|[Link](https://plain.test/plain.network.json)|"
+].join("\n");
+
+function mockFetch(handler) {
+  globalThis.fetch = async (url, options) => handler(String(url), options);
+}
+function jsonResponse(value) {
+  return new Response(JSON.stringify(value), {
+    status: 200,
+    headers: { "content-type": "application/json" }
+  });
+}
+test.afterEach(() => { globalThis.fetch = originalFetch; });
+
+test("directory parser reads official rows and declared network links", async () => {
+  mockFetch(async () => new Response(directoryMarkdown, {status:200}));
+  const result = await getAgentDirectory();
+  assert.equal(result.live, true);
+  assert.equal(result.total, 2);
+  assert.equal(result.entries[0].name, "Example Agent");
+  assert.equal(result.entries[0].networkUrl, "https://example.test/example.network.json");
+});
+
+test("directory query filters names and descriptions", async () => {
+  mockFetch(async () => new Response(directoryMarkdown, {status:200}));
+  const result = await getAgentDirectory("documents");
+  assert.equal(result.total, 2);
+  assert.equal(result.matched, 1);
+  assert.equal(result.entries[0].name, "Plain Agent");
+});
+
+test("inspector rejects insecure and private URL inputs before fetching", async () => {
+  let calls = 0;
+  mockFetch(async () => { calls++; return new Response("{}", {status:200}); });
+  await assert.rejects(inspectAgentSite("http://example.test/"), /HTTPS/);
+  await assert.rejects(inspectAgentSite("https://192.168.1.20/"), /private network/);
+  await assert.rejects(inspectAgentSite("https://user:pass@example.test/"), /credentials/);
+  assert.equal(calls, 0);
+});
+
+test("inspector verifies readable manifest and same-origin network structure", async () => {
+  const manifest = {
+    brand: "Example Agent",
+    networks: [{name:"example",front_man:"guide",hocon:"./example.network.json"}],
+    allowed_peers: [],
+    peer_policy: {mode:"closed"}
+  };
+  const network = {
+    tools: [{
+      name:"guide",
+      function:{parameters:{type:"object",properties:{}}},
+      instructions:"Answer using public information.",
+      tools:[{name:"lookup"}]
+    }]
+  };
+  mockFetch(async url => {
+    if (url === "https://example.test/agent-manifest.json") return jsonResponse(manifest);
+    if (url === "https://example.test/example.network.json") return jsonResponse(network);
+    return new Response("not found", {status:404});
+  });
+  const result = await inspectAgentSite("https://example.test/");
+  assert.equal(result.status, "STATIC PASS");
+  assert.equal(result.brand, "Example Agent");
+  assert.equal(result.validNetworks, 1);
+  assert.equal(result.networks[0].frontTools, 1);
+});
+
+test("inspector refuses a network file hosted on another origin", async () => {
+  const manifest = {
+    networks: [{name:"remote",front_man:"guide",hocon:"https://other.test/network.json"}],
+    peer_policy: {mode:"closed"}
+  };
+  mockFetch(async url => {
+    if (url === "https://example.test/agent-manifest.json") return jsonResponse(manifest);
+    throw new Error("Unexpected network request");
+  });
+  const result = await inspectAgentSite("https://example.test/");
+  assert.equal(result.status, "PARTIAL");
+  assert.match(result.networks[0].detail, /same origin/);
+});
