@@ -67,6 +67,7 @@ test("MCP connector rejects insecure, local and non-MCP endpoints before network
   let calls=0;globalThis.fetch=async()=>{calls++;return json({});};
   await assert.rejects(connectMcpServer("http://mcp.example.com/mcp"),/HTTPS/);
   await assert.rejects(connectMcpServer("https://localhost/mcp"),/Private and local/);
+  await assert.rejects(connectMcpServer("https://[fd00::1]/mcp"),/Private and local/);
   await assert.rejects(connectMcpServer("https://example.com/tools"),/MCP endpoint/);
   assert.equal(calls,0);
 });
