@@ -36,20 +36,28 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Inspect candidate public files and caller CORS
+      - name: Install Google Chrome with the system sandbox
+        run: |
+          wget --quiet https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --output-document=/tmp/google-chrome.deb
+          sudo apt-get update
+          sudo apt-get install --yes /tmp/google-chrome.deb
+          echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          google-chrome --version
+
+      - name: Inspect candidate public files and run its browser page
         env:
           PARTNER_URL: ${{ inputs.partner_url || 'https://montbaga.github.io/agent-customs/' }}
           CALLER_ORIGIN: ${{ inputs.caller_origin || 'https://ai-space-6xp.pages.dev' }}
         run: |
           set +e
-          node conformance/check_site.mjs "$PARTNER_URL" --origin "$CALLER_ORIGIN" --files-only --json > partner-compatibility-report.json
+          node conformance/check_site.mjs "$PARTNER_URL" --origin "$CALLER_ORIGIN" --json > partner-compatibility-report.json
           CHECK_EXIT=$?
           set -e
           if [ ! -s partner-compatibility-report.json ]; then
             echo "The checker did not produce a report (exit $CHECK_EXIT)." >&2
             exit 1
           fi
-          echo "Static partner report saved. --files-only deliberately does not claim full Stage 1 conformance."
+          echo "Partner report saved. No real provider key is supplied, so the checker skips its separate live-model request."
           node -e 'const r=require("./partner-compatibility-report.json"); console.log("Report result:",r.result||"see report"); console.log("Checks:",(r.checks||[]).length);'
       - name: Save partner compatibility report
         if: always()
