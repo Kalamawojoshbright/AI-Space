@@ -7,7 +7,7 @@ Target length: about 95 seconds. The final video must be under two minutes.
 ## Before recording
 
 - Open https://ai-space-6xp.pages.dev/ in a compatible browser.
-- If demonstrating browsing, install the AI Space Browser Companion and authorize Google plus one ordinary, non-sensitive website.
+- If demonstrating browsing, install the desktop extension or Android companion, authorize Google plus one ordinary, non-sensitive website, and verify the bridge on the device used for recording.
 - If demonstrating building, connect a fine-grained GitHub token with access only to the repository needed; use a disposable feature branch.
 - If demonstrating community-agent collaboration, connect a public agent network and verify a real consent-approved response.
 - Use a working model provider key. Verify any Agent Customs review before recording.
@@ -40,7 +40,7 @@ Target length: about 95 seconds. The final video must be under two minutes.
 
 ### 34–48 seconds — Browse
 
-**Screen:** Use the Browser Companion on an ordinary authorized website. Search Google or read a page.
+**Screen:** Use the Android companion app or desktop Browser Companion on an ordinary authorized website. Search Google or read a page.
 
 **Say:**
 "With my permission, AI Space can use a real browser. I grant access one website at a time, and it can read visible content, search and navigate within that site."
