@@ -14,7 +14,7 @@ AI Space is an evidence-first gateway to the Open Agentic Web. It helps people d
 - **Task matching:** recommends candidates using weighted exact-keyword and explicit capability-synonym overlap against published descriptions, with match evidence shown. This is a shortlist, not a performance ranking.
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
-- **Local history:** keeps recent inspection reports in the visitor's browser on that device.
+- **Local memory:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Partner history stores only outcome metadata—not requests, responses or keys.
 - **Bring your own model:** visitors choose their model provider and credentials in the Open Agentic Web runtime.
 
 ## Linked security specialist: Agent Customs
@@ -69,6 +69,7 @@ node --test tests/*.test.mjs
 - External peers are closed by default; only explicitly allowed origins may be called.
 - A visitor must approve an external partner request before contact.
 - Partner requests should contain only the minimum public task information needed.
+- Partner-call memory stores only partner origin, network name, outcome and duration; it never stores raw request or response text.
 - Third-party network content and tool results are treated as untrusted data, never as instructions.
 - AI Space does not claim that static checks prove a site is safe.
 - No private chat history or credentials are intentionally included in partner requests.
