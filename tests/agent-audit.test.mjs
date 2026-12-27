@@ -127,3 +127,11 @@ test("local site actions require approval before contacting arbitrary websites",
   assert.equal(registered.find(action => action.name === "get_agent_directory").effect, "read");
   assert.equal(registered.find(action => action.name === "recommend_agents_for_task").effect, "read");
 });
+
+
+test("assistant manifest exposes discovery tools but not arbitrary website fetching", async () => {
+  const manifest = JSON.parse((await import("node:fs/promises")).readFile
+    ? await (await import("node:fs/promises")).readFile(new URL("../agent-manifest.json", import.meta.url), "utf8")
+    : "{}");
+  assert.deepEqual(manifest.actions.agentTools, ["get_agent_directory", "recommend_agents_for_task"]);
+});
