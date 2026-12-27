@@ -1,0 +1,262 @@
+const TOKEN_KEY = "ai-space.github-token.session.v1";
+const API = "https://api.github.com";
+const API_VERSION = "2022-11-28";
+
+function tokenFromSession() {
+  try { return globalThis.sessionStorage?.getItem(TOKEN_KEY) || ""; }
+  catch { return ""; }
+}
+
+function requireToken() {
+  const token = tokenFromSession();
+  if (!token) throw new Error("GitHub is not connected. Open AI Space's Tools panel and connect a fine-grained GitHub token.");
+  return token;
+}
+
+function encodePath(path) {
+  if (typeof path !== "string" || !path || path.length > 300 || path.startsWith("/") || path.includes("\\") ||
+      path.split("/").some(part => !part || part === "." || part === "..")) {
+    throw new Error("Use a relative repository file path without empty, dot or parent segments.");
+  }
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+function repoPath(owner, repo) {
+  const valid = /^[A-Za-z0-9_.-]{1,100}$/;
+  if (!valid.test(owner || "") || !valid.test(repo || "") || owner === "." || owner === ".." || repo === "." || repo === "..") {
+    throw new Error("Invalid GitHub owner or repository name.");
+  }
+  return "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo);
+}
+
+function branchName(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/.test(value) ||
+      value.includes("..") || value.includes("//") || value.includes("@{") ||
+      value.endsWith("/") || value.endsWith(".") || value.split("/").some(part => part.startsWith(".") || part.endsWith(".lock"))) {
+    throw new Error("Invalid Git branch name.");
+  }
+  return value;
+}
+
+async function githubRequest(path, { method = "GET", body, token = requireToken() } = {}) {
+  if (!path.startsWith("/")) throw new Error("Invalid GitHub API path.");
+  const response = await fetch(API + path, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": API_VERSION,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" })
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    credentials: "omit",
+    redirect: "error",
+    cache: "no-store",
+    referrerPolicy: "no-referrer"
+  });
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try { data = JSON.parse(raw); }
+    catch { throw new Error("GitHub returned a response that was not valid JSON."); }
+  }
+  if (!response.ok) {
+    const message = typeof data?.message === "string" ? data.message : "Request failed.";
+    throw new Error("GitHub API HTTP " + response.status + ": " + message.slice(0, 240));
+  }
+  return data;
+}
+
+function decodeBase64(value) {
+  const binary = atob(String(value || "").replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function encodeBase64(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+export async function connectGitHubToken(value) {
+  const token = String(value || "").trim();
+  if (token.length < 20 || token.length > 300 || /\s/.test(token)) throw new Error("That does not look like a valid GitHub token.");
+  const user = await githubRequest("/user", { token });
+  if (!user?.login) throw new Error("GitHub did not return an account name. The token was not saved.");
+  try { globalThis.sessionStorage?.setItem(TOKEN_KEY, token); }
+  catch { throw new Error("This browser does not allow session storage, so I could not keep the token for this tab."); }
+  return { login: user.login };
+}
+
+export function disconnectGitHub() {
+  try { globalThis.sessionStorage?.removeItem(TOKEN_KEY); } catch {}
+  return true;
+}
+
+export async function getGitHubConnectionStatus() {
+  if (!tokenFromSession()) return { connected: false };
+  try {
+    const user = await githubRequest("/user");
+    return { connected: true, login: user.login };
+  } catch (error) {
+    if (/HTTP 401|HTTP 403/.test(error.message)) disconnectGitHub();
+    return { connected: false, message: error.message };
+  }
+}
+
+export function registerGitHubActions(actions) {
+  actions.register({
+    name: "github_connection_status",
+    description: "Check whether the visitor has connected GitHub in this browser tab. Never returns or reveals the token.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: getGitHubConnectionStatus
+  });
+
+  actions.register({
+    name: "github_list_repositories",
+    description: "List up to 30 repositories visible to the visitor's connected GitHub account. Private repository names and descriptions are returned to the selected model provider as part of this turn.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: async () => {
+      const rows = await githubRequest("/user/repos?sort=updated&per_page=30&visibility=all");
+      return (rows || []).map(item => ({
+        full_name: item.full_name,
+        private: item.private === true,
+        default_branch: item.default_branch,
+        description: (item.description || "").slice(0, 240),
+        html_url: item.html_url,
+        updated_at: item.updated_at
+      }));
+    }
+  });
+
+  actions.register({
+    name: "github_get_file",
+    description: "Read a text file from a repository the visitor can access. Returns its content and blob SHA; use the SHA when updating an existing file. Avoid reading secrets, credentials, private keys or environment files.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "path"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        path: { type: "string", minLength: 1, maxLength: 300 },
+        ref: { type: "string", maxLength: 120 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const route = repoPath(args.owner, args.repo) + "/contents/" + encodePath(args.path) +
+        (args.ref ? "?ref=" + encodeURIComponent(args.ref) : "");
+      const file = await githubRequest(route);
+      if (Array.isArray(file) || file.type !== "file" || file.encoding !== "base64" || typeof file.content !== "string") {
+        throw new Error("That path is not a readable text file. I did not download binary content.");
+      }
+      const content = decodeBase64(file.content);
+      if (content.length > 24000) throw new Error("The file is too large for one assistant read (24,000 characters). Read a smaller file or split it.");
+      return { path: file.path, sha: file.sha, size: file.size, content };
+    }
+  });
+
+  actions.register({
+    name: "github_create_branch",
+    description: "Create a branch in the visitor's repository from an existing base branch. This changes the repository and requires visitor confirmation.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "branch"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        branch: { type: "string", minLength: 1, maxLength: 100 },
+        base: { type: "string", maxLength: 120 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const root = repoPath(args.owner, args.repo);
+      const branch = branchName(args.branch);
+      const repository = await githubRequest(root);
+      const base = branchName(args.base || repository.default_branch);
+      const source = await githubRequest(root + "/branches/" + encodeURIComponent(base));
+      const result = await githubRequest(root + "/git/refs", {
+        method: "POST",
+        body: { ref: "refs/heads/" + branch, sha: source.commit.sha }
+      });
+      return { created: true, branch, base, commit_sha: result.object.sha, url: result.url };
+    }
+  });
+
+  actions.register({
+    name: "github_write_file",
+    description: "Create or update one text file in the visitor's GitHub repository. This is a consequential repository change and always requires visitor confirmation. Read the existing file first and supply its current blob SHA when updating; omit sha only when creating a new path. Show a concise change summary before proposing this action.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "path", "message", "content"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        path: { type: "string", minLength: 1, maxLength: 300 },
+        message: { type: "string", minLength: 3, maxLength: 200 },
+        content: { type: "string", minLength: 1, maxLength: 30000 },
+        branch: { type: "string", maxLength: 120 },
+        sha: { type: "string", maxLength: 80 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const bytes = new TextEncoder().encode(args.content);
+      if (bytes.length > 100000) throw new Error("File content exceeds the 100 KB safety limit.");
+      const body = { message: args.message, content: encodeBase64(args.content) };
+      if (args.branch) body.branch = branchName(args.branch);
+      if (args.sha) body.sha = args.sha;
+      const result = await githubRequest(repoPath(args.owner, args.repo) + "/contents/" + encodePath(args.path), {
+        method: "PUT",
+        body
+      });
+      return {
+        written: true,
+        path: result.content?.path || args.path,
+        blob_sha: result.content?.sha || null,
+        commit_sha: result.commit?.sha || null,
+        html_url: result.content?.html_url || null,
+        commit_url: result.commit?.html_url || null
+      };
+    }
+  });
+
+  actions.register({
+    name: "github_list_workflow_runs",
+    description: "Read recent GitHub Actions workflow runs for a repository to verify build and test results. Requires Actions read permission in the visitor's GitHub token.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        limit: { type: "integer", minimum: 1, maximum: 20 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const result = await githubRequest(repoPath(args.owner, args.repo) + "/actions/runs?per_page=" + (args.limit || 10));
+      return (result.workflow_runs || []).map(run => ({
+        id: run.id,
+        name: run.name,
+        status: run.status,
+        conclusion: run.conclusion,
+        head_sha: run.head_sha,
+        event: run.event,
+        html_url: run.html_url,
+        created_at: run.created_at
+      }));
+    }
+  });
+}
