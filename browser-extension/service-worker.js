@@ -134,7 +134,7 @@ async function handleRequest(message) {
   }
   const {tab,url} = await authorizedTab(args.tabId);
   if (message.action === "read_page") return {tabId:tab.id,...await runPage(tab.id,"read",{})};
-  if (message.action === "click_link") return {tabId:tab.id,...await runPage(tab.id,"click",{href:args.href})};
+  if (message.action === "click_link") return {tabId:tab.id,origin:url.origin,...await runPage(tab.id,"click",{href:args.href})};
   if (message.action === "navigate_same_site") {
     const target = checkedUrl(args.url,url.href);
     if (target.origin !== url.origin) throw new Error("Navigation is limited to the same website origin. Connect the new website in the extension popup first.");
