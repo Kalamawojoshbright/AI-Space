@@ -26,7 +26,8 @@
         "Read a website I have authorized and summarize its visible content.",
         "Use my connected GitHub repository to build a feature and verify its tests.",
         "Find an agent and ask it to help me with a task.",
-        "Connect to a community agent I choose."
+        "Connect to a community agent I choose.",
+        "Connect an MCP server and discover which tools it provides."
       ]
     }
   ],
@@ -84,6 +85,9 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
+      "mcp_call_tool",
+      "mcp_list_tools",
+      "mcp_connection_status",
       "get_agent_directory",
       "recommend_agents_for_task",
       "get_agent_customs_link",
