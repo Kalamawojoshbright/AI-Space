@@ -39,6 +39,7 @@ const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
 const directoryStatus = $("#directory-status");
 const directoryCount = $("#directory-count");
+const HISTORY_KEY = "ai-space.inspection-history.v1";
 let directoryEntries = [];
 
 function make(tag, className, text) {
@@ -154,8 +155,80 @@ function renderInspection(result) {
   const limits = make("div", "source-note");
   limits.textContent = (result.limitations || []).join(" ");
   card.append(limits);
+  const reportActions = make("div", "report-actions");
+  const download = make("button", "quiet-button", "Download JSON report ↓");
+  download.type = "button";
+  download.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(result, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = make("a");
+    link.href = url;
+    link.download = "ai-space-inspection-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  const copy = make("button", "quiet-button", "Copy report");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(result, null, 2));
+      copy.textContent = "Copied ✓";
+    } catch {
+      copy.textContent = "Copy unavailable";
+    }
+  });
+  reportActions.append(download, copy);
+  card.append(reportActions);
   root.append(card);
 }
+
+function readInspectionHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(value) ? value.filter(item => item && item.result && item.timestamp && item.url).slice(0,10) : [];
+  } catch { return []; }
+}
+function renderInspectionHistory() {
+  const root = $("#inspection-history-list");
+  if (!root) return;
+  const history = readInspectionHistory();
+  root.replaceChildren();
+  if (!history.length) {
+    root.append(make("p", "muted", "No inspections saved yet. Your recent reports will appear here."));
+    return;
+  }
+  for (const item of history) {
+    const row = make("button", "history-row");
+    row.type = "button";
+    const info = make("span", "history-info");
+    info.append(make("strong", "", item.result.brand || new URL(item.url).hostname), make("small", "", item.url));
+    const meta = make("span", "history-meta");
+    meta.append(make("span", "history-status " + (item.result.status === "STATIC PASS" ? "pass" : item.result.status === "FAIL" ? "fail" : "partial"), item.result.status));
+    meta.append(make("small", "", new Date(item.timestamp).toLocaleDateString()));
+    row.append(info, meta);
+    row.addEventListener("click", () => {
+      $("#site-url").value = item.url;
+      renderInspection(item.result);
+      window.scrollTo({top: $("#inspection-result").getBoundingClientRect().top + window.scrollY - 90, behavior:"smooth"});
+    });
+    root.append(row);
+  }
+}
+function saveInspectionHistory(url, result) {
+  try {
+    const history = readInspectionHistory().filter(item => item.url !== url);
+    history.unshift({url, timestamp:Date.now(), result});
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0,10)));
+    renderInspectionHistory();
+  } catch { /* Storage can be disabled or full; inspection still succeeds. */ }
+}
+$("#clear-inspection-history").addEventListener("click", () => {
+  try { localStorage.removeItem(HISTORY_KEY); } catch {}
+  renderInspectionHistory();
+});
+renderInspectionHistory();
 
 $("#inspect-form").addEventListener("submit", async event => {
   event.preventDefault();
@@ -167,6 +240,7 @@ $("#inspect-form").addEventListener("submit", async event => {
   try {
     const result = await inspectAgentSite(input.value);
     renderInspection(result);
+    saveInspectionHistory(input.value, result);
   } catch (error) {
     $("#inspection-result").replaceChildren(make("div", "empty-state", "Inspection could not run: " + error.message));
   } finally {
