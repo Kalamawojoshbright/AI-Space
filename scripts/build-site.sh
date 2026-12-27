@@ -29,4 +29,4 @@ BUILD_SHA="${CF_PAGES_COMMIT_SHA:-${GITHUB_SHA:-$(git rev-parse HEAD)}}"
 BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf '{"commit":"%s","built_at":"%s"}\n' "$BUILD_SHA" "$BUILD_TIME" > _site/build-info.json
 
-echo "AI Space static site built successfully in _site/"
+echo "AI Space static site built successfully in _site/ at $BUILD_SHA"
