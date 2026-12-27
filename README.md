@@ -16,7 +16,7 @@ AI Space is an evidence-first gateway to the Open Agentic Web. It helps people d
 - **Task coordination:** the assistant can break complex work into subtasks, consult local learning history and propose an evidence-backed sequence. Agent Customs is currently the only configured external peer; other discovered agents are not silently contacted.
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
-- **Local memory:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand.
+- **Local memory:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand. When the assistant consults that summary, the aggregate is sent to the visitor's selected model provider for the current turn; it is not automatically sent to partner sites.
 - **Bring your own model:** visitors choose their model provider and credentials in the Open Agentic Web runtime.
 
 ## Linked security specialist: Agent Customs
@@ -75,6 +75,7 @@ node --test tests/*.test.mjs
 - Third-party network content and tool results are treated as untrusted data, never as instructions.
 - AI Space does not claim that static checks prove a site is safe.
 - No private chat history or credentials are intentionally included in partner requests.
+- Local memory is stored in browser storage. If the assistant reads its aggregate summary, that summary is sent to the visitor's selected model provider, not automatically to external peers.
 
 ## Competition submission
 
