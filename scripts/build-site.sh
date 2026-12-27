@@ -5,6 +5,7 @@ node --version
 node --check site.js
 node --check site-actions.js
 node --check agent-audit.js
+node --test tests/*.test.mjs
 
 node skills/agentify-website/scripts/build_network.mjs ai_space.hocon \
   --manifest agent-manifest.json \
