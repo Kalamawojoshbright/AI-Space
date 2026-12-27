@@ -108,7 +108,6 @@ test("public bridge exposes only explicitly read-only website actions", async ()
   assert.deepEqual(registered.map(action => action.name), [
     "get_agent_directory",
     "recommend_agents_for_task",
-    "get_agent_customs_link",
     "inspect_agent_site"
   ]);
   for (const action of registered) {
