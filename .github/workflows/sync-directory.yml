@@ -1,0 +1,40 @@
+name: Sync Open Agentic Web directory
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-agent-directory
+  cancel-in-progress: false
+
+jobs:
+  sync-directory:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out AI Space
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Fetch the official community directory
+        run: |
+          curl --fail --location --silent --show-error --retry 3 --max-time 30 \
+            https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/docs/agentic_websites.md \
+            --output docs/agentic_websites.md
+
+      - name: Commit only when the directory changed
+        run: |
+          if git diff --quiet -- docs/agentic_websites.md; then
+            echo "The community directory is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/agentic_websites.md
+          git commit -m "Sync Open Agentic Web community directory"
+          git push
