@@ -12,15 +12,17 @@
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="AI Space home"><span class="brand-mark">A</span><span>AI <b>SPACE</b></span></a>
-    <nav aria-label="Main navigation">
-      <a href="#discover">Discover</a>
-      <a href="#inspect">Inspect</a>
-      <a href="#assistant">AI assistant</a>
+    <nav class="workspace-nav" aria-label="Main navigation">
+      <button class="nav-item active" type="button" data-view="overview">Overview</button>
+      <button class="nav-item" type="button" data-view="discover">Discover</button>
+      <button class="nav-item" type="button" data-view="inspect">Inspect</button>
+      <button class="nav-item" type="button" data-view="assistant">AI Workspace</button>
     </nav>
     <span class="status-pill"><span class="status-dot"></span> Open Agentic Web</span>
   </header>
 
-  <main>
+  <main class="app-main">
+    <section class="app-view active" data-page="overview" id="overview">
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">THE OPEN AGENTIC WEB · EVIDENCE FIRST</p>
@@ -48,7 +50,9 @@
       <article><span class="step-no">03</span><div><h2>Build evidence</h2><p>Separate what a site declares from what has actually been tested.</p></div></article>
     </section>
 
-    <section class="section" id="discover">
+    </section>
+
+    <section class="app-view" data-page="discover" id="discover">
       <div class="section-heading">
         <div><p class="eyebrow">OPEN DIRECTORY</p><h2>Discover agentic websites</h2><p class="section-lede">Browse public projects contributed to the Open Agentic Web. Search by name or capability.</p></div>
         <span class="count-chip" id="directory-count">Loading directory…</span>
@@ -59,7 +63,7 @@
       <p class="source-note">Directory source: the Open Agentic Web project's public contributed-agent list. Listings are not endorsements.</p>
     </section>
 
-    <section class="section inspect-section" id="inspect">
+    <section class="app-view inspect-section" id="inspect" data-page="inspect">
       <div class="section-heading">
         <div><p class="eyebrow">EVIDENCE WORKBENCH</p><h2>Inspect an agentic website</h2><p class="section-lede">Paste a public site address. AI Space will try to read its manifest and published network files from your browser.</p></div>
         <span class="count-chip">Browser-side check</span>
@@ -75,7 +79,7 @@
       <p class="source-note">A successful static inspection does not prove an agent's real-world performance, safety or reliability. Behavioural testing is a separate stage.</p>
     </section>
 
-    <section class="section assistant-section" id="assistant">
+    <section class="app-view assistant-section" id="assistant" data-page="assistant">
       <div class="section-heading">
         <div><p class="eyebrow">YOUR AGENT COORDINATOR</p><h2>Ask AI Space</h2><p class="section-lede">Ask about the directory or request an evidence-based inspection. The assistant uses the same browser-side actions as this workbench.</p></div>
         <span class="count-chip">Bring your own key</span>
