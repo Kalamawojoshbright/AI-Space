@@ -1,5 +1,6 @@
 const MAX_TEXT = 1_000_000;
 const MAX_NETWORKS = 12;
+const MAX_PEER_REFERENCES = 100;
 
 function siteBase(value) {
   const url = new URL(String(value || "").trim());
@@ -100,6 +101,17 @@ export async function inspectAgentSite(input) {
   }
 
   const networks = [];
+  const peerReferences = [];
+  const allowedPeerOrigins = new Set();
+  const deniedPeerOrigins = new Set();
+  for (const peer of Array.isArray(manifest.allowed_peers) ? manifest.allowed_peers : []) {
+    try { allowedPeerOrigins.add(new URL(peer).origin); } catch {}
+  }
+  for (const peer of Array.isArray(manifest.peer_policy?.deny_origins) ? manifest.peer_policy.deny_origins : []) {
+    try { deniedPeerOrigins.add(new URL(peer).origin); } catch {}
+  }
+  const peerPolicyMode = String(manifest.peer_policy?.mode || "").toLowerCase();
+  const seenPeerReferences = new Set();
   const selected = declaredNetworks.slice(0, MAX_NETWORKS);
   checks.push(check("Network count is within inspection limit", declaredNetworks.length <= MAX_NETWORKS,
     declaredNetworks.length <= MAX_NETWORKS ? selected.length + " networks selected." : "Only the first " + MAX_NETWORKS + " networks were inspected."));
@@ -118,6 +130,28 @@ export async function inspectAgentSite(input) {
       if (networkUrl.origin !== base.origin || networkUrl.protocol !== "https:") throw new Error("Network file must be HTTPS and on the same origin as the manifest.");
       const network = await readJson(networkUrl);
       const agents = Array.isArray(network.tools) ? network.tools : [];
+      for (const agent of agents) {
+        for (const ref of Array.isArray(agent?.tools) ? agent.tools : []) {
+          if (typeof ref !== "string" || peerReferences.length >= MAX_PEER_REFERENCES) continue;
+          let peerUrl;
+          try { peerUrl = new URL(ref); } catch { continue; }
+          if (peerUrl.protocol !== "https:" && peerUrl.protocol !== "http:") continue;
+          if (peerUrl.origin === base.origin) continue;
+          const key = (agent.name || "(unnamed)") + "|" + peerUrl.href;
+          if (seenPeerReferences.has(key)) continue;
+          seenPeerReferences.add(key);
+          const denied = deniedPeerOrigins.has(peerUrl.origin);
+          const allowed = !denied && (peerPolicyMode === "open" || (peerPolicyMode === "closed" && allowedPeerOrigins.has(peerUrl.origin)));
+          const policyStatus = denied ? "denied" : peerPolicyMode === "open" ? "allowed" : peerPolicyMode === "closed" ? (allowed ? "allowed" : "not-allowlisted") : "unknown";
+          peerReferences.push({
+            agent: agent.name || "(unnamed)",
+            url: peerUrl.href,
+            origin: peerUrl.origin,
+            policyStatus,
+            policyMode: peerPolicyMode || "unspecified"
+          });
+        }
+      }
       const frontAgent = agents.find(agent => agent && agent.name === front);
       const tools = frontAgent && Array.isArray(frontAgent.tools) ? frontAgent.tools : [];
       const ok = Boolean(frontAgent && frontAgent.function && frontAgent.function.parameters && typeof frontAgent.instructions === "string");
@@ -141,6 +175,11 @@ export async function inspectAgentSite(input) {
   checks.push(check("Front agents are declared", validNetworks === networks.length && networks.length > 0, validNetworks + " of " + networks.length + " front-agent definitions passed the structural check."));
   const peers = Array.isArray(manifest.allowed_peers) ? manifest.allowed_peers : [];
   checks.push(check("Peer policy is declared", Boolean(manifest.peer_policy && manifest.peer_policy.mode), manifest.peer_policy?.mode ? "Peer policy mode: " + manifest.peer_policy.mode + "." : "No peer policy mode was declared."));
+  checks.push(check("Declared external peer references", true,
+    peerReferences.length + " external URL reference(s) found in published agent tool lists; they were not contacted. " +
+    peerReferences.filter(item => item.policyStatus === "allowed").length + " are allowed by the declared policy, " +
+    peerReferences.filter(item => item.policyStatus === "not-allowlisted").length + " are not in the closed allowlist, and " +
+    peerReferences.filter(item => item.policyStatus === "denied").length + " are explicitly denied."));
   const passed = checks.filter(item => item.ok).length;
   const status = checks.every(item => item.ok) ? "STATIC PASS" : (passed > 0 ? "PARTIAL" : "FAIL");
   return {
@@ -150,6 +189,8 @@ export async function inspectAgentSite(input) {
     networkCount: declaredNetworks.length,
     validNetworks,
     allowedPeerCount: peers.length,
+    peerPolicyMode: peerPolicyMode || "unspecified",
+    peerReferences,
     checks,
     networks,
     limitations: [
