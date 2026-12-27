@@ -159,3 +159,36 @@ export async function inspectAgentSite(input) {
     ]
   };
 }
+
+export async function recommendAgentsForTask(task) {
+  const request = String(task || "").trim().slice(0, 300);
+  if (!request) throw new Error("Describe the task so candidate agents can be matched.");
+  const directory = await getAgentDirectory();
+  const stopWords = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","using","use","about","into","their","them","what","which","who","how","does","make"]);
+  const terms = [...new Set(request.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) || [])].filter(word => !stopWords.has(word));
+  const candidates = directory.entries.map(item => {
+    const searchable = (item.name + " " + item.description + " " + item.siteUrl).toLowerCase();
+    const matchedTerms = terms.filter(term => searchable.includes(term));
+    return {
+      name: item.name,
+      description: item.description,
+      siteUrl: item.siteUrl,
+      networkUrl: item.networkUrl,
+      matchedTerms,
+      matchCount: matchedTerms.length
+    };
+  }).filter(item => item.matchCount > 0)
+    .sort((a,b) => b.matchCount - a.matchCount || a.name.localeCompare(b.name))
+    .slice(0, 8);
+  return {
+    task: request,
+    source: directory.source,
+    method: "Keyword overlap between the task description and community-submitted agent names/descriptions.",
+    candidates,
+    limitations: [
+      "These are discovery candidates, not performance recommendations or endorsements.",
+      "Matching is lexical, not semantic; relevant agents may be missed and unrelated matches may appear.",
+      "AI Space has not executed these agents or tested their task performance, safety or reliability."
+    ]
+  };
+}
