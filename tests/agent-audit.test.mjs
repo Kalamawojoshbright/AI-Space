@@ -88,3 +88,14 @@ test("inspector refuses a network file hosted on another origin", async () => {
   assert.equal(result.status, "PARTIAL");
   assert.match(result.networks[0].detail, /same origin/);
 });
+
+
+test("task matching returns transparent keyword evidence, not trust scores", async () => {
+  mockFetch(async () => new Response(directoryMarkdown, {status:200}));
+  const { recommendAgentsForTask } = await import("../agent-audit.js");
+  const result = await recommendAgentsForTask("explain public documents");
+  assert.equal(result.candidates[0].name, "Plain Agent");
+  assert.deepEqual(result.candidates[0].matchedTerms, ["public","documents"]);
+  assert.match(result.method, /Keyword overlap/);
+  assert.ok(result.limitations.some(item => item.includes("not performance recommendations")));
+});
