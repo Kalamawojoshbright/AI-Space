@@ -10,7 +10,7 @@
 - **Inspect:** browser-side checks for public manifest readability, network JSON structure, front-agent declarations and peer policy.
 - **AI Workspace:** the official Open Agentic Web browser runtime with visitor-controlled model/provider credentials (BYOK).
 - **Public agent bridge:** external agentic websites can request public directory and task-matching actions, plus a consent-gated external inspection action. The inspection does not mutate remote data, but contacting an arbitrary website requires visitor approval.
-- **Privacy boundary:** AI Space starts with read-only inspection actions. External peer networks are not enabled by default.
+- **Privacy boundary:** The front agent can discover candidates but does not fetch arbitrary third-party sites automatically. Manual inspection requires a visitor-submitted URL; external bridge inspection is consent-gated. Outbound peer networks are not enabled by default.
 
 ## Run locally
 
@@ -41,7 +41,7 @@ Connect this repository to Cloudflare Pages with:
 | Root directory | `/` |
 | Environment variable | `NODE_VERSION=22` |
 
-GitHub Actions runs eight unit tests, validates the generated agent network, and saves the deployable `_site/` artifact on pushes. Cloudflare's Git integration handles production publishing.
+GitHub Actions runs nine unit tests, validates the generated agent network, and saves the deployable `_site/` artifact on pushes. Cloudflare's Git integration handles production publishing.
 
 The **Sync Open Agentic Web directory** workflow refreshes the bundled community directory from the official repository daily, committing only when the source changes. The browser also attempts a live fetch and falls back to the bundled copy when needed.
 
