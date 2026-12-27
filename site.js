@@ -14,6 +14,7 @@ function activateView(name, updateHash = true) {
   });
   if (updateHash) history.replaceState(null, "", view === "overview" ? location.pathname : "#" + view);
   window.scrollTo({top: 0, behavior: "instant"});
+  if (view === "assistant") startAssistantOnce();
 }
 document.querySelectorAll("[data-view]").forEach(button => {
   button.addEventListener("click", () => activateView(button.dataset.view));
@@ -29,9 +30,6 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   });
 });
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
-
-const initialView = location.hash.replace("#", "");
-activateView(initialView || "overview", false);
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 
@@ -318,5 +316,12 @@ async function startAssistant() {
   }
 }
 
+let assistantPromise = null;
+function startAssistantOnce() {
+  if (!assistantPromise) assistantPromise = startAssistant();
+  return assistantPromise;
+}
+
 startDirectory();
-startAssistant();
+const initialView = location.hash.replace("#", "");
+activateView(initialView || "overview", false);
