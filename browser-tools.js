@@ -2,6 +2,27 @@ const SOURCE = "AI_SPACE_BROWSER_BRIDGE";
 const RESPONSE = "AI_SPACE_BROWSER_BRIDGE_RESULT";
 
 function browserRequest(action, args = {}) {
+  const nativeBridge = globalThis.window?.AI_SPACE_NATIVE;
+  if (nativeBridge?.postMessage && nativeBridge?.addEventListener) {
+    return new Promise((resolve,reject)=>{
+      const id = globalThis.crypto?.randomUUID?.() || ("as-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+      const timer = setTimeout(()=>{
+        nativeBridge.removeEventListener?.("message",receive);
+        reject(new Error("AI Space Android companion did not respond."));
+      },30000);
+      function receive(event) {
+        let data = event.data;
+        if (typeof data === "string") { try { data = JSON.parse(data); } catch { return; } }
+        if (data?.id !== id) return;
+        clearTimeout(timer);
+        nativeBridge.removeEventListener?.("message",receive);
+        if (data.ok) resolve(data.result);
+        else reject(new Error(data.error || "Android browser action failed."));
+      }
+      nativeBridge.addEventListener("message",receive);
+      nativeBridge.postMessage(JSON.stringify({id,action,args}));
+    });
+  }
   if (!globalThis.window?.postMessage || !globalThis.location?.origin) {
     return Promise.reject(new Error("The AI Space browser bridge is unavailable."));
   }
