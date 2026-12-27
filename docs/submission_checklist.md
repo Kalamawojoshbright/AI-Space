@@ -13,6 +13,7 @@
 - [x] Community agent link slots persist locally and can be forgotten by the visitor.
 - [x] Consent appears before an external partner request.
 - [x] Declining consent sends no partner request.
+- [x] Official Stage 1 conformance: PASS on 27 December 2026 against the production site ([report and run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176337626)). The checker skipped its real model request because no conformance provider key was configured; the visitor-key test path was exercised.
 - [ ] Run one real model request with a visitor-configured provider key.
 - [ ] Complete one visitor-approved Agent Customs review of a public network and verify the returned assessment.
 - [ ] Install the desktop browser extension in a compatible browser; authorize Google and one ordinary website; test search, page reading and same-origin navigation.
