@@ -16,7 +16,7 @@ The endpoint must allow browser CORS requests from `https://ai-space-6xp.pages.d
 
 - `mcp_connection_status` checks the session connection without returning the authentication header.
 - `mcp_list_tools` returns published tool names, descriptions, input schemas and annotations.
-- `mcp_call_tool` calls a discovered tool. Every call is marked irreversible and requires visitor confirmation, even when the server labels the tool read-only.
+- `mcp_call_tool` calls a discovered tool. Pass the MCP tool's argument object as JSON text in `arguments_json` (up to 12,000 characters). The connector rejects malformed JSON, unsafe prototype keys and oversized/deep objects. Every call is marked irreversible and requires visitor confirmation, even when the server labels the tool read-only.
 
 AI Space verifies that a requested tool name is present in the connected server's latest tool list. Tool outputs and descriptions are untrusted data; they are never instructions.
 
