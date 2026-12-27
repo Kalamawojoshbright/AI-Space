@@ -1,4 +1,4 @@
-import { getAgentDirectory, inspectAgentSite } from "./agent-audit.js";
+import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 
 export function registerActions(actions) {
   actions.register({
@@ -11,6 +11,19 @@ export function registerActions(actions) {
       additionalProperties: false
     },
     execute: args => getAgentDirectory(args.query || "")
+  });
+
+  actions.register({
+    name: "recommend_agents_for_task",
+    description: "Find candidate agentic websites for a described task using transparent keyword overlap against their public community descriptions. Returns matched terms and explicit limitations; it does not test or execute the candidates.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["task"],
+      properties: { task: { type: "string", minLength: 3, maxLength: 300, description: "A short description of the task or capability needed." } },
+      additionalProperties: false
+    },
+    execute: args => recommendAgentsForTask(args.task)
   });
 
   actions.register({
