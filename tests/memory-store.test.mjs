@@ -103,3 +103,25 @@ test("memory history is bounded and can be cleared", () => {
   assert.equal(getMemorySummary().taskMatches, 0);
   assert.equal(getMemorySummary().partnerCalls, 0);
 });
+
+
+test("assistant task-discovery action writes to the same local task memory", async () => {
+  const originalFetch = globalThis.fetch;
+  const markdown = [
+    "| URL | Name | Description | DevPost Team | Agent URL |",
+    "|---|---|---|---|---|",
+    "|https://security.test/|Security Desk|Audits software vulnerabilities.|Team S|[Link](https://security.test/security.network.json)|"
+  ].join("\\n");
+  globalThis.fetch = async () => new Response(markdown, {status:200});
+  try {
+    const { registerActions } = await import("../site-actions.js");
+    const registered = [];
+    registerActions({register: action => registered.push(action)});
+    const action = registered.find(item => item.name === "recommend_agents_for_task");
+    await action.execute({task:"find security agents"});
+    assert.equal(readMemory().taskMatches.length, 1);
+    assert.equal(readMemory().taskMatches[0].task, "find security agents");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
