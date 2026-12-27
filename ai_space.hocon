@@ -13,7 +13,8 @@
       "Read a website I have authorized and summarize its visible content.",
       "Use my connected GitHub repository to build a feature and verify its tests.",
       "Find an agent and ask it to help me with a task.",
-      "Connect to a community agent I choose."
+      "Connect to a community agent I choose.",
+      "Connect an MCP server and discover which tools it provides."
     ]
   },
   "llm_config": {
@@ -61,6 +62,9 @@
         "website_inspect_agent_site",
         "website_get_agent_customs_link",
         "website_get_local_learning_summary",
+        "website_mcp_connection_status",
+        "website_mcp_list_tools",
+        "website_mcp_call_tool",
         "website_github_connection_status",
         "website_github_list_repositories",
         "website_github_list_files",
