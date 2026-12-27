@@ -1,23 +1,26 @@
 {
-  "brand": "AI Space — Agent Discovery and Evidence Network",
+  "brand": "AI Space — Agentic AI and Open Agentic Web Builder",
   "networks": [
     {
       "name": "ai_space",
       "front_man": "ai_space_guide",
       "hocon": "./ai_space.network.json",
-      "description": "Discover public agentic websites, inspect their published manifests and network definitions, and understand what the available evidence does and does not establish.",
+      "description": "An agentic AI that discovers agents, inspects public networks, connects visitor-authorized tools and builds through GitHub repositories.",
       "tags": [
         "agentic-web",
         "discovery",
         "inspection",
-        "evidence"
+        "evidence",
+        "tool-use",
+        "software-building"
       ],
       "sample_queries": [
         "Find agentic websites that can inspect or secure other agents.",
         "Open the Inspect workspace to inspect a public agentic website.",
         "Find a useful agent network for checking software repositories.",
         "Find agents that may help with a task and explain why they match.",
-        "What is the difference between a published capability and a tested capability?"
+        "What is the difference between a published capability and a tested capability?",
+        "Connect my GitHub repository and help me build a software project."
       ]
     }
   ],
@@ -79,7 +82,13 @@
       "recommend_agents_for_task",
       "get_agent_customs_link",
       "get_local_learning_summary",
-      "inspect_agent_site"
+      "inspect_agent_site",
+      "github_connection_status",
+      "github_list_repositories",
+      "github_get_file",
+      "github_create_branch",
+      "github_write_file",
+      "github_list_workflow_runs"
     ]
   }
 }
