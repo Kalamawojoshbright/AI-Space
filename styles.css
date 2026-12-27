@@ -295,3 +295,10 @@ body{
 .directory-empty p{font-size:11px;color:var(--muted);margin:6px 0 0}
 .directory-limit{grid-column:1/-1}
 @media(max-width:650px){.directory-toolbar{grid-template-columns:1fr}.filter-control{justify-content:space-between}.filter-control select{max-width:65%}.directory-summary{align-items:flex-start;flex-direction:column;gap:4px}.directory-grid{grid-template-columns:1fr}.agent-card{min-height:0}.agent-card-actions{justify-content:space-between}}
+
+.audit-status.fail{color:var(--bad);border-color:#ff929955;background:#ff92990b}
+.audit-status.partial{background:#f4c36f0b}
+#directory-count{white-space:nowrap}
+.directory-toolbar .search-wrap{margin:0!important}
+#discover .directory-grid{margin-top:14px}
+#discover .section-heading{margin-bottom:22px}
