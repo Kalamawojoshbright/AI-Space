@@ -48,33 +48,58 @@ function make(tag, className, text) {
   return node;
 }
 
+let activeDirectoryFilter = "all";
 function renderDirectory(entries) {
   directoryRoot.replaceChildren();
   if (!entries.length) {
-    directoryRoot.append(make("p", "muted", "No matching agentic websites were found."));
+    const empty = make("div", "directory-empty");
+    empty.append(make("strong", "", "No agents match this view"), make("p", "", "Try another search term or switch the listing filter."));
+    directoryRoot.append(empty);
     return;
   }
   for (const item of entries.slice(0, 60)) {
     const card = make("article", "agent-card");
     const top = make("div", "agent-card-top");
-    const title = make("h3", "", item.name || "Unnamed agentic website");
-    const tag = make("span", "tag", "PUBLIC LISTING");
-    top.append(title, tag);
-    const description = make("p", "", item.description || "No description supplied.");
-    const domain = make("div", "agent-domain", item.siteUrl);
-    const links = make("div", "agent-links");
-    const site = make("a", "", "Open website ↗");
+    const identity = make("div", "agent-identity");
+    identity.append(make("span", "agent-monogram", (item.name || "A").trim().slice(0,1).toUpperCase()));
+    const titleBlock = make("div", "agent-title-block");
+    titleBlock.append(make("h3", "", item.name || "Unnamed agentic website"), make("span", "agent-domain", (() => { try { return new URL(item.siteUrl).hostname; } catch { return item.siteUrl; } })()));
+    identity.append(titleBlock);
+    const tag = make("span", "tag", "COMMUNITY");
+    top.append(identity, tag);
+    const description = make("p", "agent-description", item.description || "No description supplied by the publisher.");
+    const evidence = make("div", "agent-evidence");
+    const webEvidence = make("span", "evidence-chip"><span class="evidence-dot"></span> Website listed</span>);
+    evidence.append(webEvidence);
+    if (item.networkUrl) evidence.append(make("span", "evidence-chip network-evidence", "◇ Network file linked"));
+    else evidence.append(make("span", "evidence-chip muted-chip", "No network link listed"));
+    const actions = make("div", "agent-card-actions");
+    const inspect = make("button", "button primary agent-inspect", "Inspect agent →");
+    inspect.type = "button";
+    inspect.addEventListener("click", () => {
+      $("#site-url").value = item.siteUrl;
+      activateView("inspect");
+      $("#inspect-form").requestSubmit();
+    });
+    const site = make("a", "agent-open-link", "Visit website ↗");
     site.href = item.siteUrl; site.target = "_blank"; site.rel = "noopener noreferrer";
-    links.append(site);
-    if (item.networkUrl) {
-      const network = make("a", "", "View network JSON ↗");
-      network.href = item.networkUrl; network.target = "_blank"; network.rel = "noopener noreferrer";
-      links.append(network);
-    }
-    card.append(top, description, domain, links);
+    actions.append(inspect, site);
+    card.append(top, description, evidence, actions);
     directoryRoot.append(card);
   }
-  if (entries.length > 60) directoryRoot.append(make("p", "muted", "Showing the first 60 of " + entries.length + " matches. Refine your search to narrow the results."));
+  if (entries.length > 60) directoryRoot.append(make("p", "muted directory-limit", "Showing the first 60 of " + entries.length + " matches. Refine your search to narrow the results."));
+}
+function applyDirectoryFilters() {
+  const term = $("#directory-search").value.trim().toLowerCase();
+  const filtered = directoryEntries.filter(item => {
+    const matchesTerm = (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term);
+    const matchesType = activeDirectoryFilter === "all" ||
+      (activeDirectoryFilter === "network" && Boolean(item.networkUrl)) ||
+      (activeDirectoryFilter === "website" && !item.networkUrl);
+    return matchesTerm && matchesType;
+  });
+  directoryStatus.textContent = "Showing " + Math.min(filtered.length, 60) + " of " + filtered.length + " matching listings.";
+  renderDirectory(filtered);
 }
 
 async function startDirectory() {
@@ -85,18 +110,17 @@ async function startDirectory() {
     const overviewCount = $("#overview-directory-count");
     if (overviewCount) overviewCount.textContent = result.total.toLocaleString() + " agents";
     directoryStatus.textContent = "Loaded from the public Open Agentic Web contributed-agent directory.";
-    renderDirectory(directoryEntries);
+    applyDirectoryFilters();
   } catch (error) {
     directoryCount.textContent = "Directory unavailable";
     directoryStatus.textContent = "Could not load the public directory: " + error.message;
   }
 }
 
-$("#directory-search").addEventListener("input", event => {
-  const term = event.target.value.trim().toLowerCase();
-  const matches = directoryEntries.filter(item => (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term));
-  directoryStatus.textContent = "Showing " + Math.min(matches.length, 60) + " of " + matches.length + " matching entries.";
-  renderDirectory(matches);
+$("#directory-search").addEventListener("input", applyDirectoryFilters);
+$("#directory-filter").addEventListener("change", event => {
+  activeDirectoryFilter = event.target.value;
+  applyDirectoryFilters();
 });
 
 function renderInspection(result) {
