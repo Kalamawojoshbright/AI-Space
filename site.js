@@ -34,6 +34,7 @@ window.addEventListener("hashchange", () => activateView(location.hash.slice(1),
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
+import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -498,6 +499,47 @@ $("#github-disconnect").addEventListener("click", () => {
   refreshGitHubConnectionUI();
 });
 refreshGitHubConnectionUI();
+
+async function refreshMcpConnectionUI() {
+  const status = $("#mcp-connection-status");
+  const disconnect = $("#mcp-disconnect");
+  if (!status || !disconnect) return;
+  const result = getMcpConnectionStatus();
+  if (result.connected) {
+    status.textContent = "Connected to " + result.origin + (result.toolCount ? " (" + result.toolCount + " tools discovered)." : ". I can discover its tools when needed.");
+    disconnect.hidden = false;
+  } else {
+    status.textContent = "No MCP server connected. Connect a trusted HTTPS endpoint to give me more tools.";
+    disconnect.hidden = true;
+  }
+}
+$("#mcp-connect-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const url = $("#mcp-server-url");
+  const headerName = $("#mcp-header-name").value;
+  const headerValue = $("#mcp-header-value");
+  const button = $("#mcp-connect-button");
+  const status = $("#mcp-connection-status");
+  button.disabled = true;
+  button.textContent = "Connecting…";
+  status.textContent = "Checking the MCP endpoint and discovering its tools. This contacts the server you entered.";
+  try {
+    const result = await connectMcpServer(url.value,headerName,headerValue.value);
+    headerValue.value = "";
+    status.textContent = "Connected to " + result.origin + " (" + result.toolCount + " tools discovered). Every tool call will ask for confirmation.";
+    $("#mcp-disconnect").hidden = false;
+  } catch (error) {
+    status.textContent = "MCP connection failed: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Connect MCP server";
+  }
+});
+$("#mcp-disconnect").addEventListener("click", () => {
+  disconnectMcpServer();
+  refreshMcpConnectionUI();
+});
+refreshMcpConnectionUI();
 
 function communityAgentLinkKey() {
   const base = new URL("./", import.meta.url).href.replace(/\/$/, "");
