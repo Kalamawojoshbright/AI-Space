@@ -1,0 +1,66 @@
+{
+  "brand": "AI Space — Agent Discovery and Evidence Network",
+  "networks": [
+    {
+      "name": "ai_space",
+      "front_man": "ai_space_guide",
+      "hocon": "./ai_space.network.json",
+      "description": "Discover public agentic websites, inspect their published manifests and network definitions, and understand what the available evidence does and does not establish.",
+      "tags": ["agentic-web", "discovery", "inspection", "evidence"],
+      "sample_queries": [
+        "Find agentic websites that can inspect or secure other agents.",
+        "Inspect https://example.com/ and explain what its public files prove.",
+        "Find a useful agent network for checking software repositories.",
+        "What is the difference between a published capability and a tested capability?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "AI Space starts with local read-only inspection actions. External agent networks will be added as explicit, reviewed peers."
+  },
+  "agent_mcp": {
+    "protocol": "ai-space-agent-mcp/v1",
+    "network": "ai_space",
+    "front_man": "ai_space_guide",
+    "available": false,
+    "reason": "AI Space is initially a static browser deployment; a public MCP facade requires a separate hosted service."
+  },
+  "theme": {
+    "primary": "#5eead4"
+  },
+  "linking": {
+    "protocol": "ai-space-link/v1",
+    "exports": [
+      {
+        "network": "ai_space",
+        "front_man": "ai_space_guide",
+        "aliases": ["ai_space", "ai_space_guide"],
+        "url": "ai_space"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_agent_directory", "inspect_agent_site"]
+  }
+}
