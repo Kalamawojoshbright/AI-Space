@@ -1,4 +1,4 @@
-name: Build and deploy AI Space
+name: Build and validate AI Space
 
 on:
   push:
@@ -16,17 +16,12 @@ on:
       - "docs/agentic_websites.md"
       - "skills/agentify-website/runtime/**"
       - "skills/agentify-website/scripts/**"
+      - "scripts/**"
       - ".github/workflows/deploy-ai-space.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -38,31 +33,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: |
-          node --check site.js
-          node --check site-actions.js
-          node --check agent-audit.js
-      - name: Build and validate the published agent network
-        run: |
-          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --runtime skills/agentify-website/runtime
-          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --runtime skills/agentify-website/runtime --check
-      - name: Assemble the static website with the official runtime
-        run: |
-          mkdir -p _site/runtime _site/docs
-          cp index.html styles.css site.js site-actions.js agent-audit.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _site/
-          cp -R skills/agentify-website/runtime/. _site/runtime/
-          cp -R bridge _site/bridge
-          cp -R .well-known _site/.well-known
-          cp docs/agentic_websites.md _site/docs/agentic_websites.md
-          touch _site/.nojekyll
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Build and validate static website
+        run: bash scripts/build-site.sh
+      - name: Save deployable website
+        uses: actions/upload-artifact@v4
         with:
-          path: _site
+          name: ai-space-static-site
+          path: _site/
           include-hidden-files: true
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
