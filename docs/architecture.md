@@ -36,6 +36,7 @@ flowchart TD
 - Bridge callers are unrestricted at the origin layer because the results are public. The Open Agentic Web caller runtime still obtains visitor consent before a cross-site network call.
 - GitHub access is an optional session-only browser connection. The token is sent directly to api.github.com and never added to model tool arguments; repository names and file content read by the assistant are sent to the visitor's selected model provider.
 - The optional browser companion accepts commands only from the production AI Space origin. It grants one website origin at a time, reads visible page text only, and requires runtime confirmation for opening pages, navigation and link clicks.
+- Community agent links are accepted only after the visitor enters a URL in the link prompt. The engine adds that origin to its in-memory allowlist for the current page session; remote execution and nested peer calls still require separate consent.
 - No API key or private chat history is stored in the published artifacts.
 - The local inspection history is stored in browser-local storage on the visitor's device.
 - Outbound partner-network calls are not yet configured in this release; the published bridge enables other sites to call AI Space's public capabilities.
