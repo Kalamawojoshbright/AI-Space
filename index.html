@@ -178,6 +178,11 @@
         <div class="directory-summary"><span class="muted">Browser access is granted one website origin at a time. Page text you ask me to read is sent to your selected AI model provider.</span><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/tree/main/browser-extension" target="_blank" rel="noopener noreferrer">Install instructions and extension source ↗</a></div>
         <p class="task-match-disclaimer">Do not connect banking, medical, account-admin or secret-bearing pages. This first version does not fill forms, upload files or bypass logins.</p>
       </section>
+      <section class="task-match-panel" aria-labelledby="community-agent-title">
+        <div class="task-match-copy"><p class="eyebrow">AGENT NETWORK</p><h3 id="community-agent-title">Connect with other agents</h3><p>Ask me to consult an agent you discover. I will ask you for its public network URL, validate the published network, and request your consent before contacting it.</p></div>
+        <div class="directory-summary"><span id="community-agent-status" class="muted" role="status">No community agent connected yet.</span><button class="quiet-button" type="button" id="community-agent-disconnect" hidden>Forget connected agent</button></div>
+        <p class="task-match-disclaimer">I never contact discovered agents automatically. Every new peer and any nested peer requires its own permission and consent.</p>
+      </section>
       <p id="assistant-status" class="muted" role="status">Loading the browser agent runtime…</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
