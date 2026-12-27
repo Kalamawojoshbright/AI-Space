@@ -46,6 +46,27 @@ test("browser companion registers bounded read and confirmation-gated actions", 
   assert.equal(registered.browser_click_link.effect,"irreversible");
 });
 
+test("browser actions prefer the origin-restricted native Android bridge when present", async () => {
+  const listeners=new Set();
+  const nativeBridge={
+    addEventListener(type,handler){if(type==="message")listeners.add(handler);},
+    removeEventListener(type,handler){if(type==="message")listeners.delete(handler);},
+    postMessage(raw){
+      const request=JSON.parse(raw);
+      queueMicrotask(()=>{
+        const event={data:JSON.stringify({id:request.id,ok:true,result:{tabId:1,origin:"https://news.example",title:"News",text:"Visible page"}})};
+        for(const listener of [...listeners])listener(event);
+      });
+    }
+  };
+  globalThis.window={AI_SPACE_NATIVE:nativeBridge,postMessage(){throw new Error("Extension bridge should not be used when native bridge is available.");}};
+  globalThis.location={origin:"https://ai-space-6xp.pages.dev"};
+  const result=await actions().browser_read_page.execute({tabId:1});
+  assert.equal(result.origin,"https://news.example");
+  assert.equal(result.text,"Visible page");
+  assert.equal(listeners.size,0);
+});
+
 test("browser search is sent through the extension bridge and returns its receipt", async () => {
   const sent = installBridge(message => ({ok:true,result:{tabId:42,url:"https://www.google.com/search?q=agentic+web",text:"Search results"}}));
   const result = await actions().browser_search_web.execute({query:"agentic web"});
