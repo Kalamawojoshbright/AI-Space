@@ -33,7 +33,7 @@ The challenge evaluates these four criteria equally:
 | Technological implementation | A conforming agentic website, live browser runtime, public network, discovery and inspection actions, permission-scoped browser companion, GitHub software builder, visitor-directed agent links and consent-gated partner calls. |
 | Design | A coherent journey: discover → match → inspect → browse authorized sites → collaborate → build → verify → learn. |
 | Potential impact | Help independent developers discover specialists, browse the web with controlled agent access, build software and make better-informed decisions before connecting agents. |
-| Quality of idea | A first-person AI that can discover agents, use browser and GitHub tools, consult visitor-selected peers, verify work and improve from user-controlled local history. |
+| Quality of idea | A first-person, two-agent AI that can discover agents, delegate software implementation to a specialist Builder, use browser and GitHub tools, consult visitor-selected peers, verify work and improve from user-controlled local history. |
 
 ## Required Devpost materials
 
