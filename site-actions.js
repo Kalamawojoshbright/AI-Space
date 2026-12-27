@@ -28,8 +28,8 @@ export function registerActions(actions) {
 
   actions.register({
     name: "inspect_agent_site",
-    description: "Inspect a public HTTPS agentic website by reading its agent-manifest.json and each declared network JSON file. Reports file accessibility, basic network structure, front-agent declarations and peer policy. This is a static check only: it does not run agents or prove their behaviour, safety or reliability.",
-    effect: "read",
+    description: "After visitor confirmation, contact a public HTTPS agentic website to read its agent-manifest.json and declared network JSON files. This is a static check only: it does not run agents or prove behaviour, safety or reliability.",
+    effect: "write",
     inputSchema: {
       type: "object",
       required: ["url"],
