@@ -13,7 +13,7 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **Discover:** reads the public contributed-agent directory, lets visitors filter listings, and refreshes automatically every five minutes while the page is visible (or on demand).
 - **Directory watch:** a scheduled GitHub Actions job checks the public directory every six hours, reports added/removed/changed listings, and estimates capability supply coverage. This is not a measure of actual user demand.
 - **Task matching:** recommends candidates using weighted exact-keyword and explicit capability-synonym overlap against published descriptions, with match evidence shown. This is a shortlist, not a performance ranking.
-- **Task coordination:** AI Space can break complex work into subtasks, consult local learning history and propose an evidence-backed sequence. Agent Customs is currently the only configured external peer; other discovered agents are not silently contacted.
+- **Task coordination:** AI Space can break complex work into subtasks, consult local learning history and propose an evidence-backed sequence. Agent Customs is preconfigured. AI Space can also consult another discovered agent through a visitor-entered community-agent link, followed by a separate runtime consent card; no discovered agent is contacted automatically.
 - **First-person agent identity:** AI Space speaks as a distinct AI agent, plans around visitor goals, uses connected tools, verifies returned evidence and clearly separates completed work from plans or blocked steps.
 - **GitHub builder:** visitors can connect a fine-grained GitHub token in the browser's Tools panel. AI Space can list accessible repositories, read bounded text files, create branches, commit file changes after runtime confirmation and inspect recent GitHub Actions results. The token stays in the tab session and is never included in model prompts. See [GitHub builder setup and security](docs/github-builder.md).
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
@@ -52,7 +52,7 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 - Browser-side discovery and bounded public artifact inspection.
 - Session-only GitHub REST integration for repository reading, branch creation, confirmed file commits and CI result inspection.
 - Optional Chromium browser companion with per-origin permission grants, visible-page reading and confirmation-gated navigation/clicks.
-- Explicit peer allowlist with a closed peer policy.
+- Agent Customs pre-allowlist plus visitor-entered, prompt-policy community peers with per-call consent.
 - Consent-gated external partner calls.
 - Read-only Agent Customs bridge integration.
 - GitHub Actions for syntax checks, unit tests, partner reachability checks, network generation and conformance validation.
@@ -76,7 +76,7 @@ node --test tests/*.test.mjs
 
 ## Privacy and safety principles
 
-- External peers are closed by default; only explicitly allowed origins may be called.
+- Agent Customs is pre-allowed. Additional peers are accepted only through the visitor-entered community_agent link prompt under prompt policy; each execution and nested peer still requires separate runtime consent.
 - A visitor must approve an external partner request before contact.
 - Partner requests should contain only the minimum public task information needed.
 - Partner-call memory stores only partner origin, network name, outcome and duration; it never stores raw request or response text.
