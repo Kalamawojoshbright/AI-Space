@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "AI Space is a first-person agentic AI for discovering agents, inspecting public networks, coordinating permitted work and building software through visitor-authorized GitHub tools.",
+    "description": "AI Space is a first-person multi-agent AI that discovers and inspects agent networks, delegates software work to a specialist builder, uses visitor-authorized browser, GitHub and MCP tools, consults agents with consent, and verifies results.",
     "sample_queries": [
       "Find agentic websites that can inspect or secure other agents.",
       "Open the Inspect workspace to inspect a public agentic website.",
