@@ -11,10 +11,17 @@ on:
       - "agent-audit.js"
       - "agent-manifest.json"
       - "ai_space.hocon"
+      - "agent-mcp.json"
+      - "ai_space.network.json"
+      - ".well-known/**"
       - "bridge/**"
       - "_headers"
-      - "scripts/build-site.sh"
+      - "README.md"
+      - "docs/**"
+      - "tests/**"
+      - "scripts/**"
       - "skills/agentify-website/runtime/**"
+      - "skills/agentify-website/scripts/**"
       - ".github/workflows/conformance.yml"
   workflow_dispatch:
     inputs:
