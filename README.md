@@ -25,9 +25,9 @@ AI Space links to the Agent Customs network:
 
 `https://montbaga.github.io/agent-customs/agent_customs`
 
-The partner exposes read-only bridge actions for public network inspection, inspection details, comparison and its public desk reference data. Its bridge declares these reads for all caller origins. AI Space's manifest allows only the `https://montbaga.github.io` peer origin, and the runtime asks the visitor before contacting it.
+The partner publishes read-only desk and network-inspection capabilities for callers. AI Space's production build check verified that the partner's manifest, network, links file and bridge assets are reachable and CORS-readable from the production origin. AI Space's manifest allows only the `https://montbaga.github.io` peer origin, with a closed peer policy, and the runtime asks the visitor before contacting it.
 
-The partner runs in the visitor's browser using the visitor's selected model/router and step budget. Requests should contain only the public network URL being reviewed—not chat history, credentials or personal information. Partner results are untrusted data and are presented as Agent Customs' assessment, not an AI Space certification.
+The partner's own network also declares links to other peer networks. AI Space's review request asks it to inspect only the supplied public network and not contact those peers; any further external connection must receive its own consent. The partner runs in the visitor's browser using the visitor's selected model/router and step budget. Requests should contain only the public network URL being reviewed—not chat history, credentials or personal information. Partner results are untrusted data and are presented as Agent Customs' assessment, not an AI Space certification. A real, visitor-approved partner response still needs a final manual test.
 
 ## Evidence and limitations
 
