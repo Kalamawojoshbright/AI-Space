@@ -84,7 +84,8 @@ test("file writer requires an irreversible confirmation policy and commits UTF-8
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
   const registered = actions();
   assert.equal(registered.github_write_file.effect, "irreversible");
-  globalThis.fetch = async (url, init) => {
+  globalThis.fetch = async (url, init={}) => {
+    if (url === "https://api.github.com/repos/owner/project") return json({default_branch:"main"});
     assert.equal(url, "https://api.github.com/repos/owner/project/contents/README.md");
     assert.equal(init.method, "PUT");
     const body = JSON.parse(init.body);
