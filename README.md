@@ -591,3 +591,15 @@ credits, and the Otari developers answer in `#otari-ai` on the Mozilla OSAI Disc
 Ask in [Discussions](https://github.com/cognizant-ai-labs/agentic-web/discussions), share
 ideas in the [Ideas](https://github.com/cognizant-ai-labs/agentic-web/discussions/categories/ideas)
 category, and report bugs in [Issues](https://github.com/cognizant-ai-labs/agentic-web/issues).
+
+
+## AI Space — Agent Discovery and Evidence Network
+
+This fork is also the home of **AI Space**, an evidence-first website for discovering and inspecting public agentic websites.
+
+- Browse the contributed agentic-website directory.
+- Inspect public `agent-manifest.json` and network JSON artifacts from the browser.
+- Separate published declarations from actual behavioural evidence.
+- Use the Open Agentic Web browser runtime and visitor-selected LLM credentials.
+
+See [README-AI-SPACE.md](README-AI-SPACE.md) for the project build and deployment instructions. The AI Space network source is [ai_space.hocon](ai_space.hocon).
