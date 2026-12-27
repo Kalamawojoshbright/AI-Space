@@ -69,7 +69,8 @@ function renderDirectory(entries) {
     top.append(identity, tag);
     const description = make("p", "agent-description", item.description || "No description supplied by the publisher.");
     const evidence = make("div", "agent-evidence");
-    const webEvidence = make("span", "evidence-chip"><span class="evidence-dot"></span> Website listed</span>);
+    const webEvidence = make("span", "evidence-chip");
+    webEvidence.append(make("span", "evidence-dot"), document.createTextNode("Website listed"));
     evidence.append(webEvidence);
     if (item.networkUrl) evidence.append(make("span", "evidence-chip network-evidence", "◇ Network file linked"));
     else evidence.append(make("span", "evidence-chip muted-chip", "No network link listed"));
