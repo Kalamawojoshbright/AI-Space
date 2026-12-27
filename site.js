@@ -155,7 +155,7 @@ $("#task-match-button").addEventListener("click", async () => {
   try {
     const result = await recommendAgentsForTask(task);
     status.textContent = result.candidates.length
-      ? result.candidates.length + " candidate(s) matched by keyword overlap."
+      ? result.candidates.length + " candidate(s) matched using visible keyword and capability-synonym evidence."
       : "No keyword matches found. Try describing the task with different terms.";
     for (const candidate of result.candidates) {
       const card = make("article", "task-match-card");
