@@ -167,3 +167,31 @@ test("task matching uses explicit capability synonyms and exposes the evidence",
   assert.match(result.method, /capability-synonym/);
   assert.ok(result.limitations.some(item => item.includes("false matches")));
 });
+
+
+test("inspector maps declared external peers against the manifest without contacting them", async () => {
+  const manifest = {
+    networks: [{name:"guide",front_man:"guide",hocon:"./guide.network.json"}],
+    allowed_peers: ["https://partner.test"],
+    peer_policy: {mode:"closed",deny_origins:["https://blocked.test"]}
+  };
+  const network = {
+    tools: [{
+      name:"guide",
+      function:{parameters:{type:"object",properties:{}}},
+      instructions:"Use published data only.",
+      tools:["https://partner.test/partner_network","https://blocked.test/blocked_network","https://unknown.test/unknown_network"]
+    }]
+  };
+  mockFetch(async url => {
+    if (url === "https://example.test/agent-manifest.json") return jsonResponse(manifest);
+    if (url === "https://example.test/guide.network.json") return jsonResponse(network);
+    throw new Error("External peers must not be contacted during static inspection: " + url);
+  });
+  const result = await inspectAgentSite("https://example.test/");
+  assert.equal(result.peerReferences.length, 3);
+  assert.equal(result.peerReferences[0].policyStatus, "allowed");
+  assert.equal(result.peerReferences[1].policyStatus, "denied");
+  assert.equal(result.peerReferences[2].policyStatus, "not-allowlisted");
+  assert.ok(result.checks.some(item => item.label === "Declared external peer references"));
+});
