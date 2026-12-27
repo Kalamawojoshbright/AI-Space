@@ -6,7 +6,12 @@
       "front_man": "ai_space_guide",
       "hocon": "./ai_space.network.json",
       "description": "Discover public agentic websites, inspect their published manifests and network definitions, and understand what the available evidence does and does not establish.",
-      "tags": ["agentic-web", "discovery", "inspection", "evidence"],
+      "tags": [
+        "agentic-web",
+        "discovery",
+        "inspection",
+        "evidence"
+      ],
       "sample_queries": [
         "Find agentic websites that can inspect or secure other agents.",
         "Open the Inspect workspace to inspect a public agentic website.",
@@ -21,11 +26,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://montbaga.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "AI Space starts with local read-only inspection actions. External agent networks will be added as explicit, reviewed peers."
+    "note": "Agent Customs is the only explicitly allowed external peer. Its network is contacted only after the visitor approves the runtime consent card; all other peer origins remain blocked."
   },
   "agent_mcp": {
     "protocol": "ai-space-agent-mcp/v1",
@@ -43,12 +50,17 @@
       {
         "network": "ai_space",
         "front_man": "ai_space_guide",
-        "aliases": ["ai_space", "ai_space_guide"],
+        "aliases": [
+          "ai_space",
+          "ai_space_guide"
+        ],
         "url": "ai_space"
       }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",
@@ -62,6 +74,9 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["get_agent_directory", "recommend_agents_for_task"]
+    "agentTools": [
+      "get_agent_directory",
+      "recommend_agents_for_task"
+    ]
   }
 }
