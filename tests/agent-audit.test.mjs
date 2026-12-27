@@ -137,3 +137,14 @@ test("assistant manifest exposes discovery tools but not arbitrary website fetch
     : "{}");
   assert.deepEqual(manifest.actions.agentTools, ["get_agent_directory", "recommend_agents_for_task", "get_agent_customs_link"]);
 });
+
+
+test("directory exposes manual and periodic refresh without clearing current filters", async () => {
+  const fs = await import("node:fs/promises");
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
+  assert.match(html, /id="directory-refresh"/);
+  assert.match(js, /startDirectory\(\{silent:true\}\)/);
+  assert.match(js, /5 \* 60 \* 1000/);
+  assert.match(js, /applyDirectoryFilters\(\)/);
+});
