@@ -21,6 +21,7 @@ on:
       - "skills/agentify-website/scripts/**"
       - "scripts/**"
       - "tests/**"
+      - ".github/workflows/directory-watch.yml"
       - ".github/workflows/deploy-ai-space.yml"
   workflow_dispatch:
 
