@@ -33,6 +33,7 @@ window.addEventListener("hashchange", () => activateView(location.hash.slice(1),
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory } from "./memory-store.js";
+import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -457,6 +458,46 @@ $("#memory-clear").addEventListener("click", () => {
   renderInspectionHistory();
 });
 renderInspectionHistory();
+
+async function refreshGitHubConnectionUI() {
+  const status = $("#github-connection-status");
+  const disconnect = $("#github-disconnect");
+  if (!status || !disconnect) return;
+  status.textContent = "Checking GitHub connection…";
+  const result = await getGitHubConnectionStatus();
+  if (result.connected) {
+    status.textContent = "Connected as " + result.login + ". I can use the GitHub tools in this tab.";
+    disconnect.hidden = false;
+  } else {
+    status.textContent = result.message ? "GitHub is disconnected: " + result.message : "GitHub is not connected. Connect it to let me work with repositories.";
+    disconnect.hidden = true;
+  }
+}
+$("#github-connect-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const input = $("#github-token");
+  const button = $("#github-connect-button");
+  const status = $("#github-connection-status");
+  button.disabled = true;
+  button.textContent = "Checking token…";
+  status.textContent = "Validating directly with GitHub. The token is not sent to the AI model.";
+  try {
+    const result = await connectGitHubToken(input.value);
+    input.value = "";
+    status.textContent = "Connected as " + result.login + ". GitHub tools are ready in this tab.";
+    $("#github-disconnect").hidden = false;
+  } catch (error) {
+    status.textContent = "GitHub connection failed: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Connect GitHub";
+  }
+});
+$("#github-disconnect").addEventListener("click", () => {
+  disconnectGitHub();
+  refreshGitHubConnectionUI();
+});
+refreshGitHubConnectionUI();
 
 $("#inspect-form").addEventListener("submit", async event => {
   event.preventDefault();
