@@ -164,7 +164,7 @@ export async function recommendAgentsForTask(task) {
   const request = String(task || "").trim().slice(0, 300);
   if (!request) throw new Error("Describe the task so candidate agents can be matched.");
   const directory = await getAgentDirectory();
-  const stopWords = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","using","use","about","into","their","them","what","which","who","how","does","make"]);
+  const stopWords = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","explain","explains","using","use","about","into","their","them","what","which","who","how","does","make"]);
   const terms = [...new Set(request.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) || [])].filter(word => !stopWords.has(word));
   const candidates = directory.entries.map(item => {
     const searchable = (item.name + " " + item.description + " " + item.siteUrl).toLowerCase();
