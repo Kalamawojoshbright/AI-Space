@@ -24,7 +24,9 @@
         "Research this topic, compare sources and show the evidence for your conclusions.",
         "Search the web for recent information and compare sources.",
         "Read a website I have authorized and summarize its visible content.",
-        "Use my connected GitHub repository to build a feature and verify its tests."
+        "Use my connected GitHub repository to build a feature and verify its tests.",
+        "Find an agent and ask it to help me with a task.",
+        "Connect to a community agent I choose."
       ]
     }
   ],
@@ -37,9 +39,9 @@
     "https://montbaga.github.io"
   ],
   "peer_policy": {
-    "mode": "closed",
+    "mode": "prompt",
     "deny_origins": [],
-    "note": "Agent Customs is the only explicitly allowed external peer. Its network is contacted only after the visitor approves the runtime consent card; all other peer origins remain blocked."
+    "note": "Agent Customs is pre-allowed. Additional agent origins are admitted only when the visitor enters an exact public network URL in the community_agent link prompt; each remote execution and each nested peer still requires its own runtime consent. No discovered agent is contacted automatically."
   },
   "agent_mcp": {
     "protocol": "ai-space-agent-mcp/v1",
