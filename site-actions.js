@@ -1,10 +1,50 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch, getMemorySummary } from "./memory-store.js";
+import { rememberTaskMatch, rememberToolCall, getMemorySummary } from "./memory-store.js";
+import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 
+function trackedRegistry(actions) {
+  return {
+    register(descriptor) {
+      const original = descriptor.execute;
+      actions.register({
+        ...descriptor,
+        execute: async args => {
+          const started = Date.now();
+          let result;
+          let status = "success";
+          try {
+            result = await original(args);
+            return result;
+          } catch (error) {
+            status = "error";
+            throw error;
+          } finally {
+            const name = descriptor.name || "unknown";
+            let category = "local";
+            let peerOrigin = "";
+            if (name.startsWith("github_")) { category = "github"; peerOrigin = "https://api.github.com"; }
+            else if (name.startsWith("browser_")) {
+              category = "browser";
+              const candidate = result?.origin || result?.url || result?.tabs?.[0]?.url || "";
+              try { peerOrigin = new URL(candidate).origin; } catch { peerOrigin = ""; }
+            } else if (name.startsWith("mcp_")) {
+              category = "mcp";
+              peerOrigin = getMcpConnectionStatus().origin || "";
+            } else if (name.startsWith("inspect_")) category = "inspection";
+            else if (name.startsWith("get_agent_directory") || name.startsWith("recommend_agents")) category = "discovery";
+            rememberToolCall({category,toolName:name,peerOrigin,status,durationMs:Date.now()-started});
+          }
+        }
+      });
+    }
+  };
+}
+
 export function registerActions(actions) {
+  actions = trackedRegistry(actions);
   actions.register({
     name: "get_agent_directory",
     description: "Read the current public Open Agentic Web contributed-agent directory. Use this when the visitor asks to find or compare agentic websites. Returns names, descriptions, site URLs and published network URLs; a listing is not an endorsement.",
