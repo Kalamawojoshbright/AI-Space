@@ -21,7 +21,7 @@ function validateMcpUrl(value) {
   }
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g,"");
   const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.includes(":") || /^\\d+$/.test(host) ||
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.includes(":") || /^\d+$/.test(host) ||
       host.endsWith(".internal") || host.endsWith(".lan") || host === "::1" ||
       (ipv4 && ((+ipv4[1]===10) || (+ipv4[1]===127) || (+ipv4[1]===0) ||
         (+ipv4[1]===169 && +ipv4[2]===254) || (+ipv4[1]===192 && +ipv4[2]===168) ||
