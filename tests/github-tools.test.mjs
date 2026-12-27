@@ -72,7 +72,7 @@ test("repository listing uses the connected token and returns bounded metadata",
 test("file reader decodes UTF-8 content and returns the blob SHA", async () => {
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
   globalThis.fetch = async url => {
-    assert.equal(url, "https://api.github.com/repos/owner/project/contents/src%2Fmain.js?ref=main");
+    assert.equal(url, "https://api.github.com/repos/owner/project/contents/src/main.js?ref=main");
     return json({type:"file",encoding:"base64",content:btoa("console.log('hello');"),path:"src/main.js",sha:"blob123",size:21});
   };
   const result = await actions().github_get_file.execute({owner:"owner",repo:"project",path:"src/main.js",ref:"main"});
