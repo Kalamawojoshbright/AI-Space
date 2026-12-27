@@ -6,8 +6,8 @@
   <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Discover. Inspect. Connect.</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227-discover1">
-  <script type="module" src="./site.js?v=20261227-discover1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261227-history1">
+  <script type="module" src="./site.js?v=20261227-history1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -118,6 +118,11 @@
       <div id="inspection-result" class="inspection-result" aria-live="polite">
         <div class="empty-state"><span class="empty-icon">◎</span><strong>Evidence appears here</strong><p>We will show which public files were readable, which network entries were valid, and what remains untested.</p></div>
       </div>
+      <section class="inspection-history" aria-labelledby="inspection-history-title">
+        <div class="history-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h3 id="inspection-history-title">Recent inspections</h3></div><button type="button" id="clear-inspection-history" class="quiet-button">Clear history</button></div>
+        <p class="history-privacy">History is stored only in this browser. It contains public URLs and inspection results, never your model API key.</p>
+        <div id="inspection-history-list" class="history-list"><p class="muted">No inspections saved yet.</p></div>
+      </section>
       <p class="source-note">A successful static inspection does not prove an agent's real-world performance, safety or reliability. Behavioural testing is a separate stage.</p>
     </section>
 
