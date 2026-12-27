@@ -39,13 +39,12 @@ jobs:
           node-version: 22
       - name: Build and validate the published agent network
         run: |
-          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json
-          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --check
+          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --runtime skills/agentify-website/runtime
+          node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --runtime skills/agentify-website/runtime --check
       - name: Assemble the static website with the official runtime
         run: |
           mkdir -p _site/runtime _site/docs
           cp index.html styles.css site.js site-actions.js agent-audit.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _site/
-          cp -R runtime/. _site/runtime/ 2>/dev/null || true
           cp -R skills/agentify-website/runtime/. _site/runtime/
           cp -R bridge _site/bridge
           cp -R .well-known _site/.well-known
