@@ -1,4 +1,4 @@
-import { McpClient } from "./skills/agentify-website/runtime/mcp.js";
+import { McpClient } from "./runtime/mcp.js";
 
 const STORAGE_KEY = "ai-space.mcp-connection.session.v1";
 let activeClient = null;
