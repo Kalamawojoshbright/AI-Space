@@ -353,6 +353,18 @@ function renderMemoryControls() {
     }
   }
 
+  const signalRoot = $("#memory-task-signals");
+  if (signalRoot) {
+    signalRoot.replaceChildren();
+    if (summary.taskSignals.length) {
+      for (const signal of summary.taskSignals) {
+        signalRoot.append(make("span", "memory-signal", signal.term + " · " + signal.count));
+      }
+    } else {
+      signalRoot.append(make("p", "muted", "No task signals saved yet."));
+    }
+  }
+
   const partnerRoot = $("#memory-partner-stats");
   if (partnerRoot) {
     partnerRoot.replaceChildren();
