@@ -90,7 +90,14 @@ export function rememberPartnerCall(event) {
   const memory = readMemory();
   if (!memory.preferences.rememberPartnerCalls) return false;
   let peerOrigin = "";
-  try { peerOrigin = new URL(String(event?.peerOrigin || "")).origin; } catch { return false; }
+  const rawPeer = String(event?.peerOrigin || "");
+  try {
+    let parsed;
+    try { parsed = new URL(rawPeer); }
+    catch { parsed = new URL("https://" + rawPeer); }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    peerOrigin = parsed.origin;
+  } catch { return false; }
   const wall = Number(event?.wall);
   memory.partnerCalls.unshift({
     timestamp: new Date(Number.isFinite(wall) && wall > 0 ? wall : Date.now()).toISOString(),
