@@ -1,4 +1,5 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
+import { rememberTaskMatch } from "./memory-store.js";
 
 export function registerActions(actions) {
   actions.register({
@@ -23,7 +24,11 @@ export function registerActions(actions) {
       properties: { task: { type: "string", minLength: 3, maxLength: 300, description: "A short description of the task or capability needed." } },
       additionalProperties: false
     },
-    execute: args => recommendAgentsForTask(args.task)
+    execute: async args => {
+      const result = await recommendAgentsForTask(args.task);
+      rememberTaskMatch(args.task, result);
+      return result;
+    }
   });
 
   actions.register({
