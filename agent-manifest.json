@@ -91,6 +91,7 @@
       "inspect_agent_site",
       "github_connection_status",
       "github_list_repositories",
+      "github_list_files",
       "github_get_file",
       "github_create_branch",
       "github_write_file",
