@@ -12,7 +12,7 @@ AI Space is an evidence-first gateway to the Open Agentic Web. It helps people d
 
 - **Discover:** reads the public contributed-agent directory, lets visitors filter listings, and refreshes automatically every five minutes while the page is visible (or on demand).
 - **Task matching:** recommends candidates using weighted exact-keyword and explicit capability-synonym overlap against published descriptions, with match evidence shown. This is a shortlist, not a performance ranking.
-- **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure and reports what it could or could not verify.
+- **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** can ask the Agent Customs security network to inspect a public agent-network URL after the visitor approves the runtime consent card.
 - **Local history:** keeps recent inspection reports in the visitor's browser on that device.
 - **Bring your own model:** visitors choose their model provider and credentials in the Open Agentic Web runtime.
