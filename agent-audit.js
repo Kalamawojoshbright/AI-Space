@@ -160,34 +160,85 @@ export async function inspectAgentSite(input) {
   };
 }
 
+const CAPABILITY_GROUPS = [
+  ["security","secure","safety","audit","audits","auditing","review","reviews","inspect","inspection","vulnerability","vulnerabilities","threat","threats","privacy","trust","malicious","risk","risks","prompt","injection"],
+  ["code","coding","programming","software","repository","repositories","repo","debug","debugging","developer","development","script","scripts","testing","test"],
+  ["research","investigate","investigation","analysis","analyze","analyse","report","reports","paper","papers","source","sources","summarize","summarise","summary"],
+  ["education","learning","learn","teach","teacher","tutor","student","school","lesson","study"],
+  ["agriculture","farming","farmer","crop","crops","soil","plant","plants","livestock"],
+  ["image","images","photo","photos","picture","pictures","visual","vision","design","graphic","graphics"],
+  ["audio","voice","speech","transcribe","transcription","tts","text-to-speech","sound"],
+  ["write","writing","draft","content","copy","translate","translation","summary","summarize","summarise"]
+];
+const MATCH_STOP_WORDS = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","explain","explains","using","use","about","into","their","them","what","which","who","how","does","make","get","give","me","my","a","an","to","of","on","in"]);
+function matchTokens(value) {
+  return new Set(String(value || "").toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || []);
+}
+function capabilitySynonym(term, candidateTokens) {
+  for (const group of CAPABILITY_GROUPS) {
+    if (!group.includes(term)) continue;
+    const found = group.find(word => word !== term && candidateTokens.has(word));
+    if (found) return found;
+  }
+  return null;
+}
 export async function recommendAgentsForTask(task) {
   const request = String(task || "").trim().slice(0, 300);
   if (!request) throw new Error("Describe the task so candidate agents can be matched.");
   const directory = await getAgentDirectory();
-  const stopWords = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","explain","explains","using","use","about","into","their","them","what","which","who","how","does","make"]);
-  const terms = [...new Set(request.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) || [])].filter(word => !stopWords.has(word));
+  const terms = [...new Set(request.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) || [])]
+    .filter(word => !MATCH_STOP_WORDS.has(word));
   const candidates = directory.entries.map(item => {
-    const searchable = (item.name + " " + item.description + " " + item.siteUrl).toLowerCase();
-    const matchedTerms = terms.filter(term => searchable.includes(term));
+    const nameTokens = matchTokens(item.name);
+    const descriptionTokens = matchTokens(item.description);
+    const evidence = [];
+    let rank = 0;
+    for (const term of terms) {
+      if (nameTokens.has(term)) {
+        evidence.push({queryTerm:term, matchedTerm:term, matchType:"exact", field:"name"});
+        rank += 4;
+        continue;
+      }
+      if (descriptionTokens.has(term)) {
+        evidence.push({queryTerm:term, matchedTerm:term, matchType:"exact", field:"description"});
+        rank += 3;
+        continue;
+      }
+      const nameSynonym = capabilitySynonym(term, nameTokens);
+      if (nameSynonym) {
+        evidence.push({queryTerm:term, matchedTerm:nameSynonym, matchType:"capability synonym", field:"name"});
+        rank += 2;
+        continue;
+      }
+      const descriptionSynonym = capabilitySynonym(term, descriptionTokens);
+      if (descriptionSynonym) {
+        evidence.push({queryTerm:term, matchedTerm:descriptionSynonym, matchType:"capability synonym", field:"description"});
+        rank += 1;
+      }
+    }
     return {
       name: item.name,
       description: item.description,
       siteUrl: item.siteUrl,
       networkUrl: item.networkUrl,
-      matchedTerms,
-      matchCount: matchedTerms.length
+      matchedTerms: evidence.map(item => item.matchType === "exact" ? item.queryTerm : item.queryTerm + " ↔ " + item.matchedTerm),
+      matchEvidence: evidence,
+      matchCount: evidence.length,
+      rank
     };
   }).filter(item => item.matchCount > 0)
-    .sort((a,b) => b.matchCount - a.matchCount || a.name.localeCompare(b.name))
-    .slice(0, 8);
+    .sort((a,b) => b.rank - a.rank || b.matchCount - a.matchCount || a.name.localeCompare(b.name))
+    .slice(0, 8)
+    .map(({rank, ...candidate}) => candidate);
   return {
     task: request,
     source: directory.source,
-    method: "Keyword overlap between the task description and community-submitted agent names/descriptions.",
+    method: "Weighted keyword overlap: exact name matches rank above exact description matches, which rank above explicit capability-synonym matches. Each match is shown as evidence.",
     candidates,
     limitations: [
       "These are discovery candidates, not performance recommendations or endorsements.",
       "Matching is lexical, not semantic; relevant agents may be missed and unrelated matches may appear.",
+      "Capability synonyms improve recall but can introduce false matches; inspect the evidence and the published network.",
       "AI Space has not executed these agents or tested their task performance, safety or reliability."
     ]
   };
