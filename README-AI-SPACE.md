@@ -41,7 +41,7 @@ Connect this repository to Cloudflare Pages with:
 | Root directory | `/` |
 | Environment variable | `NODE_VERSION=22` |
 
-GitHub Actions runs seven unit tests, validates the generated agent network, and saves the deployable `_site/` artifact on pushes. Cloudflare's Git integration handles production publishing.
+GitHub Actions runs eight unit tests, validates the generated agent network, and saves the deployable `_site/` artifact on pushes. Cloudflare's Git integration handles production publishing.
 
 The **Sync Open Agentic Web directory** workflow refreshes the bundled community directory from the official repository daily, committing only when the source changes. The browser also attempts a live fetch and falls back to the bundled copy when needed.
 
