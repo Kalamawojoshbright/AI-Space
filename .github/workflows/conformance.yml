@@ -28,6 +28,7 @@ on:
       - "skills/agentify-website/scripts/**"
       - ".github/workflows/directory-watch.yml"
       - ".github/workflows/conformance.yml"
+      - ".github/workflows/deploy-ai-space.yml"
   workflow_dispatch:
     inputs:
       site_url:
