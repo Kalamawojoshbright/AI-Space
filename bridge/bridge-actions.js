@@ -44,8 +44,8 @@ export function registerActions(actions) {
 
   actions.register({
     name: "inspect_agent_site",
-    description: "Statically inspect a public HTTPS agentic website by reading its public manifest and same-origin network JSON files. Does not execute the agent or prove performance, safety or reliability.",
-    effect: "read",
+    description: "After visitor confirmation, contact a public HTTPS agentic website to read its public manifest and same-origin network JSON files. This is a read-only inspection of public files, not execution or a safety/performance certification.",
+    effect: "write",
     availability: "bridge",
     callerOrigins: PUBLIC_CALLERS,
     inputSchema: {
