@@ -29,7 +29,8 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   });
 });
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
-\nconst initialView = location.hash.replace("#", "");
+
+const initialView = location.hash.replace("#", "");
 activateView(initialView || "overview", false);
 
 import { getAgentDirectory, inspectAgentSite } from "./agent-audit.js";
