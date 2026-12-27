@@ -40,6 +40,22 @@ const directoryCount = $("#directory-count");
 const HISTORY_KEY = "ai-space.inspection-history.v1";
 let directoryEntries = [];
 
+function prepareSecurityReview(networkUrl) {
+  if (!networkUrl) return;
+  activateView("assistant");
+  startAssistantOnce().then(engine => {
+    const input = $("#ns-input");
+    if (!engine || !input) {
+      $("#assistant-status").textContent = "The assistant is unavailable. Open AI model settings and try again.";
+      return;
+    }
+    input.value = "Ask Agent Customs to inspect this public agent network: " + networkUrl;
+    input.dispatchEvent(new Event("input", {bubbles:true}));
+    input.focus();
+    $("#assistant-status").textContent = "Review request prepared. Check the URL and press Send. AI Space will ask for your consent before contacting Agent Customs.";
+  });
+}
+
 function make(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -83,7 +99,14 @@ function renderDirectory(entries) {
     });
     const site = make("a", "agent-open-link", "Visit website ↗");
     site.href = item.siteUrl; site.target = "_blank"; site.rel = "noopener noreferrer";
-    actions.append(inspect, site);
+    actions.append(inspect);
+    if (item.networkUrl) {
+      const review = make("button", "quiet-button", "Ask Agent Customs");
+      review.type = "button";
+      review.addEventListener("click", () => prepareSecurityReview(item.networkUrl));
+      actions.append(review);
+    }
+    actions.append(site);
     card.append(top, description, evidence, actions);
     directoryRoot.append(card);
   }
@@ -173,7 +196,14 @@ $("#task-match-button").addEventListener("click", async () => {
       });
       const open = make("a", "agent-open-link", "Visit ↗");
       open.href = candidate.siteUrl; open.target = "_blank"; open.rel = "noopener noreferrer";
-      actions.append(inspect, open);
+      actions.append(inspect);
+      if (candidate.networkUrl) {
+        const review = make("button", "quiet-button", "Ask Agent Customs");
+        review.type = "button";
+        review.addEventListener("click", () => prepareSecurityReview(candidate.networkUrl));
+        actions.append(review);
+      }
+      actions.append(open);
       card.append(actions);
       root.append(card);
     }
