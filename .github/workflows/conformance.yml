@@ -30,12 +30,15 @@ jobs:
       - name: Install Chrome
         id: chrome
         uses: browser-actions/setup-chrome@v1
+        with:
+          install-dependencies: true
 
       - name: Run official Open Agentic Web conformance check
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
           TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
         run: |
+          set -o pipefail
           node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-report.json
 
       - name: Save conformance report
