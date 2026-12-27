@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
+  <meta name="theme-color" content="#07111f">
+  <title>AI Space — Discover. Inspect. Connect.</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="AI Space home"><span class="brand-mark">A</span><span>AI <b>SPACE</b></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#discover">Discover</a>
+      <a href="#inspect">Inspect</a>
+      <a href="#assistant">AI assistant</a>
+    </nav>
+    <span class="status-pill"><span class="status-dot"></span> Open Agentic Web</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">THE OPEN AGENTIC WEB · EVIDENCE FIRST</p>
+        <h1>Find agents.<br><span>Know what they can do.</span></h1>
+        <p class="hero-lede">AI Space helps people discover agentic websites, inspect their published capabilities and collect verifiable evidence before connecting them.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#discover">Explore agent networks <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#inspect">Inspect a website <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="hero-footnote">Runs in your browser. AI chat uses the LLM provider and key you choose.</p>
+      </div>
+      <div class="hero-visual" aria-label="Illustration of connected agent nodes">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="node node-main"><span>AI</span><small>SPACE</small></div>
+        <div class="node node-a"><span>01</span></div><div class="node node-b"><span>02</span></div>
+        <div class="node node-c"><span>03</span></div><div class="node node-d"><span>04</span></div>
+        <div class="orbit-label label-a">DISCOVER</div><div class="orbit-label label-b">VERIFY</div>
+        <div class="orbit-label label-c">CONNECT</div>
+      </div>
+    </section>
+
+    <section class="principles" aria-label="AI Space process">
+      <article><span class="step-no">01</span><div><h2>Discover</h2><p>Explore the community directory of public agentic websites.</p></div></article>
+      <article><span class="step-no">02</span><div><h2>Inspect</h2><p>Read manifests and network definitions, and check browser access.</p></div></article>
+      <article><span class="step-no">03</span><div><h2>Build evidence</h2><p>Separate what a site declares from what has actually been tested.</p></div></article>
+    </section>
+
+    <section class="section" id="discover">
+      <div class="section-heading">
+        <div><p class="eyebrow">OPEN DIRECTORY</p><h2>Discover agentic websites</h2><p class="section-lede">Browse public projects contributed to the Open Agentic Web. Search by name or capability.</p></div>
+        <span class="count-chip" id="directory-count">Loading directory…</span>
+      </div>
+      <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="directory-search" type="search" placeholder="Search agents, tools or capabilities…" autocomplete="off"><kbd>SEARCH</kbd></div>
+      <p id="directory-status" class="muted" role="status">Loading the public community directory…</p>
+      <div id="directory-results" class="directory-grid" aria-live="polite"></div>
+      <p class="source-note">Directory source: the Open Agentic Web project's public contributed-agent list. Listings are not endorsements.</p>
+    </section>
+
+    <section class="section inspect-section" id="inspect">
+      <div class="section-heading">
+        <div><p class="eyebrow">EVIDENCE WORKBENCH</p><h2>Inspect an agentic website</h2><p class="section-lede">Paste a public site address. AI Space will try to read its manifest and published network files from your browser.</p></div>
+        <span class="count-chip">Browser-side check</span>
+      </div>
+      <form id="inspect-form" class="inspect-form">
+        <label for="site-url">Agentic website URL</label>
+        <div class="input-row"><input id="site-url" name="url" type="url" placeholder="https://example.com/" required autocomplete="url"><button class="button primary" type="submit" id="inspect-button">Inspect site <span aria-hidden="true">→</span></button></div>
+        <p class="form-hint">Use the website folder that contains <code>agent-manifest.json</code>. HTTPS is required.</p>
+      </form>
+      <div id="inspection-result" class="inspection-result" aria-live="polite">
+        <div class="empty-state"><span class="empty-icon">◎</span><strong>Evidence appears here</strong><p>We will show which public files were readable, which network entries were valid, and what remains untested.</p></div>
+      </div>
+      <p class="source-note">A successful static inspection does not prove an agent's real-world performance, safety or reliability. Behavioural testing is a separate stage.</p>
+    </section>
+
+    <section class="section assistant-section" id="assistant">
+      <div class="section-heading">
+        <div><p class="eyebrow">YOUR AGENT COORDINATOR</p><h2>Ask AI Space</h2><p class="section-lede">Ask about the directory or request an evidence-based inspection. The assistant uses the same browser-side actions as this workbench.</p></div>
+        <span class="count-chip">Bring your own key</span>
+      </div>
+      <p class="privacy-note">Your messages and any inspection results you share with the assistant are sent to the LLM provider you select in AI model settings. AI Space does not provide or pay for your model key.</p>
+      <p id="assistant-status" class="muted" role="status">Loading the browser agent runtime…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand" href="./"><span class="brand-mark">A</span><span>AI <b>SPACE</b></span></a>
+    <p>Open discovery. Verifiable evidence. Visitor-controlled connections.</p>
+    <a href="https://github.com/Kalamawojoshbright/AI-Space">Source code on GitHub ↗</a>
+  </footer>
+</body>
+</html>
