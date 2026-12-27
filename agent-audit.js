@@ -67,7 +67,7 @@ export async function getAgentDirectory(query = "") {
     total: entries.length,
     matched: filtered.length,
     query: term,
-    entries: filtered.slice(0, 60)
+    entries: filtered.slice(0, 300)
   };
 }
 
@@ -136,7 +136,7 @@ export async function inspectAgentSite(input) {
   const peers = Array.isArray(manifest.allowed_peers) ? manifest.allowed_peers : [];
   checks.push(check("Peer policy is declared", Boolean(manifest.peer_policy && manifest.peer_policy.mode), manifest.peer_policy?.mode ? "Peer policy mode: " + manifest.peer_policy.mode + "." : "No peer policy mode was declared."));
   const passed = checks.filter(item => item.ok).length;
-  const status = checks.every(item => item.ok) ? "PASS" : (passed > 0 ? "PARTIAL" : "FAIL");
+  const status = checks.every(item => item.ok) ? "STATIC PASS" : (passed > 0 ? "PARTIAL" : "FAIL");
   return {
     status,
     siteUrl: base.href,
