@@ -37,7 +37,7 @@ AI Space distinguishes three things:
 2. **Structurally inspected:** what the browser could read and validate in public manifests and network files.
 3. **Behaviourally tested:** what an agent has actually demonstrated doing under controlled tests.
 
-The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses keyword overlap, not semantic evaluation or measured performance. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
+The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
 
 ## Reusable components
 
