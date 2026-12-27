@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "AI Space Browser Companion",
+  "version": "0.1.0",
+  "description": "User-controlled website reading and navigation for AI Space.",
+  "permissions": ["storage", "tabs", "scripting"],
+  "host_permissions": ["https://ai-space-6xp.pages.dev/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": {"service_worker": "service-worker.js"},
+  "action": {"default_popup": "popup.html", "default_title": "Connect this website to AI Space"},
+  "content_scripts": [
+    {
+      "matches": ["https://ai-space-6xp.pages.dev/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
