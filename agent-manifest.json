@@ -94,6 +94,7 @@
       "github_get_file",
       "github_create_branch",
       "github_write_file",
+      "github_commit_files",
       "github_list_workflow_runs",
       "browser_connection_status",
       "browser_list_tabs",
