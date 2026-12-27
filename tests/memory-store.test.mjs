@@ -133,13 +133,15 @@ test("learning summary aggregates observed partner outcomes and recurring task m
     siteUrl:"https://example.test/",
     matchedTerms:["security","audit"]
   };
-  rememberTaskMatch("security review", {candidates:[candidate]});
-  rememberTaskMatch("audit a network", {candidates:[candidate]});
+  rememberTaskMatch("security review network", {candidates:[candidate]});
+  rememberTaskMatch("audit network", {candidates:[candidate]});
   rememberPartnerCall({peerOrigin:"partner.test",brand:"Partner",network:"review",status:"ok",durationMs:100});
   rememberPartnerCall({peerOrigin:"partner.test",brand:"Partner",network:"review",status:"error",durationMs:300});
   const summary = getMemorySummary();
   assert.equal(summary.recurringCandidates[0].matches, 2);
   assert.deepEqual(summary.recurringCandidates[0].matchedTerms, ["security","audit"]);
+  assert.equal(summary.taskSignals[0].term, "network");
+  assert.equal(summary.taskSignals[0].count, 2);
   assert.equal(summary.partnerStats[0].calls, 2);
   assert.equal(summary.partnerStats[0].successes, 1);
   assert.equal(summary.partnerStats[0].failures, 1);
