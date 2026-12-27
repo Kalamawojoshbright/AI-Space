@@ -6,8 +6,8 @@
   <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Discover. Inspect. Connect.</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227-dashboard2">
-  <script type="module" src="./site.js?v=20261227-dashboard1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261227-discover1">
+  <script type="module" src="./site.js?v=20261227-discover1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -89,15 +89,18 @@
           <button class="text-button" type="button" data-view="inspect">See inspection evidence <span>→</span></button>
         </aside>
       </div>
-    </section>ion>
+    </section>
 
     <section class="app-view" data-page="discover" id="discover">
       <div class="section-heading">
         <div><p class="eyebrow">OPEN DIRECTORY</p><h2>Discover agentic websites</h2><p class="section-lede">Browse public projects contributed to the Open Agentic Web. Search by name or capability.</p></div>
         <span class="count-chip" id="directory-count">Loading directory…</span>
       </div>
-      <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="directory-search" type="search" placeholder="Search agents, tools or capabilities…" autocomplete="off"><kbd>SEARCH</kbd></div>
-      <p id="directory-status" class="muted" role="status">Loading the public community directory…</p>
+      <div class="directory-toolbar">
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="directory-search" type="search" placeholder="Search agents, tools or capabilities…" autocomplete="off"><kbd>SEARCH</kbd></label>
+        <label class="filter-control"><span>Show</span><select id="directory-filter" aria-label="Filter directory"><option value="all">All listings</option><option value="network">With network file</option><option value="website">Website only</option></select></label>
+      </div>
+      <div class="directory-summary"><span id="directory-status" class="muted" role="status">Loading the public community directory…</span><span class="directory-source-label">COMMUNITY SUBMISSIONS · NOT ENDORSEMENTS</span></div>
       <div id="directory-results" class="directory-grid" aria-live="polite"></div>
       <p class="source-note">Directory source: the Open Agentic Web project's public contributed-agent list. Listings are not endorsements.</p>
     </section>
