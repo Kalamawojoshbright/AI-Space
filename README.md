@@ -39,6 +39,10 @@ AI Space distinguishes three things:
 
 The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses keyword overlap, not semantic evaluation or measured performance. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
 
+## Reusable components
+
+The repository includes reusable [discovery and inspection, local-memory, directory-monitoring and bridge components](docs/reusable_components.md) for other open agentic websites.
+
 ## Architecture
 
 - Static website: HTML, CSS and browser JavaScript.
