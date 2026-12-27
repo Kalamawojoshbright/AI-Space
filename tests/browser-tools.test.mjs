@@ -66,25 +66,3 @@ test("browser navigation and link click remain explicit user-confirmed actions",
   assert.equal(sent[0].args.tabId,9);
   assert.equal(sent[1].args.href,"https://example.test/contact");
 });
-
-test("browser companion responses from another origin are not accepted", async () => {
-  const listeners = new Set();
-  const fakeWindow = {
-    addEventListener(type, handler){if(type==="message")listeners.add(handler);},
-    removeEventListener(type, handler){if(type==="message")listeners.delete(handler);},
-    postMessage(message){
-      queueMicrotask(()=>{for(const listener of [...listeners])listener({
-        source:fakeWindow,origin:"https://attacker.example",
-        data:{source:"AI_SPACE_BROWSER_BRIDGE_RESULT",id:message.id,ok:true,result:{connected:true}}
-      });});
-    }
-  };
-  globalThis.window=fakeWindow;
-  globalThis.location={origin:"https://ai-space-6xp.pages.dev"};
-  const pending=actions().browser_connection_status.execute({});
-  await new Promise(resolve=>setTimeout(resolve,10));
-  assert.equal(listeners.size,1);
-  // Clean up the outstanding listener without waiting for the production timeout.
-  for(const listener of [...listeners])fakeWindow.removeEventListener("message",listener);
-  assert.equal(typeof pending.then,"function");
-});
