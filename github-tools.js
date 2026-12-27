@@ -232,6 +232,89 @@ export function registerGitHubActions(actions) {
   });
 
   actions.register({
+    name: "github_commit_files",
+    description: "Commit up to eight text files atomically to an existing feature branch. This changes the repository and requires visitor confirmation. Read the project files first, summarize the intended paths and changes, and never include secrets or credentials.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "branch", "message", "files"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        branch: { type: "string", minLength: 1, maxLength: 100 },
+        message: { type: "string", minLength: 3, maxLength: 200 },
+        files: {
+          type: "array",
+          minItems: 1,
+          maxItems: 8,
+          items: {
+            type: "object",
+            required: ["path", "content"],
+            properties: {
+              path: { type: "string", minLength: 1, maxLength: 300 },
+              content: { type: "string", minLength: 1, maxLength: 25000 }
+            },
+            additionalProperties: false
+          }
+        }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const root = repoPath(args.owner,args.repo);
+      const branch = branchName(args.branch);
+      const repository = await githubRequest(root);
+      if (branch === repository.default_branch) throw new Error("I only commit batches to a feature branch. Create a separate branch first.");
+      const seen = new Set();
+      let totalBytes = 0;
+      for (const file of args.files) {
+        encodePath(file.path);
+        const normalized = file.path.toLowerCase();
+        const baseName = normalized.split("/").pop();
+        if ([".env",".npmrc","id_rsa","id_ed25519"].includes(baseName) ||
+            /\.(pem|key|p12|pfx)$/.test(baseName) || /(^|\/)secrets?(\/|$)/.test(normalized)) {
+          throw new Error("Secret and credential file paths are blocked.");
+        }
+        if (seen.has(file.path)) throw new Error("A batch cannot contain the same file path twice.");
+        seen.add(file.path);
+        totalBytes += new TextEncoder().encode(file.content).length;
+      }
+      if (totalBytes > 80000) throw new Error("The complete batch exceeds the 80 KB safety limit.");
+      const refPath = branch.split("/").map(encodeURIComponent).join("/");
+      const ref = await githubRequest(root + "/git/ref/heads/" + refPath);
+      const parentSha = ref.object?.sha;
+      if (!parentSha) throw new Error("GitHub did not return the current branch commit.");
+      const parent = await githubRequest(root + "/git/commits/" + parentSha);
+      const treeEntries = await Promise.all(args.files.map(async file => {
+        const blob = await githubRequest(root + "/git/blobs", {
+          method:"POST",
+          body:{content:file.content,encoding:"utf-8"}
+        });
+        return {path:file.path,mode:"100644",type:"blob",sha:blob.sha};
+      }));
+      const tree = await githubRequest(root + "/git/trees", {
+        method:"POST",
+        body:{base_tree:parent.tree.sha,tree:treeEntries}
+      });
+      const commit = await githubRequest(root + "/git/commits", {
+        method:"POST",
+        body:{message:args.message,tree:tree.sha,parents:[parentSha]}
+      });
+      await githubRequest(root + "/git/refs/heads/" + refPath, {
+        method:"PATCH",
+        body:{sha:commit.sha,force:false}
+      });
+      return {
+        committed:true,
+        branch,
+        paths:args.files.map(file=>file.path),
+        commit_sha:commit.sha,
+        commit_url:commit.html_url
+      };
+    }
+  });
+
+  actions.register({
     name: "github_list_workflow_runs",
     description: "Read recent GitHub Actions workflow runs for a repository to verify build and test results. Requires Actions read permission in the visitor's GitHub token.",
     effect: "read",
