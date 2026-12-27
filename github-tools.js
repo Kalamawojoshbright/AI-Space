@@ -198,7 +198,7 @@ export function registerGitHubActions(actions) {
     effect: "irreversible",
     inputSchema: {
       type: "object",
-      required: ["owner", "repo", "path", "message", "content"],
+      required: ["owner", "repo", "path", "message", "content", "branch"],
       properties: {
         owner: { type: "string", minLength: 1, maxLength: 100 },
         repo: { type: "string", minLength: 1, maxLength: 100 },
@@ -213,10 +213,13 @@ export function registerGitHubActions(actions) {
     execute: async args => {
       const bytes = new TextEncoder().encode(args.content);
       if (bytes.length > 100000) throw new Error("File content exceeds the 100 KB safety limit.");
-      const body = { message: args.message, content: encodeBase64(args.content) };
-      if (args.branch) body.branch = branchName(args.branch);
+      const root = repoPath(args.owner,args.repo);
+      const branch = branchName(args.branch);
+      const repository = await githubRequest(root);
+      if (branch === repository.default_branch) throw new Error("I only write files to a feature branch. Create a separate branch first.");
+      const body = { message: args.message, content: encodeBase64(args.content), branch };
       if (args.sha) body.sha = args.sha;
-      const result = await githubRequest(repoPath(args.owner, args.repo) + "/contents/" + encodePath(args.path), {
+      const result = await githubRequest(root + "/contents/" + encodePath(args.path), {
         method: "PUT",
         body
       });
