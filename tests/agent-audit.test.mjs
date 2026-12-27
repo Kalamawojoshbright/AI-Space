@@ -128,7 +128,7 @@ test("local site actions require approval before contacting arbitrary websites",
   assert.equal(registered.find(action => action.name === "recommend_agents_for_task").effect, "read");
   assert.equal(registered.find(action => action.name === "get_agent_customs_link").effect, "read");
   assert.equal(registered.find(action => action.name === "get_local_learning_summary").effect, "read");
-  assert.equal(registered.find(action => action.name === "get_agent_customs_link").execute().networkUrl, "https://montbaga.github.io/agent-customs/agent_customs");
+  assert.equal((await registered.find(action => action.name === "get_agent_customs_link").execute()).networkUrl, "https://montbaga.github.io/agent-customs/agent_customs");
 });
 
 
