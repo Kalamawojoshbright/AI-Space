@@ -1,0 +1,48 @@
+name: AI Space public conformance
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Public AI Space website URL to check
+        required: true
+        default: https://ai-space-6xp.pages.dev/
+        type: string
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run official Open Agentic Web conformance check
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
+        run: |
+          node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-report.json
+
+      - name: Save conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-space-conformance-report
+          path: conformance-report.json
+          if-no-files-found: warn
+          retention-days: 30
