@@ -55,8 +55,9 @@ jobs:
         if: github.event_name == 'push' || github.event_name == 'schedule'
         env:
           TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
-          EXPECTED_SHA: ${{ github.sha }}
         run: |
+          EXPECTED_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          echo "Waiting for the latest main commit: $EXPECTED_SHA"
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error "$TARGET_URL/build-info.json" --output /tmp/ai-space-build-info.json; then
               DEPLOYED_SHA=$(node -p "require('/tmp/ai-space-build-info.json').commit || ''")
