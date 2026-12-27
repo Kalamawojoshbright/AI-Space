@@ -15,7 +15,8 @@
 - [x] Declining consent sends no partner request.
 - [ ] Run one real model request with a visitor-configured provider key.
 - [ ] Complete one visitor-approved Agent Customs review of a public network and verify the returned assessment.
-- [ ] Install the browser companion in a compatible browser; authorize Google and one ordinary website; test search, page reading and same-origin navigation.
+- [ ] Install the desktop browser extension in a compatible browser; authorize Google and one ordinary website; test search, page reading and same-origin navigation.
+- [ ] Install the Android companion APK on a real phone; verify the native bridge, per-origin permission prompt, page reading, same-origin navigation and Reset control.
 - [ ] Connect GitHub with a fine-grained token; create a feature branch, commit a small multi-file change after confirmation and verify the Actions result.
 - [ ] Connect a trusted HTTPS MCP server, inspect its published tool schemas, and verify that an MCP call requires a runtime confirmation card.
 - [ ] Find a community agent, enter its public network URL through the link prompt, approve one call and verify the response.
