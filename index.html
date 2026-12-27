@@ -50,7 +50,7 @@
         </article>
         <article class="overview-stat">
           <span class="stat-icon">◷</span>
-          <div><p>LOCAL MEMORY</p><strong id="overview-inspection-count">0 saved</strong><small>Recent reports on this device</small></div>
+          <div><p>LOCAL MEMORY</p><strong id="overview-inspection-count">0 saved</strong><small id="overview-memory-detail">Tasks and partner outcomes on this device</small></div>
         </article>
       </div>
 
@@ -134,6 +134,18 @@
         <div class="history-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h3 id="inspection-history-title">Recent inspections</h3></div><button type="button" id="clear-inspection-history" class="quiet-button">Clear history</button></div>
         <p class="history-privacy">History is stored only in this browser. It contains public URLs and inspection results, never your model API key.</p>
         <div id="inspection-history-list" class="history-list"><p class="muted">No inspections saved yet.</p></div>
+        <div class="memory-management">
+          <div class="history-heading"><div><p class="eyebrow">MEMORY &amp; LEARNING</p><h3>Local memory controls</h3></div></div>
+          <p id="memory-summary" class="history-privacy">AI Space can remember inspection reports, task matches and partner outcomes on this device only.</p>
+          <div class="memory-options">
+            <label><input id="memory-remember-tasks" type="checkbox" checked> Remember task matches</label>
+            <label><input id="memory-remember-partners" type="checkbox" checked> Remember partner outcomes</label>
+          </div>
+          <div class="report-actions">
+            <button type="button" id="memory-export" class="quiet-button">Export local memory ↓</button>
+            <button type="button" id="memory-clear" class="quiet-button">Clear all local memory</button>
+          </div>
+        </div>
       </section>
       <p class="source-note">A successful static inspection does not prove an agent's real-world performance, safety or reliability. Behavioural testing is a separate stage.</p>
     </section>
