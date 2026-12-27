@@ -17,6 +17,7 @@
 - [ ] Complete one visitor-approved Agent Customs review of a public network and verify the returned assessment.
 - [ ] Install the browser companion in a compatible browser; authorize Google and one ordinary website; test search, page reading and same-origin navigation.
 - [ ] Connect GitHub with a fine-grained token; create a feature branch, commit a small multi-file change after confirmation and verify the Actions result.
+- [ ] Connect a trusted HTTPS MCP server, inspect its published tool schemas, and verify that an MCP call requires a runtime confirmation card.
 - [ ] Find a community agent, enter its public network URL through the link prompt, approve one call and verify the response.
 - [ ] Re-run the public conformance workflow after the final code freeze.
 
