@@ -99,3 +99,20 @@ test("task matching returns transparent keyword evidence, not trust scores", asy
   assert.match(result.method, /Keyword overlap/);
   assert.ok(result.limitations.some(item => item.includes("not performance recommendations")));
 });
+
+
+test("public bridge exposes only explicitly read-only website actions", async () => {
+  const { registerActions } = await import("../bridge/bridge-actions.js");
+  const registered = [];
+  registerActions({register: action => registered.push(action)});
+  assert.deepEqual(registered.map(action => action.name), [
+    "get_agent_directory",
+    "recommend_agents_for_task",
+    "inspect_agent_site"
+  ]);
+  for (const action of registered) {
+    assert.equal(action.effect, "read");
+    assert.equal(action.availability, "bridge");
+    assert.deepEqual(action.callerOrigins, ["*"]);
+  }
+});
