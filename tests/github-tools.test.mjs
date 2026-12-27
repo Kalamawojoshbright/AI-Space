@@ -126,6 +126,50 @@ test("branch creation and workflow verification use bounded GitHub endpoints", a
   assert.deepEqual(urls.map(x=>x[1]), ["GET","GET","POST","GET"]);
 });
 
+test("multi-file builder creates one atomic commit on a feature branch", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered = actions();
+  assert.equal(registered.github_commit_files.effect,"irreversible");
+  const calls = [];
+  globalThis.fetch = async (url,init={}) => {
+    const method = init.method || "GET";
+    calls.push([url,method]);
+    if (url.endsWith("/repos/owner/project") && method==="GET") return json({default_branch:"main"});
+    if (url.endsWith("/git/ref/heads/feature/build")) return json({object:{sha:"parent123"}});
+    if (url.endsWith("/git/commits/parent123")) return json({tree:{sha:"base-tree"}});
+    if (url.endsWith("/git/blobs")) return json({sha:"blob-"+calls.length});
+    if (url.endsWith("/git/trees")) {
+      const body=JSON.parse(init.body);
+      assert.equal(body.base_tree,"base-tree");
+      assert.equal(body.tree.length,2);
+      return json({sha:"tree-new"});
+    }
+    if (url.endsWith("/git/commits") && method==="POST") return json({sha:"commit-new",html_url:"https://github.com/owner/project/commit/commit-new"});
+    if (url.endsWith("/git/refs/heads/feature/build") && method==="PATCH") return json({ref:"refs/heads/feature/build"});
+    throw new Error("Unexpected GitHub call: "+method+" "+url);
+  };
+  const result=await registered.github_commit_files.execute({
+    owner:"owner",repo:"project",branch:"feature/build",message:"Build feature",
+    files:[{path:"src/app.js",content:"export const app = true;"},{path:"README.md",content:"# App"}]
+  });
+  assert.equal(result.committed,true);
+  assert.equal(result.commit_sha,"commit-new");
+  assert.deepEqual(result.paths,["src/app.js","README.md"]);
+  assert.equal(calls.length,8);
+});
+
+test("multi-file builder refuses the default branch and secret paths", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered=actions();
+  globalThis.fetch=async url=>json({default_branch:"main"});
+  await assert.rejects(registered.github_commit_files.execute({
+    owner:"owner",repo:"project",branch:"main",message:"Unsafe",files:[{path:"README.md",content:"# x"}]
+  }),/feature branch/);
+  await assert.rejects(registered.github_commit_files.execute({
+    owner:"owner",repo:"project",branch:"feature/build",message:"Secret",files:[{path:".env",content:"SECRET=x"}]
+  }),/Secret and credential/);
+});
+
 test("GitHub tools refuse calls without a session connection", async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return json({}); };
