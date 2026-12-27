@@ -111,7 +111,7 @@ test("assistant task-discovery action writes to the same local task memory", asy
     "| URL | Name | Description | DevPost Team | Agent URL |",
     "|---|---|---|---|---|",
     "|https://security.test/|Security Desk|Audits software vulnerabilities.|Team S|[Link](https://security.test/security.network.json)|"
-  ].join("\\n");
+  ].join("\n");
   globalThis.fetch = async () => new Response(markdown, {status:200});
   try {
     const { registerActions } = await import("../site-actions.js");
