@@ -113,10 +113,66 @@ export function rememberPartnerCall(event) {
 
 export function getMemorySummary() {
   const memory = readMemory();
+  const partnerMap = new Map();
+  for (const call of memory.partnerCalls) {
+    const key = call.peerOrigin || "unknown";
+    const item = partnerMap.get(key) || {
+      peerOrigin: key,
+      brand: call.brand || key,
+      calls: 0,
+      successes: 0,
+      failures: 0,
+      totalDurationMs: 0,
+      durationCount: 0,
+      lastCallAt: call.timestamp || null
+    };
+    item.calls += 1;
+    if (call.status === "success") item.successes += 1;
+    else item.failures += 1;
+    if (Number.isFinite(call.durationMs)) {
+      item.totalDurationMs += call.durationMs;
+      item.durationCount += 1;
+    }
+    partnerMap.set(key, item);
+  }
+  const partnerStats = [...partnerMap.values()].map(item => ({
+    peerOrigin: item.peerOrigin,
+    brand: item.brand,
+    calls: item.calls,
+    successes: item.successes,
+    failures: item.failures,
+    averageDurationMs: item.durationCount ? Math.round(item.totalDurationMs / item.durationCount) : null,
+    lastCallAt: item.lastCallAt
+  })).sort((a,b) => b.calls - a.calls || a.peerOrigin.localeCompare(b.peerOrigin));
+
+  const candidateMap = new Map();
+  for (const match of memory.taskMatches) {
+    for (const candidate of Array.isArray(match.candidates) ? match.candidates : []) {
+      if (!candidate.siteUrl) continue;
+      const item = candidateMap.get(candidate.siteUrl) || {
+        name: candidate.name || candidate.siteUrl,
+        siteUrl: candidate.siteUrl,
+        matches: 0,
+        matchedTerms: new Set()
+      };
+      item.matches += 1;
+      for (const term of Array.isArray(candidate.matchedTerms) ? candidate.matchedTerms : []) item.matchedTerms.add(term);
+      candidateMap.set(candidate.siteUrl, item);
+    }
+  }
+  const recurringCandidates = [...candidateMap.values()].map(item => ({
+    name: item.name,
+    siteUrl: item.siteUrl,
+    matches: item.matches,
+    matchedTerms: [...item.matchedTerms].slice(0, 12)
+  })).sort((a,b) => b.matches - a.matches || a.name.localeCompare(b.name)).slice(0, 5);
+
   return {
     taskMatches: memory.taskMatches.length,
     partnerCalls: memory.partnerCalls.length,
-    uniquePartners: new Set(memory.partnerCalls.map(item => item.peerOrigin)).size,
+    uniquePartners: partnerStats.length,
+    partnerStats,
+    recurringCandidates,
     preferences: { ...memory.preferences },
     lastTaskAt: memory.taskMatches[0]?.timestamp || null,
     lastPartnerCallAt: memory.partnerCalls[0]?.timestamp || null
