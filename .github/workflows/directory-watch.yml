@@ -1,6 +1,12 @@
 name: Monitor Open Agentic Web directory
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/watch-directory.mjs"
+      - "tests/directory-watch.test.mjs"
+      - ".github/workflows/directory-watch.yml"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
