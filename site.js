@@ -1,3 +1,26 @@
+
+function activateView(name, updateHash = true) {
+  const allowed = new Set(["overview", "discover", "inspect", "assistant"]);
+  const view = allowed.has(name) ? name : "overview";
+  document.querySelectorAll("[data-page]").forEach(page => {
+    const active = page.dataset.page === view;
+    page.hidden = !active;
+    page.classList.toggle("active", active);
+  });
+  document.querySelectorAll("[data-view]").forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+  if (updateHash) history.replaceState(null, "", view === "overview" ? location.pathname : "#" + view);
+  window.scrollTo({top: 0, behavior: "instant"});
+}
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => activateView(button.dataset.view));
+});
+const initialView = location.hash.replace("#", "");
+activateView(initialView || "overview", false);
+
 import { getAgentDirectory, inspectAgentSite } from "./agent-audit.js";
 
 const $ = selector => document.querySelector(selector);
