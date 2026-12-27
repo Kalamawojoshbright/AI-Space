@@ -8,8 +8,9 @@ function siteBase(value) {
   if (url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname.endsWith(".local")) {
     throw new Error("Local and private network addresses are not inspected.");
   }
-  if (/^(127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(url.hostname)) {
-    throw new Error("Private network addresses are not inspected.");
+  if (/^\[.*\]$/.test(url.hostname) || /^\d{1,3}(\.\d{1,3}){3}$/.test(url.hostname) ||
+      /^(127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(url.hostname)) {
+    throw new Error("IP-literal and private network addresses are not inspected; use a public hostname.");
   }
   url.search = "";
   url.hash = "";
@@ -49,15 +50,14 @@ export async function getAgentDirectory(query = "") {
   const rows = markdown.split(/\r?\n/).filter(line => line.startsWith("|") && !line.includes("---"));
   const entries = [];
   for (const line of rows) {
-    const cells = line.split("|").map(cell => cell.trim());
-    if (cells.length < 6 || !/^https?:\/\//i.test(cells[1])) continue;
-    const networkMatch = cells[5].match(/\]\((https?:\/\/[^)]+)\)/i);
+    const match = line.match(/^\|\s*(https?:\/\/[^|]+)\|\s*([^|]+)\|\s*(.*?)\|\s*([^|]*)\|\s*\[Link\]\((https?:\/\/[^)]+)\)\s*\|$/i);
+    if (!match) continue;
     entries.push({
-      siteUrl: cells[1],
-      name: cells[2],
-      description: cells[3],
-      networkUrl: networkMatch ? networkMatch[1] : "",
-      team: cells[4]
+      siteUrl: match[1].trim(),
+      name: match[2].trim(),
+      description: match[3].trim(),
+      networkUrl: match[5].trim(),
+      team: match[4].trim()
     });
   }
   const term = String(query || "").trim().toLowerCase();
@@ -92,11 +92,8 @@ export async function inspectAgentSite(input) {
 
   const networks = [];
   const selected = declaredNetworks.slice(0, MAX_NETWORKS);
-  if (declaredNetworks.length > MAX_NETWORKS) {
-    checks.push(check("Network count is within inspection limit", false, "Only the first " + MAX_NETWORKS + " networks were inspected."));
-  } else {
-    checks.push(check("Network count is within inspection limit", true, selected.length + " networks selected."));
-  }
+  checks.push(check("Network count is within inspection limit", declaredNetworks.length <= MAX_NETWORKS,
+    declaredNetworks.length <= MAX_NETWORKS ? selected.length + " networks selected." : "Only the first " + MAX_NETWORKS + " networks were inspected."));
 
   for (const entry of selected) {
     const name = typeof entry.name === "string" ? entry.name : "";
@@ -123,7 +120,7 @@ export async function inspectAgentSite(input) {
         agentCount: agents.length,
         frontTools: tools.length,
         ok,
-        detail: ok ? "Front agent definition and callable tool list are present." : "Front agent is missing or incomplete."
+        detail: ok ? "Front-agent definition and callable tool list are present." : "Front agent is missing or incomplete."
       });
     } catch (error) {
       networks.push({ name, frontMan: front, url: networkUrl ? networkUrl.href : networkPath, ok: false, detail: error.message });
