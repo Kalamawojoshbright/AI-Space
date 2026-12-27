@@ -1,0 +1,155 @@
+const MAX_TEXT = 1_000_000;
+const MAX_NETWORKS = 12;
+
+function siteBase(value) {
+  const url = new URL(String(value || "").trim());
+  if (url.protocol !== "https:") throw new Error("Use a public HTTPS website address.");
+  if (url.username || url.password) throw new Error("Website URLs must not contain credentials.");
+  if (url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname.endsWith(".local")) {
+    throw new Error("Local and private network addresses are not inspected.");
+  }
+  if (/^(127\.|10\.|192\.168\.|169\.254\.)/.test(url.hostname) || /^172\.(1[6-9]|2\d|3[01])\./.test(url.hostname)) {
+    throw new Error("Private network addresses are not inspected.");
+  }
+  url.search = "";
+  url.hash = "";
+  if (!url.pathname.endsWith("/")) url.pathname += "/";
+  return url;
+}
+
+async function readText(url, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { mode: "cors", credentials: "omit", redirect: "error", cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > MAX_TEXT) throw new Error("File is larger than the 1 MB inspection limit.");
+    const text = await response.text();
+    if (text.length > MAX_TEXT) throw new Error("File is larger than the 1 MB inspection limit.");
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readJson(url) {
+  const raw = await readText(url);
+  try { return JSON.parse(raw); }
+  catch { throw new Error("The public file is not valid JSON: " + url.href); }
+}
+
+function check(label, ok, detail) {
+  return { label, ok: Boolean(ok), detail: String(detail || "") };
+}
+
+export async function getAgentDirectory(query = "") {
+  const directoryUrl = new URL("./docs/agentic_websites.md", import.meta.url);
+  const markdown = await readText(directoryUrl);
+  const rows = markdown.split(/\r?\n/).filter(line => line.startsWith("|") && !line.includes("---"));
+  const entries = [];
+  for (const line of rows) {
+    const cells = line.split("|").map(cell => cell.trim());
+    if (cells.length < 6 || !/^https?:\/\//i.test(cells[1])) continue;
+    const networkMatch = cells[5].match(/\]\((https?:\/\/[^)]+)\)/i);
+    entries.push({
+      siteUrl: cells[1],
+      name: cells[2],
+      description: cells[3],
+      networkUrl: networkMatch ? networkMatch[1] : "",
+      team: cells[4]
+    });
+  }
+  const term = String(query || "").trim().toLowerCase();
+  const filtered = term ? entries.filter(item => (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term)) : entries;
+  return {
+    source: "Open Agentic Web public contributed-agent directory",
+    total: entries.length,
+    matched: filtered.length,
+    query: term,
+    entries: filtered.slice(0, 60)
+  };
+}
+
+export async function inspectAgentSite(input) {
+  const base = siteBase(input);
+  const checks = [];
+  const manifestUrl = new URL("agent-manifest.json", base);
+  let manifest;
+  try {
+    manifest = await readJson(manifestUrl);
+    checks.push(check("Manifest is publicly readable", true, manifestUrl.href + " (browser fetch succeeded; CORS permitted this origin)."));
+  } catch (error) {
+    checks.push(check("Manifest is publicly readable", false, error.message + ". Check the URL, HTTPS, file path and CORS headers."));
+    return { status: "FAIL", siteUrl: base.href, checks, networks: [], limitations: ["No manifest was read, so no network or behavioural claims were tested."] };
+  }
+
+  const declaredNetworks = Array.isArray(manifest.networks) ? manifest.networks : [];
+  checks.push(check("Manifest has a networks list", declaredNetworks.length > 0, declaredNetworks.length + " network entries declared."));
+  if (!declaredNetworks.length) {
+    return { status: "FAIL", siteUrl: base.href, brand: manifest.brand || "", checks, networks: [], limitations: ["The manifest did not declare any networks."] };
+  }
+
+  const networks = [];
+  const selected = declaredNetworks.slice(0, MAX_NETWORKS);
+  if (declaredNetworks.length > MAX_NETWORKS) {
+    checks.push(check("Network count is within inspection limit", false, "Only the first " + MAX_NETWORKS + " networks were inspected."));
+  } else {
+    checks.push(check("Network count is within inspection limit", true, selected.length + " networks selected."));
+  }
+
+  for (const entry of selected) {
+    const name = typeof entry.name === "string" ? entry.name : "";
+    const front = typeof entry.front_man === "string" ? entry.front_man : "";
+    const networkPath = typeof entry.hocon === "string" ? entry.hocon : "";
+    if (!name || !front || !networkPath) {
+      networks.push({ name: name || "(unnamed)", ok: false, detail: "Missing name, front_man or hocon in manifest." });
+      continue;
+    }
+    let networkUrl;
+    try {
+      networkUrl = new URL(networkPath, base);
+      if (networkUrl.origin !== base.origin || networkUrl.protocol !== "https:") throw new Error("Network file must be HTTPS and on the same origin as the manifest.");
+      const network = await readJson(networkUrl);
+      const agents = Array.isArray(network.tools) ? network.tools : [];
+      const frontAgent = agents.find(agent => agent && agent.name === front);
+      const tools = frontAgent && Array.isArray(frontAgent.tools) ? frontAgent.tools : [];
+      const ok = Boolean(frontAgent && frontAgent.function && frontAgent.function.parameters && typeof frontAgent.instructions === "string");
+      networks.push({
+        name,
+        frontMan: front,
+        description: entry.description || network.metadata?.description || "",
+        url: networkUrl.href,
+        agentCount: agents.length,
+        frontTools: tools.length,
+        ok,
+        detail: ok ? "Front agent definition and callable tool list are present." : "Front agent is missing or incomplete."
+      });
+    } catch (error) {
+      networks.push({ name, frontMan: front, url: networkUrl ? networkUrl.href : networkPath, ok: false, detail: error.message });
+    }
+  }
+
+  const validNetworks = networks.filter(item => item.ok).length;
+  checks.push(check("Published network files are readable", validNetworks === networks.length && networks.length > 0, validNetworks + " of " + networks.length + " network files were readable and parsed."));
+  checks.push(check("Front agents are declared", validNetworks === networks.length && networks.length > 0, validNetworks + " of " + networks.length + " front-agent definitions passed the structural check."));
+  const peers = Array.isArray(manifest.allowed_peers) ? manifest.allowed_peers : [];
+  checks.push(check("Peer policy is declared", Boolean(manifest.peer_policy && manifest.peer_policy.mode), manifest.peer_policy?.mode ? "Peer policy mode: " + manifest.peer_policy.mode + "." : "No peer policy mode was declared."));
+  const passed = checks.filter(item => item.ok).length;
+  const status = checks.every(item => item.ok) ? "PASS" : (passed > 0 ? "PARTIAL" : "FAIL");
+  return {
+    status,
+    siteUrl: base.href,
+    brand: manifest.brand || "",
+    networkCount: declaredNetworks.length,
+    validNetworks,
+    allowedPeerCount: peers.length,
+    checks,
+    networks,
+    limitations: [
+      "This is a static publication and browser-access check, not a full conformance certification.",
+      "It does not execute an agent, test task performance, prove safety, verify identity or guarantee future availability.",
+      "A readable file proves only that this browser could fetch it at inspection time."
+    ]
+  };
+}
