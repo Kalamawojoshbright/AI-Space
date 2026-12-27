@@ -324,7 +324,7 @@ function updateOverviewMemory() {
   const detail = $("#overview-memory-detail");
   const summary = getMemorySummary();
   if (target) target.textContent = readInspectionHistory().length + " inspections";
-  if (detail) detail.textContent = summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls";
+  if (detail) detail.textContent = summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls";
 }
 function renderMemoryControls() {
   const summary = getMemorySummary();
