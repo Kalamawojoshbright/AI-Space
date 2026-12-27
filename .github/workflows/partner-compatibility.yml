@@ -1,0 +1,61 @@
+name: Check candidate agent compatibility
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/partner-compatibility.yml"
+  workflow_dispatch:
+    inputs:
+      partner_url:
+        description: Public agentic website folder to inspect
+        required: true
+        default: https://montbaga.github.io/agent-customs/
+        type: string
+      caller_origin:
+        description: AI Space origin used for CORS checks
+        required: true
+        default: https://ai-space-6xp.pages.dev
+        type: string
+  schedule:
+    - cron: "31 7 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-public-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out AI Space
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Inspect candidate public files and caller CORS
+        env:
+          PARTNER_URL: ${{ inputs.partner_url || 'https://montbaga.github.io/agent-customs/' }}
+          CALLER_ORIGIN: ${{ inputs.caller_origin || 'https://ai-space-6xp.pages.dev' }}
+        run: |
+          set +e
+          node conformance/check_site.mjs "$PARTNER_URL" --origin "$CALLER_ORIGIN" --files-only --json > partner-compatibility-report.json
+          CHECK_EXIT=$?
+          set -e
+          if [ ! -s partner-compatibility-report.json ]; then
+            echo "The checker did not produce a report (exit $CHECK_EXIT)." >&2
+            exit 1
+          fi
+          echo "Static partner report saved. --files-only deliberately does not claim full Stage 1 conformance."
+          node -e 'const r=require("./partner-compatibility-report.json"); console.log("Report result:",r.result||"see report"); console.log("Checks:",(r.checks||[]).length);'
+      - name: Save partner compatibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: partner-compatibility-report
+          path: partner-compatibility-report.json
+          if-no-files-found: warn
+          retention-days: 30
