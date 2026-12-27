@@ -79,7 +79,7 @@ How to work:
 {partner_rules}
 {cruse_rules}
 """,
-      "tools": ["website_get_agent_directory", "website_recommend_agents_for_task", "website_inspect_agent_site", "website_get_agent_customs_link", "website_get_local_learning_summary", "https://montbaga.github.io/agent-customs/agent_customs"]
+      "tools": ["website_get_agent_directory", "website_recommend_agents_for_task", "website_inspect_agent_site", "website_get_agent_customs_link", "website_get_local_learning_summary", "website_github_connection_status", "website_github_list_repositories", "website_github_get_file", "website_github_create_branch", "website_github_write_file", "website_github_list_workflow_runs", "https://montbaga.github.io/agent-customs/agent_customs"]
     }
   ]
 }
