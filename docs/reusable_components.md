@@ -28,7 +28,13 @@ const report = await inspectAgentSite("https://example.org/");
 
 The inspector is intentionally static. It does not execute third-party agents, prove their behaviour, certify safety, or guarantee availability. It uses bounded reads, HTTPS-only URLs, omitted credentials, redirect rejection and local/private-address checks. Peer URLs are reported, not contacted.
 
-## 2. User-controlled local memory
+## 2. Internal two-agent architecture
+
+The network contains two internal agents. `ai_space_guide` is the goal-oriented front agent. It discovers agents, plans work and delegates bounded software implementation tasks to `ai_space_builder`. The Builder has its own tool permissions and specializes in repository inspection, feature-branch changes and CI verification. The front agent checks returned commit and workflow evidence before reporting completion.
+
+This internal delegation is separate from external peer connections: Agent Customs and visitor-selected community agents still require the runtime's external consent flow.
+
+## 3. User-controlled local memory
 
 File: `memory-store.js`
 
@@ -38,7 +44,7 @@ Exports:
 - `getMemorySummary()`
 - `rememberTaskMatch(task, result)`
 - `rememberPartnerCall(traceMetadata)`
-- `rememberToolCall(toolMetadata)
+- `rememberToolCall(toolMetadata)`
 - `setMemoryPreference(name, enabled)`
 - `clearMemory()`
 
@@ -46,7 +52,7 @@ The store keeps bounded task-match, partner-outcome and tool-use history in brow
 
 If an assistant calls the local-summary action, its aggregate result is passed to the visitor's selected model provider for that turn. It is not automatically sent to external peers.
 
-## 3. Browser companion
+## 4. Browser companion
 
 Files: `browser-tools.js`, `browser-extension/` and `android-companion/`
 
@@ -54,25 +60,25 @@ The browser-side action module bridges AI Space to an optional Chromium Manifest
 
 It does not read cookies, passwords, form values or local storage; it does not fill forms, upload/download files or execute model-supplied JavaScript. Page text is sent to the selected model provider when read. See [desktop browser companion setup](browser-companion.md) and [Android companion setup](android-companion.md).
 
-## 4. GitHub software builder
+## 5. GitHub software builder
 
 File: `github-tools.js`
 
 The GitHub integration uses the visitor's fine-grained token stored in the current browser tab's session storage. It can list repositories and file trees, read bounded text files, create feature branches, commit single or multiple files to a feature branch after confirmation, and inspect recent GitHub Actions runs. It blocks common secret-bearing file paths and never returns the token as a tool result. Repository names and file contents read by the assistant are sent to the selected model provider. See [GitHub builder setup](github-builder.md).
 
-## 5. Generic MCP tool hub
+## 6. Generic MCP tool hub
 
 File: `mcp-tools.js`
 
 The MCP connector uses the runtime's Streamable HTTP MCP client to initialize one visitor-selected HTTPS server, discover its tool schemas, and call tools by name. It blocks local/private endpoints and redirects, keeps optional auth headers in session storage, and requires visitor confirmation for every tool call. See [MCP setup](mcp-tools.md).
 
-## 6. Visitor-directed community peers
+## 7. Visitor-directed community peers
 
 File: `skills/agentify-website/runtime/peer-policy.js`
 
 The helper permits a new peer origin only when the visitor has just entered an exact HTTPS origin through the runtime link prompt and the network uses prompt mode. The runtime then adds that origin to its in-memory peer allowlist; the normal consent card still gates remote execution. Previously saved visitor links may be reused after reload, but each remote call still requires consent. Closed-policy networks remain closed.
 
-## 7. Scheduled directory monitor
+## 8. Scheduled directory monitor
 
 File: `scripts/watch-directory.mjs`
 
@@ -92,7 +98,7 @@ It fetches the public contributed-agent directory, compares it with a previous s
 
 Capability counts describe publisher-submitted supply. They are not user-demand measurements, quality rankings or safety assessments.
 
-## 8. Public bridge actions
+## 9. Public bridge actions
 
 File: `bridge/bridge-actions.js`
 
