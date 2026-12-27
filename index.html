@@ -173,6 +173,11 @@
         <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
         <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
       </section>
+      <section class="task-match-panel" aria-labelledby="browser-companion-title">
+        <div class="task-match-copy"><p class="eyebrow">OPTIONAL BROWSER COMPANION</p><h3 id="browser-companion-title">Let me use websites</h3><p>Install the AI Space Browser Companion, then open a website and grant access to that site from the extension popup. I can read pages, search Google, navigate within an authorized site and click links after confirmation.</p></div>
+        <div class="directory-summary"><span class="muted">Browser access is granted one website origin at a time. Page text you ask me to read is sent to your selected AI model provider.</span><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/tree/main/browser-extension" target="_blank" rel="noopener noreferrer">Install instructions and extension source ↗</a></div>
+        <p class="task-match-disclaimer">Do not connect banking, medical, account-admin or secret-bearing pages. This first version does not fill forms, upload files or bypass logins.</p>
+      </section>
       <p id="assistant-status" class="muted" role="status">Loading the browser agent runtime…</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
