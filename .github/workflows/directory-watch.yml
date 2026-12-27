@@ -1,0 +1,41 @@
+name: Monitor Open Agentic Web directory
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-space-directory-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out AI Space
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore previous directory snapshot
+        uses: actions/cache@v4
+        with:
+          path: .cache/directory-snapshot.json
+          key: directory-snapshot-main-${{ github.run_id }}
+          restore-keys: |
+            directory-snapshot-main-
+      - name: Compare the live directory and capability coverage
+        run: node scripts/watch-directory.mjs
+      - name: Save change report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-space-directory-watch
+          path: directory-watch-report.json
+          if-no-files-found: error
+          retention-days: 30
