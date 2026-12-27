@@ -3,7 +3,7 @@ export function visitorEnteredPeerAllowed(target, manifest, visitorEntered = fal
   if (!visitorEntered || manifest?.peer_policy?.mode !== "prompt") return false;
   try {
     const url = new URL(String(target || ""));
-    return ["https:","http:"].includes(url.protocol) &&
+    return url.protocol === "https:" &&
       !url.username && !url.password &&
       url.origin === String(target);
   } catch {
