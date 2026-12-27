@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
+  <meta name="description" content="AI Space is an agentic AI that discovers agents, connects tools and helps build software with visitor-controlled actions.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Your Agentic AI</title>
   <link rel="stylesheet" href="./styles.css?v=20261227-task-input1">
-  <script type="module" src="./site.js?v=20261227-conformance-ui2"></script>
+  <script type="module" src="./site.js?v=20261227-github-builder1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -163,7 +163,16 @@
         <div><p class="eyebrow">AI SPACE · ACTIVE SESSION</p><h2>Talk with me</h2><p class="section-lede">Tell me what you want to accomplish. I will plan the work, use the tools and agents actually connected to me, and report verifiable progress.</p></div>
         <span class="count-chip">Bring your own key</span>
       </div>
-      <p class="privacy-note">Your messages and any inspection results you share with the assistant are sent to the LLM provider you select in AI model settings. AI Space does not provide or pay for your model key.</p>
+      <p class="privacy-note">Your messages and any inspection results you share with me are sent to the LLM provider you select in AI model settings. I do not provide or pay for your model key.</p>
+      <section class="task-match-panel" aria-labelledby="tool-connections-title">
+        <div class="task-match-copy"><p class="eyebrow">MY TOOL CONNECTIONS</p><h3 id="tool-connections-title">Connect GitHub so I can build</h3><p>When connected, I can inspect repositories, read project files, create branches, propose code changes and check GitHub Actions results.</p></div>
+        <form id="github-connect-form" class="task-match-input">
+          <input id="github-token" type="password" maxlength="300" placeholder="Fine-grained GitHub token" autocomplete="new-password" spellcheck="false" required aria-label="GitHub fine-grained personal access token">
+          <button class="button primary" type="submit" id="github-connect-button">Connect GitHub</button>
+        </form>
+        <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
+        <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
+      </section>
       <p id="assistant-status" class="muted" role="status">Loading the browser agent runtime…</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
