@@ -97,6 +97,9 @@ test("file writer requires an irreversible confirmation policy and commits UTF-8
   const result = await registered.github_write_file.execute({owner:"owner",repo:"project",path:"README.md",message:"Update README",content:"# Hello 🌍",branch:"feature/docs"});
   assert.equal(result.written, true);
   assert.equal(result.commit_sha, "commit789");
+  await assert.rejects(registered.github_write_file.execute({
+    owner:"owner",repo:"project",path:".env",message:"Write secret",content:"TOKEN=bad",branch:"feature/docs"
+  }),/Secret and credential/);
 });
 
 test("file reader blocks traversal and does not make a request", async () => {
@@ -104,6 +107,7 @@ test("file reader blocks traversal and does not make a request", async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return json({}); };
   await assert.rejects(actions().github_get_file.execute({owner:"owner",repo:"project",path:"../secrets.env"}), /relative repository file path/);
+  await assert.rejects(actions().github_get_file.execute({owner:"owner",repo:"project",path:".env"}), /Secret and credential/);
   assert.equal(calls, 0);
 });
 
