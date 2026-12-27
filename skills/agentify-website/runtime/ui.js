@@ -440,8 +440,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       </div>
       ${settingsSlot ? "" : settingsHtml}
       <div class="ns-inputbar" data-turn-active="false">
-        <input id="ns-input" class="ns-input" placeholder="Type a request…" />
-        <button id="ns-send" class="ns-send">Send</button>
+        <input id="ns-input" class="ns-input" data-agent-check="input" placeholder="Type a request…" />
+        <button id="ns-send" class="ns-send" data-agent-check="send">Send</button>
         <button id="ns-newchat" title="Clear conversation history" style="background:transparent;color:var(--ns-muted,#888);border:1px solid var(--ns-border,#ccc)">New chat</button>
       </div>
     </div>`;
