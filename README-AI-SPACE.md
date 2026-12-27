@@ -8,6 +8,7 @@
 - **Discover:** searchable community directory with filters for listings that publish a network link.
 - **Inspect:** browser-side checks for public manifest readability, network JSON structure, front-agent declarations and peer policy.
 - **AI Workspace:** the official Open Agentic Web browser runtime with visitor-controlled model/provider credentials (BYOK).
+- **Public agent bridge:** external agentic websites can request the three public read-only discovery, task-matching and inspection actions. No write actions are shared; the caller runtime requires visitor consent for cross-site network calls.
 - **Privacy boundary:** AI Space starts with read-only inspection actions. External peer networks are not enabled by default.
 
 ## Run locally
