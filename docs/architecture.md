@@ -10,6 +10,9 @@ flowchart TD
   UI --> Inspector[Static website inspector]
   Inspector --> PublicSite[Public HTTPS manifest and network files]
   UI --> Runtime[Open Agentic Web browser runtime]
+  Runtime --> BrowserBridge[Optional browser companion extension]
+  BrowserBridge --> AuthorizedSite[Visitor-authorized website tab]
+  Runtime --> GitHub[GitHub REST API via session-only token]
   Runtime --> BYOK[Visitor-selected model provider and key]
   Runtime --> LocalActions[Local read-only site actions]
   External[External agentic website] -->|Consent and CORS| Bridge[AI Space public bridge]
@@ -31,6 +34,8 @@ flowchart TD
 - Static inspection reads public HTTPS files and validates basic structure. It does not execute inspected agents.
 - The front agent can read the public directory and perform task-to-agent keyword matching. Manual website inspection requires the visitor to submit a URL in the Inspect workspace. The external bridge also offers an inspection action that requires visitor confirmation because it contacts a third-party origin, although it does not mutate remote data.
 - Bridge callers are unrestricted at the origin layer because the results are public. The Open Agentic Web caller runtime still obtains visitor consent before a cross-site network call.
+- GitHub access is an optional session-only browser connection. The token is sent directly to api.github.com and never added to model tool arguments; repository names and file content read by the assistant are sent to the visitor's selected model provider.
+- The optional browser companion accepts commands only from the production AI Space origin. It grants one website origin at a time, reads visible page text only, and requires runtime confirmation for opening pages, navigation and link clicks.
 - No API key or private chat history is stored in the published artifacts.
 - The local inspection history is stored in browser-local storage on the visitor's device.
 - Outbound partner-network calls are not yet configured in this release; the published bridge enables other sites to call AI Space's public capabilities.
