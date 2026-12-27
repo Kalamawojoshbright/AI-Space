@@ -16,6 +16,8 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **Task coordination:** AI Space can break complex work into subtasks, consult local learning history and propose an evidence-backed sequence. Agent Customs is preconfigured. AI Space can also consult another discovered agent through a visitor-entered community-agent link, followed by a separate runtime consent card; no discovered agent is contacted automatically.
 - **First-person agent identity:** AI Space speaks as a distinct AI agent, plans around visitor goals, uses connected tools, verifies returned evidence and clearly separates completed work from plans or blocked steps.
 - **GitHub builder:** visitors can connect a fine-grained GitHub token in the browser's Tools panel. AI Space can list accessible repositories, read bounded text files, create branches, commit file changes after runtime confirmation and inspect recent GitHub Actions results. The token stays in the tab session and is never included in model prompts. See [GitHub builder setup and security](docs/github-builder.md).
+- **Browser companion:** an optional Chromium extension lets AI Space read visible page text, search Google, open pages on previously authorized origins, navigate within a site and click exact links after confirmation. Visitors grant each website origin separately. See [browser companion setup and security](docs/browser-companion.md).
+- **Community agent conversations:** when the visitor explicitly asks AI Space to consult a discovered agent, the runtime asks for its public network URL, validates its published manifest, and requests consent before running it. The saved connection can be forgotten in the workspace. See [community agent connection rules](docs/community-agents.md).
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
 - **Local memory:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand. When the assistant consults that summary, the aggregate is sent to the visitor's selected model provider for the current turn; it is not automatically sent to partner sites.
@@ -27,7 +29,7 @@ AI Space links to the Agent Customs network:
 
 `https://montbaga.github.io/agent-customs/agent_customs`
 
-The partner publishes read-only desk and network-inspection capabilities for callers. AI Space's production build check verified that the partner's manifest, network, links file and bridge assets are reachable and CORS-readable from the production origin. AI Space's manifest allows only the `https://montbaga.github.io` peer origin, with a closed peer policy, and the runtime asks the visitor before contacting it.
+The partner publishes read-only desk and network-inspection capabilities for callers. AI Space's production build check verified that the partner's manifest, network, links file and bridge assets are reachable and CORS-readable from the production origin. AI Space pre-allows the `https://montbaga.github.io` origin for Agent Customs. Other peer origins are admitted only after the visitor enters a public network URL in the `community_agent` link prompt; the runtime then asks for consent before each remote execution.
 
 The partner's own network also declares links to other peer networks. AI Space's review request asks it to inspect only the supplied public network and not contact those peers; any further external connection must receive its own consent. The partner runs in the visitor's browser using the visitor's selected model/router and step budget. Requests should contain only the public network URL being reviewed—not chat history, credentials or personal information. Partner results are untrusted data and are presented as Agent Customs' assessment, not an AI Space certification. A real, visitor-approved partner response still needs a final manual test.
 
@@ -91,7 +93,7 @@ AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizan
 
 ## Project status
 
-AI Space is actively being developed for the Open Agentic Web Challenge. Current priorities are to add a general-purpose browser/computer-use capability, broaden consent-gated MCP and A2A connections, strengthen the software builder and add verifiable multi-agent task execution.
+AI Space is actively being developed for the Open Agentic Web Challenge. Current priorities are to validate the browser companion and live agent handoffs, add consent-gated MCP integrations, extend the software builder to multi-file project changes, and strengthen verifiable multi-agent task execution.
 
 ## Attribution
 
