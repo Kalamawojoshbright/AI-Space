@@ -24,9 +24,10 @@ The token is validated directly against GitHub before it is stored. AI Space kee
 | `github_get_file` | Read a bounded text file and return its blob SHA. | Contents read |
 | `github_create_branch` | Create a branch from an existing base branch. | Contents write |
 | `github_write_file` | Create or update one text file and commit it. | Contents write |
+| `github_commit_files` | Commit up to eight related text files atomically on a feature branch. Blocks secret file paths. | Contents write |
 | `github_list_workflow_runs` | Read recent GitHub Actions runs and their conclusions. | Actions read |
 
-Repository-changing tools are marked irreversible in the runtime and require visitor confirmation. AI Space should read an existing file first, use its current blob SHA for updates, describe the exact repository/branch/path/change, and wait for confirmation before writing. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
+Repository-changing tools are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
 
 ## Important boundaries
 
