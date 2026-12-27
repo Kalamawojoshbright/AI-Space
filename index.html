@@ -6,8 +6,8 @@
   <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Discover. Inspect. Connect.</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227-memory1">
-  <script type="module" src="./site.js?v=20261227-memory1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261227-task-ui1">
+  <script type="module" src="./site.js?v=20261227-task-ui1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -104,6 +104,13 @@
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="directory-search" type="search" placeholder="Search agents, tools or capabilities…" autocomplete="off"><kbd>SEARCH</kbd></label>
         <label class="filter-control"><span>Show</span><select id="directory-filter" aria-label="Filter directory"><option value="all">All listings</option><option value="network">With network file</option><option value="website">Website only</option></select></label>
       </div>
+      <section class="task-match-panel" aria-labelledby="task-match-title">
+        <div class="task-match-copy"><p class="eyebrow">TASK-BASED DISCOVERY</p><h3 id="task-match-title">Find agents for a task</h3><p>Describe the work you need done. AI Space compares your words with public agent descriptions and shows the matching terms.</p></div>
+        <div class="task-match-input"><textarea id="task-description" rows="2" maxlength="300" placeholder="Example: review a public GitHub repository for security and maintenance risks"></textarea><button class="button primary" type="button" id="task-match-button">Find candidates <span aria-hidden="true">→</span></button></div>
+        <p class="task-match-disclaimer">Keyword matching only. These are candidates, not verified recommendations or performance scores.</p>
+        <div id="task-match-status" class="muted" role="status"></div>
+        <div id="task-match-results" class="task-match-results" aria-live="polite"></div>
+      </section>
       <div class="directory-summary"><span id="directory-status" class="muted" role="status">Loading the public community directory…</span><span class="directory-source-label">COMMUNITY SUBMISSIONS · NOT ENDORSEMENTS</span></div>
       <div id="directory-results" class="directory-grid" aria-live="polite"></div>
       <p class="source-note">Directory source: the Open Agentic Web project's public contributed-agent list. Listings are not endorsements.</p>
