@@ -23,6 +23,7 @@ on:
       - "scripts/**"
       - "skills/agentify-website/runtime/**"
       - "skills/agentify-website/scripts/**"
+      - ".github/workflows/directory-watch.yml"
       - ".github/workflows/conformance.yml"
   workflow_dispatch:
     inputs:
