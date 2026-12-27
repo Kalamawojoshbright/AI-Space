@@ -21,7 +21,10 @@
         "Find agents that may help with a task and explain why they match.",
         "What is the difference between a published capability and a tested capability?",
         "Help me plan and build a software project; identify the tools and agents needed.",
-        "Research this topic, compare sources and show the evidence for your conclusions."
+        "Research this topic, compare sources and show the evidence for your conclusions.",
+        "Search the web for recent information and compare sources.",
+        "Read a website I have authorized and summarize its visible content.",
+        "Use my connected GitHub repository to build a feature and verify its tests."
       ]
     }
   ],
@@ -89,7 +92,14 @@
       "github_get_file",
       "github_create_branch",
       "github_write_file",
-      "github_list_workflow_runs"
+      "github_list_workflow_runs",
+      "browser_connection_status",
+      "browser_list_tabs",
+      "browser_read_page",
+      "browser_open_page",
+      "browser_search_web",
+      "browser_navigate_same_site",
+      "browser_click_link"
     ]
   }
 }
