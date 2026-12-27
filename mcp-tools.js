@@ -61,8 +61,10 @@ export async function connectMcpServer(urlValue, headerName = "Authorization", h
   const client = new McpClient({url,headers});
   const tools = await client.listTools();
   if (!Array.isArray(tools) || !tools.length) throw new Error("The MCP endpoint connected but did not publish any tools.");
-  try { globalThis.sessionStorage?.setItem(STORAGE_KEY,JSON.stringify(config)); }
-  catch { throw new Error("This browser cannot store the MCP connection for this tab."); }
+  try {
+    if (!globalThis.sessionStorage?.setItem) throw new Error("unavailable");
+    globalThis.sessionStorage.setItem(STORAGE_KEY,JSON.stringify(config));
+  } catch { throw new Error("This browser cannot store the MCP connection for this tab."); }
   activeClient = client;
   activeConfig = config;
   cachedTools = tools;
