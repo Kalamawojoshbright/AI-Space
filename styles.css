@@ -302,3 +302,26 @@ body{
 .directory-toolbar .search-wrap{margin:0!important}
 #discover .directory-grid{margin-top:14px}
 #discover .section-heading{margin-bottom:22px}
+
+/* Inspection evidence history and portable reports */
+.inspection-history{margin-top:26px;padding:20px;border:1px solid var(--line);border-radius:15px;background:rgba(12,25,41,.72)}
+.history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.history-heading .eyebrow{margin:0 0 4px}
+.history-heading h3{font-size:17px;margin:0;letter-spacing:-.025em}
+.history-privacy{font-size:10px;color:var(--muted);line-height:1.6;margin:8px 0 14px}
+.history-list{display:grid;gap:7px}
+.history-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px;border:1px solid #263d53;border-radius:10px;background:#0a1726;color:var(--text);font:inherit;cursor:pointer}
+.history-row:hover{border-color:#5eead477;background:#102238}
+.history-info{min-width:0;display:grid;gap:3px}
+.history-info strong{font-size:11px;overflow-wrap:anywhere}
+.history-info small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+.history-meta{display:grid;justify-items:end;gap:4px;flex:0 0 auto}
+.history-meta small{font-size:9px;color:var(--muted)}
+.history-status{font-size:8px;letter-spacing:.07em;font-weight:800;padding:4px 7px;border-radius:99px;border:1px solid var(--line)}
+.history-status.pass{color:var(--good);border-color:#64d9a555}
+.history-status.partial{color:var(--warn);border-color:#f4c36f55}
+.history-status.fail{color:var(--bad);border-color:#ff929955}
+.quiet-button{border:1px solid #35516c;border-radius:8px;background:#102238;color:#c4d6e8;padding:8px 10px;font:600 10px inherit;cursor:pointer}
+.quiet-button:hover{border-color:var(--cyan);color:var(--cyan)}
+.report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff12}
+@media(max-width:520px){.inspection-history{padding:15px}.history-row{align-items:flex-start}.history-meta{align-items:end}.history-info small{max-width:190px}}
