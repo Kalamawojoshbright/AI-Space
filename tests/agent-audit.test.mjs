@@ -108,6 +108,7 @@ test("public bridge exposes only explicitly read-only website actions", async ()
   assert.deepEqual(registered.map(action => action.name), [
     "get_agent_directory",
     "recommend_agents_for_task",
+    "get_agent_customs_link",
     "inspect_agent_site"
   ]);
   for (const action of registered) {
@@ -126,6 +127,8 @@ test("local site actions require approval before contacting arbitrary websites",
   assert.equal(inspect.effect, "write");
   assert.equal(registered.find(action => action.name === "get_agent_directory").effect, "read");
   assert.equal(registered.find(action => action.name === "recommend_agents_for_task").effect, "read");
+  assert.equal(registered.find(action => action.name === "get_agent_customs_link").effect, "read");
+  assert.equal(registered.find(action => action.name === "get_agent_customs_link").execute().networkUrl, "https://montbaga.github.io/agent-customs/agent_customs");
 });
 
 
@@ -133,5 +136,5 @@ test("assistant manifest exposes discovery tools but not arbitrary website fetch
   const manifest = JSON.parse((await import("node:fs/promises")).readFile
     ? await (await import("node:fs/promises")).readFile(new URL("../agent-manifest.json", import.meta.url), "utf8")
     : "{}");
-  assert.deepEqual(manifest.actions.agentTools, ["get_agent_directory", "recommend_agents_for_task"]);
+  assert.deepEqual(manifest.actions.agentTools, ["get_agent_directory", "recommend_agents_for_task", "get_agent_customs_link"]);
 });
