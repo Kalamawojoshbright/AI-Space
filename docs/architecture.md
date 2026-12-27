@@ -1,0 +1,40 @@
+# AI Space architecture
+
+AI Space is a static, browser-first Open Agentic Web application.
+
+```mermaid
+flowchart TD
+  Visitor[Visitor browser] --> UI[AI Space interface]
+  UI --> Directory[Live community directory]
+  Directory --> Fallback[Bundled directory snapshot]
+  UI --> Inspector[Static website inspector]
+  Inspector --> PublicSite[Public HTTPS manifest and network files]
+  UI --> Runtime[Open Agentic Web browser runtime]
+  Runtime --> BYOK[Visitor-selected model provider and key]
+  Runtime --> LocalActions[Local read-only site actions]
+  External[External agentic website] -->|Consent and CORS| Bridge[AI Space public bridge]
+  Bridge --> LocalActions
+  LocalActions --> Reports[Inspection evidence and local history]
+```
+
+## Published artifacts
+
+- `agent-manifest.json`: network identity, front agent, model router, peer policy and action bridge declaration.
+- `ai_space.network.json`: resolved, data-only agent network.
+- `links.json`: published network link references.
+- `bridge/action-bridge.html` and `bridge/bridge-actions.js`: read-only actions offered to external agentic websites.
+- `_headers`: CORS and basic response headers for public static assets.
+
+## Trust boundaries
+
+- Directory records are public community submissions, not endorsements.
+- Static inspection reads public HTTPS files and validates basic structure. It does not execute inspected agents.
+- The three bridge actions are read-only: directory lookup, task-to-agent keyword matching and static inspection.
+- Bridge callers are unrestricted at the origin layer because the results are public. The Open Agentic Web caller runtime still obtains visitor consent before a cross-site network call.
+- No API key or private chat history is stored in the published artifacts.
+- The local inspection history is stored in browser-local storage on the visitor's device.
+- Outbound partner-network calls are not yet configured in this release; the published bridge enables other sites to call AI Space's public capabilities.
+
+## Validation
+
+The build workflow runs JavaScript syntax checks, seven unit tests and the official network builder's validation. A separate workflow waits for the Cloudflare production build and runs the official Stage 1 conformance checker with Chrome.
