@@ -27,7 +27,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "recommend_agents_for_task",
-    description: "Find possible agentic website candidates for a task using transparent keyword overlap against public community descriptions. This is not a performance recommendation or endorsement.",
+    description: "Find possible agentic website candidates for a task using weighted exact-keyword and explicit capability-synonym overlap against public community descriptions. Match evidence is returned; this is not a performance recommendation or endorsement.",
     effect: "read",
     availability: "bridge",
     callerOrigins: PUBLIC_CALLERS,
