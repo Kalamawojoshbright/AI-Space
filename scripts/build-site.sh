@@ -7,7 +7,8 @@ node --check site-actions.js
 node --check agent-audit.js
 node --test tests/*.test.mjs
 
-node skills/agentify-website/scripts/check_partner.mjs https://montbaga.github.io/agent-customs/agent_customs --origin https://ai-space-6xp.pages.dev
+PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
+node skills/agentify-website/scripts/check_partner.mjs "$PARTNER_NETWORK_URL" --origin https://ai-space-6xp.pages.dev
 
 node skills/agentify-website/scripts/build_network.mjs ai_space.hocon \
   --manifest agent-manifest.json \
