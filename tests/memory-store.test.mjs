@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  readMemory,
+  getMemorySummary,
+  rememberTaskMatch,
+  rememberPartnerCall,
+  setMemoryPreference,
+  clearMemory
+} from "../memory-store.js";
+
+class MemoryStorage {
+  constructor() { this.values = new Map(); }
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }
+  setItem(key, value) { this.values.set(key, String(value)); }
+  removeItem(key) { this.values.delete(key); }
+}
+
+let originalStorage;
+let hadStorage;
+test.beforeEach(() => {
+  hadStorage = Object.prototype.hasOwnProperty.call(globalThis, "localStorage");
+  originalStorage = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", {
+    value: new MemoryStorage(), writable: true, configurable: true
+  });
+});
+test.afterEach(() => {
+  if (hadStorage) {
+    Object.defineProperty(globalThis, "localStorage", {
+      value: originalStorage, writable: true, configurable: true
+    });
+  } else {
+    delete globalThis.localStorage;
+  }
+});
+
+test("memory starts with user-controllable local retention preferences", () => {
+  const memory = readMemory();
+  assert.equal(memory.version, 1);
+  assert.equal(memory.preferences.rememberTaskHistory, true);
+  assert.equal(memory.preferences.rememberPartnerCalls, true);
+  assert.equal(getMemorySummary().taskMatches, 0);
+});
+
+test("task memory stores bounded candidate evidence and respects opt-out", () => {
+  const result = {
+    source: "live directory",
+    candidates: [{
+      name: "Example Agent",
+      siteUrl: "https://example.test/",
+      networkUrl: "https://example.test/example",
+      matchedTerms: ["security", "review ↔ audit"],
+      matchEvidence: [{queryTerm:"review",matchedTerm:"audit",matchType:"capability synonym",field:"description"}]
+    }]
+  };
+  assert.equal(rememberTaskMatch("Review this agent for security", result), true);
+  let memory = readMemory();
+  assert.equal(memory.taskMatches.length, 1);
+  assert.equal(memory.taskMatches[0].candidates[0].matchEvidence[0].matchType, "capability synonym");
+  assert.equal(setMemoryPreference("rememberTaskHistory", false), true);
+  assert.equal(rememberTaskMatch("This should not be retained", result), false);
+  memory = readMemory();
+  assert.equal(memory.taskMatches.length, 1);
+});
+
+test("partner memory stores only outcome metadata, never request or response content", () => {
+  const trace = {
+    kind: "remote_call",
+    phase: "end",
+    peerOrigin: "montbaga.github.io",
+    brand: "Agent Customs",
+    network: "agent_customs",
+    status: "ok",
+    durationMs: 845,
+    wall: 1798400000000,
+    requestPayload: {user_message:{text:"private message"}},
+    responsePreview: "private response"
+  };
+  assert.equal(rememberPartnerCall(trace), true);
+  const memory = readMemory();
+  assert.equal(memory.partnerCalls.length, 1);
+  assert.equal(memory.partnerCalls[0].peerOrigin, "https://montbaga.github.io");
+  assert.equal(memory.partnerCalls[0].status, "success");
+  assert.equal(memory.partnerCalls[0].durationMs, 845);
+  assert.equal(JSON.stringify(memory).includes("private message"), false);
+  assert.equal(JSON.stringify(memory).includes("private response"), false);
+});
+
+test("memory history is bounded and can be cleared", () => {
+  for (let i = 0; i < 25; i++) rememberTaskMatch("task " + i, {candidates:[]});
+  for (let i = 0; i < 60; i++) rememberPartnerCall({
+    peerOrigin:"https://partner" + (i % 2) + ".test",
+    network:"network",
+    status:i % 3 === 0 ? "error" : "ok",
+    durationMs:100
+  });
+  const summary = getMemorySummary();
+  assert.equal(summary.taskMatches, 20);
+  assert.equal(summary.partnerCalls, 50);
+  assert.equal(summary.uniquePartners, 2);
+  assert.equal(clearMemory(), true);
+  assert.equal(getMemorySummary().taskMatches, 0);
+  assert.equal(getMemorySummary().partnerCalls, 0);
+});
