@@ -8,6 +8,9 @@ on:
       - "styles.css"
       - "site.js"
       - "site-actions.js"
+      - "browser-tools.js"
+      - "github-tools.js"
+      - "mcp-tools.js"
       - "agent-audit.js"
       - "memory-store.js"
       - "agent-manifest.json"
@@ -39,8 +42,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-space-public-conformance-${{ github.sha }}
-  cancel-in-progress: false
+  group: ai-space-public-conformance-main
+  cancel-in-progress: true
 
 jobs:
   conformance:
