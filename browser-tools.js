@@ -30,7 +30,7 @@ function browserRequest(action, args = {}) {
     const id = globalThis.crypto?.randomUUID?.() || ("as-" + Date.now() + "-" + Math.random().toString(36).slice(2));
     const timer = setTimeout(() => {
       window.removeEventListener("message", receive);
-      reject(new Error("Browser companion did not respond. Install and connect the AI Space Browser Companion extension on the website you want me to use."));
+      reject(new Error("Browser companion did not respond. Install the desktop Browser Companion extension or use the AI Space Android companion, then grant the website origin."));
     }, 12000);
     function receive(event) {
       if (event.source !== window || event.origin !== location.origin ||
