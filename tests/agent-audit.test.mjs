@@ -148,3 +148,22 @@ test("directory exposes manual and periodic refresh without clearing current fil
   assert.match(js, /5 \* 60 \* 1000/);
   assert.match(js, /applyDirectoryFilters\(\)/);
 });
+
+
+test("task matching uses explicit capability synonyms and exposes the evidence", async () => {
+  const synonymDirectory = [
+    "| URL | Name | Description | DevPost Team | Agent URL |",
+    "|---|---|---|---|---|",
+    "|https://security.test/|Security Desk|Audits software vulnerabilities and privacy risks.|Team S|[Link](https://security.test/security.network.json)|",
+    "|https://writing.test/|Writing Desk|Drafts letters and translates documents.|Team W|[Link](https://writing.test/writing.network.json)|"
+  ].join("\\n");
+  mockFetch(async () => new Response(synonymDirectory, {status:200}));
+  const { recommendAgentsForTask } = await import("../agent-audit.js");
+  const result = await recommendAgentsForTask("security review");
+  assert.equal(result.candidates[0].name, "Security Desk");
+  assert.ok(result.candidates[0].matchEvidence.some(item =>
+    item.queryTerm === "security" && item.matchedTerm === "audits" && item.matchType === "capability synonym"
+  ));
+  assert.match(result.method, /capability-synonym/);
+  assert.ok(result.limitations.some(item => item.includes("false matches")));
+});
