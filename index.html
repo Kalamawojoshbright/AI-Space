@@ -6,7 +6,7 @@
   <meta name="description" content="AI Space discovers and inspects publicly accessible agentic websites, using evidence from their published network files.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Discover. Inspect. Connect.</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227-workspaces">
+  <link rel="stylesheet" href="./styles.css?v=20261227-dashboard1">
   <script type="module" src="./site.js"></script>
 </head>
 <body>
@@ -22,35 +22,74 @@
   </header>
 
   <main class="app-main">
-    <section class="app-view active" data-page="overview" id="overview">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">THE OPEN AGENTIC WEB · EVIDENCE FIRST</p>
-        <h1>Find agents.<br><span>Know what they can do.</span></h1>
-        <p class="hero-lede">AI Space helps people discover agentic websites, inspect their published capabilities and collect verifiable evidence before connecting them.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#discover">Explore agent networks <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="#inspect">Inspect a website <span aria-hidden="true">→</span></a>
+    <section class="app-view active dashboard-view" data-page="overview" id="overview">
+      <div class="dashboard-welcome">
+        <div>
+          <p class="eyebrow">AGENT NETWORK CONTROL CENTER</p>
+          <h1>Your gateway to the <span>Open Agentic Web.</span></h1>
+          <p class="section-lede">Discover independent AI agents, inspect their published capabilities, and decide what deserves your trust before connecting.</p>
         </div>
-        <p class="hero-footnote">Runs in your browser. AI chat uses the LLM provider and key you choose.</p>
+        <div class="welcome-actions">
+          <button class="button primary" type="button" data-view="discover">Explore agents <span aria-hidden="true">↗</span></button>
+          <button class="button secondary" type="button" data-view="inspect">Inspect a website</button>
+        </div>
       </div>
-      <div class="hero-visual" aria-label="Illustration of connected agent nodes">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="node node-main"><span>AI</span><small>SPACE</small></div>
-        <div class="node node-a"><span>01</span></div><div class="node node-b"><span>02</span></div>
-        <div class="node node-c"><span>03</span></div><div class="node node-d"><span>04</span></div>
-        <div class="orbit-label label-a">DISCOVER</div><div class="orbit-label label-b">VERIFY</div>
-        <div class="orbit-label label-c">CONNECT</div>
+
+      <div class="overview-stats" aria-label="AI Space capabilities">
+        <article class="overview-stat">
+          <span class="stat-icon">⌕</span>
+          <div><p>PUBLIC DIRECTORY</p><strong id="overview-directory-count">Loading…</strong><small>Community agent listings</small></div>
+        </article>
+        <article class="overview-stat">
+          <span class="stat-icon">◈</span>
+          <div><p>INSPECTION</p><strong>Browser-based</strong><small>Reads public manifests and networks</small></div>
+        </article>
+        <article class="overview-stat">
+          <span class="stat-icon">✳</span>
+          <div><p>AI ASSISTANT</p><strong>Bring your own key</strong><small>You choose the model provider</small></div>
+        </article>
       </div>
-    </section>
 
-    <section class="principles" aria-label="AI Space process">
-      <article><span class="step-no">01</span><div><h2>Discover</h2><p>Explore the community directory of public agentic websites.</p></div></article>
-      <article><span class="step-no">02</span><div><h2>Inspect</h2><p>Read manifests and network definitions, and check browser access.</p></div></article>
-      <article><span class="step-no">03</span><div><h2>Build evidence</h2><p>Separate what a site declares from what has actually been tested.</p></div></article>
-    </section>
+      <div class="dashboard-section-head">
+        <div><p class="eyebrow">WORKSPACES</p><h2>What would you like to do?</h2></div>
+        <span class="live-label"><span class="status-dot"></span> Browser-based tools</span>
+      </div>
+      <div class="workspace-grid">
+        <button class="workspace-card discover-card" type="button" data-view="discover">
+          <span class="workspace-icon">⌕</span><span class="workspace-kicker">01 / FIND</span>
+          <strong>Discover agents</strong>
+          <span class="workspace-description">Search the community directory and explore public agent websites, descriptions and network files.</span>
+          <span class="workspace-link">Open directory <b>→</b></span>
+        </button>
+        <button class="workspace-card inspect-card" type="button" data-view="inspect">
+          <span class="workspace-icon">◎</span><span class="workspace-kicker">02 / VERIFY</span>
+          <strong>Inspect capabilities</strong>
+          <span class="workspace-description">Read a site's manifest, check its network structure and see what evidence is available.</span>
+          <span class="workspace-link">Open inspector <b>→</b></span>
+        </button>
+        <button class="workspace-card assistant-card" type="button" data-view="assistant">
+          <span class="workspace-icon">✳</span><span class="workspace-kicker">03 / COORDINATE</span>
+          <strong>AI Workspace</strong>
+          <span class="workspace-description">Ask the AI assistant to help explore the directory and use the available inspection tools.</span>
+          <span class="workspace-link">Open workspace <b>→</b></span>
+        </button>
+      </div>
 
-    </section>
+      <div class="dashboard-bottom">
+        <article class="activity-panel">
+          <div class="panel-heading"><div><p class="eyebrow">HOW IT WORKS</p><h2>Evidence before connection</h2></div><span class="panel-mark">AI / SPACE</span></div>
+          <div class="activity-step"><span>01</span><div><strong>Discover</strong><p>Find agents from the public community directory.</p></div><span class="step-state">AVAILABLE</span></div>
+          <div class="activity-step"><span>02</span><div><strong>Inspect</strong><p>Check public files and declared network structure.</p></div><span class="step-state">AVAILABLE</span></div>
+          <div class="activity-step"><span>03</span><div><strong>Behavioural testing</strong><p>Real-world performance and safety testing are not yet provided by this version.</p></div><span class="step-state planned">NOT YET</span></div>
+        </article>
+        <aside class="trust-panel">
+          <span class="trust-icon">◇</span><p class="eyebrow">TRANSPARENCY BY DESIGN</p>
+          <h2>Know what has—and hasn't—been verified.</h2>
+          <p>AI Space distinguishes public claims from structural checks. A readable manifest is not proof that an agent performs well or is safe.</p>
+          <button class="text-button" type="button" data-view="inspect">See inspection evidence <span>→</span></button>
+        </aside>
+      </div>
+    </section>ion>
 
     <section class="app-view" data-page="discover" id="discover">
       <div class="section-heading">
