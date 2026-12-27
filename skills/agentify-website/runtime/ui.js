@@ -379,7 +379,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-key-providers">${providerLinksHtml}</div>
         <div class="ns-hint">Free tiers have usage limits and may vary by region. Other providers may require billing.</div>
       </div>
-      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
+      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" data-agent-check="key" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
       <div class="ns-openrouter-key" hidden>
         <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Manage this key on OpenRouter <span aria-hidden="true">↗</span></a>
         <div class="ns-hint">See what it spends, set a spending limit, or revoke it.</div>
