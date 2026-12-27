@@ -27,6 +27,19 @@ export function registerActions(actions) {
   });
 
   actions.register({
+    name: "get_agent_customs_link",
+    description: "Return the public Agent Customs desk and network URLs so the visitor can open the specialist's full inspection interface and reports. This does not contact the partner.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => ({
+      name: "Agent Customs",
+      pageUrl: "https://montbaga.github.io/agent-customs/",
+      networkUrl: "https://montbaga.github.io/agent-customs/agent_customs",
+      purpose: "Independent inspection of public agent networks, hidden or harmful instructions, reachable sites, privacy rules and changes."
+    })
+  });
+
+  actions.register({
     name: "inspect_agent_site",
     description: "After visitor confirmation, contact a public HTTPS agentic website to read its agent-manifest.json and declared network JSON files. This is a static check only: it does not run agents or prove behaviour, safety or reliability.",
     effect: "write",
