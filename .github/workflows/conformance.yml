@@ -15,6 +15,7 @@ on:
       - "_headers"
       - "scripts/build-site.sh"
       - "skills/agentify-website/runtime/**"
+      - ".github/workflows/conformance.yml"
   workflow_dispatch:
     inputs:
       site_url:
@@ -29,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-space-public-conformance
+  group: ai-space-public-conformance-v2
   cancel-in-progress: true
 
 jobs:
