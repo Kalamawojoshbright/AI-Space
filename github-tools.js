@@ -148,6 +148,36 @@ export function registerGitHubActions(actions) {
   });
 
   actions.register({
+    name: "github_list_files",
+    description: "List up to 200 repository file paths and blob metadata from a branch. Use this to understand a project structure before reading or changing files.",
+    effect: "read",
+    inputSchema: {
+      type:"object",
+      required:["owner","repo"],
+      properties:{
+        owner:{type:"string",minLength:1,maxLength:100},
+        repo:{type:"string",minLength:1,maxLength:100},
+        branch:{type:"string",maxLength:120},
+        max_files:{type:"integer",minimum:1,maximum:200}
+      },
+      additionalProperties:false
+    },
+    execute: async args => {
+      const root=repoPath(args.owner,args.repo);
+      const repository=await githubRequest(root);
+      const branch=branchName(args.branch || repository.default_branch);
+      const refPath=branch.split("/").map(encodeURIComponent).join("/");
+      const result=await githubRequest(root+"/git/trees/"+refPath+"?recursive=1");
+      const files=(result.tree || []).filter(item=>item.type==="blob").slice(0,args.max_files || 150).map(item=>({
+        path:item.path,
+        size:item.size,
+        sha:item.sha
+      }));
+      return {branch,truncated:result.truncated===true,files};
+    }
+  });
+
+  actions.register({
     name: "github_get_file",
     description: "Read a text file from a repository the visitor can access. Returns its content and blob SHA; use the SHA when updating an existing file. Avoid reading secrets, credentials, private keys or environment files.",
     effect: "read",
