@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "README.md"
       - "styles.css"
       - "site.js"
       - "site-actions.js"
