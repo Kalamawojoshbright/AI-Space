@@ -330,7 +330,7 @@ function renderMemoryControls() {
   if (target) target.textContent =
     readInspectionHistory().length + " inspection reports · " +
     summary.taskMatches + " task matches · " +
-    summary.partnerCalls + " partner calls across " + summary.uniquePartners + " partner site(s). Stored only in this browser.";
+    summary.partnerCalls + " partner calls across " + summary.uniquePartners + " partner site(s). Stored in this browser; if the assistant reads this summary, the aggregate is sent to your selected model provider, not automatically to peers.";
   const tasks = $("#memory-remember-tasks");
   const partners = $("#memory-remember-partners");
   if (tasks) tasks.checked = summary.preferences.rememberTaskHistory;
