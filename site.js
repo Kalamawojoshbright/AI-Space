@@ -499,6 +499,37 @@ $("#github-disconnect").addEventListener("click", () => {
 });
 refreshGitHubConnectionUI();
 
+function communityAgentLinkKey() {
+  const base = new URL("./", import.meta.url).href.replace(/\/$/, "");
+  return "nsdeploy-link-v1::" + base + "::ai_space::community_agent";
+}
+function refreshCommunityAgentLinkUI() {
+  const status = $("#community-agent-status");
+  const disconnect = $("#community-agent-disconnect");
+  if (!status || !disconnect) return;
+  let target = "";
+  try { target = localStorage.getItem(communityAgentLinkKey()) || ""; } catch {}
+  if (target) {
+    try {
+      const url = new URL(target);
+      status.textContent = "Saved agent: " + url.origin + url.pathname + ". I will still request consent before contacting it.";
+      disconnect.hidden = false;
+    } catch {
+      status.textContent = "A saved agent link needs to be reconnected.";
+      disconnect.hidden = false;
+    }
+  } else {
+    status.textContent = "No community agent connected yet. Ask me to consult one and I will request its public network URL.";
+    disconnect.hidden = true;
+  }
+}
+$("#community-agent-disconnect").addEventListener("click", () => {
+  if (!window.confirm("Forget the saved community agent connection on this device?")) return;
+  try { localStorage.removeItem(communityAgentLinkKey()); } catch {}
+  refreshCommunityAgentLinkUI();
+});
+refreshCommunityAgentLinkUI();
+
 $("#inspect-form").addEventListener("submit", async event => {
   event.preventDefault();
   const button = $("#inspect-button");
@@ -551,6 +582,7 @@ async function startAssistant() {
           rememberPartnerCall(detail);
           renderMemoryControls();
         }
+        if (detail?.kind === "link") refreshCommunityAgentLinkUI();
       });
     }
     status.textContent = "Browser agent runtime loaded. Choose your LLM provider and key in AI model settings to start chatting.";
