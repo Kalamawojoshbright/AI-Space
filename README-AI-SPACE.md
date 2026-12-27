@@ -41,6 +41,8 @@ Connect this repository to Cloudflare Pages with:
 
 GitHub Actions also runs the build and validation checks on pushes and saves the deployable `_site/` artifact. Cloudflare's Git integration handles production publishing.
 
+The separate **AI Space public conformance** workflow runs the official Open Agentic Web checker against the live site daily. It can also be started manually with a different public URL from the Actions tab. The report is saved as a workflow artifact. The automated check uses a fresh browser and does not have a visitor's private model key, so its report must be read with that limitation in mind.
+
 ## Evidence boundaries
 
 A directory listing is a community submission, not an endorsement. A readable manifest or valid network JSON proves only that the browser could retrieve and structurally parse public files at that moment. Static inspection does **not** execute third-party agents, measure task performance, certify safety, verify publisher identity, or guarantee future availability.
