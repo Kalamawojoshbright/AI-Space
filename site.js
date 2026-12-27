@@ -33,7 +33,7 @@ window.addEventListener("hashchange", () => activateView(location.hash.slice(1),
 const initialView = location.hash.replace("#", "");
 activateView(initialView || "overview", false);
 
-import { getAgentDirectory, inspectAgentSite } from "./agent-audit.js";
+import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -119,6 +119,52 @@ async function startDirectory() {
   }
 }
 
+$("#task-match-button").addEventListener("click", async () => {
+  const input = $("#task-description");
+  const button = $("#task-match-button");
+  const status = $("#task-match-status");
+  const root = $("#task-match-results");
+  const task = input.value.trim();
+  if (task.length < 3) {
+    status.textContent = "Describe the task in at least a few words.";
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Matching…";
+  status.textContent = "Comparing your task with the live community directory…";
+  root.replaceChildren();
+  try {
+    const result = await recommendAgentsForTask(task);
+    status.textContent = result.candidates.length
+      ? result.candidates.length + " candidate(s) matched by keyword overlap."
+      : "No keyword matches found. Try describing the task with different terms.";
+    for (const candidate of result.candidates) {
+      const card = make("article", "task-match-card");
+      card.append(make("strong", "", candidate.name), make("p", "", candidate.description || "No publisher description."));
+      const terms = make("div", "matched-terms");
+      for (const term of candidate.matchedTerms) terms.append(make("span", "match-term", term));
+      card.append(terms);
+      const actions = make("div", "task-match-actions");
+      const inspect = make("button", "quiet-button", "Inspect →");
+      inspect.type = "button";
+      inspect.addEventListener("click", () => {
+        $("#site-url").value = candidate.siteUrl;
+        activateView("inspect");
+        $("#inspect-form").requestSubmit();
+      });
+      const open = make("a", "agent-open-link", "Visit ↗");
+      open.href = candidate.siteUrl; open.target = "_blank"; open.rel = "noopener noreferrer";
+      actions.append(inspect, open);
+      card.append(actions);
+      root.append(card);
+    }
+  } catch (error) {
+    status.textContent = "Task matching unavailable: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Find candidates →";
+  }
+});
 $("#directory-search").addEventListener("input", applyDirectoryFilters);
 $("#directory-filter").addEventListener("change", event => {
   activeDirectoryFilter = event.target.value;
