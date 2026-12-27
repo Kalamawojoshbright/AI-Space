@@ -32,6 +32,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
+import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory } from "./memory-store.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -177,6 +178,8 @@ $("#task-match-button").addEventListener("click", async () => {
   root.replaceChildren();
   try {
     const result = await recommendAgentsForTask(task);
+    rememberTaskMatch(task, result);
+    renderMemoryControls();
     status.textContent = result.candidates.length
       ? result.candidates.length + " candidate(s) matched using visible keyword and capability-synonym evidence."
       : "No keyword matches found. Try describing the task with different terms.";
@@ -315,13 +318,30 @@ function readInspectionHistory() {
 }
 function updateOverviewMemory() {
   const target = $("#overview-inspection-count");
-  if (target) target.textContent = readInspectionHistory().length + " saved";
+  const detail = $("#overview-memory-detail");
+  const summary = getMemorySummary();
+  if (target) target.textContent = readInspectionHistory().length + " inspections";
+  if (detail) detail.textContent = summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls";
+}
+function renderMemoryControls() {
+  const summary = getMemorySummary();
+  const target = $("#memory-summary");
+  if (target) target.textContent =
+    readInspectionHistory().length + " inspection reports · " +
+    summary.taskMatches + " task matches · " +
+    summary.partnerCalls + " partner calls across " + summary.uniquePartners + " partner site(s). Stored only in this browser.";
+  const tasks = $("#memory-remember-tasks");
+  const partners = $("#memory-remember-partners");
+  if (tasks) tasks.checked = summary.preferences.rememberTaskHistory;
+  if (partners) partners.checked = summary.preferences.rememberPartnerCalls;
+  updateOverviewMemory();
 }
 function renderInspectionHistory() {
   const root = $("#inspection-history-list");
   if (!root) return;
   const history = readInspectionHistory();
   updateOverviewMemory();
+  renderMemoryControls();
   root.replaceChildren();
   if (!history.length) {
     root.append(make("p", "muted", "No inspections saved yet. Your recent reports will appear here."));
@@ -353,6 +373,36 @@ function saveInspectionHistory(url, result) {
   } catch { /* Storage can be disabled or full; inspection still succeeds. */ }
 }
 $("#clear-inspection-history").addEventListener("click", () => {
+  try { localStorage.removeItem(HISTORY_KEY); } catch {}
+  renderInspectionHistory();
+});
+$("#memory-remember-tasks").addEventListener("change", event => {
+  setMemoryPreference("rememberTaskHistory", event.target.checked);
+  renderMemoryControls();
+});
+$("#memory-remember-partners").addEventListener("change", event => {
+  setMemoryPreference("rememberPartnerCalls", event.target.checked);
+  renderMemoryControls();
+});
+$("#memory-export").addEventListener("click", () => {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    ...readMemory(),
+    inspectionHistory: readInspectionHistory()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = make("a");
+  link.href = url;
+  link.download = "ai-space-memory-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$("#memory-clear").addEventListener("click", () => {
+  if (!window.confirm("Clear all AI Space memory saved in this browser, including inspections, task matches and partner outcomes?")) return;
+  clearMemory();
   try { localStorage.removeItem(HISTORY_KEY); } catch {}
   renderInspectionHistory();
 });
@@ -402,6 +452,16 @@ async function startAssistant() {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href
     });
     markControls();
+    const trace = booted.engine?.trace;
+    if (trace && typeof trace.addEventListener === "function") {
+      trace.addEventListener("event", traceEvent => {
+        const detail = traceEvent.detail;
+        if (detail?.kind === "remote_call" && detail.phase === "end") {
+          rememberPartnerCall(detail);
+          renderMemoryControls();
+        }
+      });
+    }
     status.textContent = "Browser agent runtime loaded. Choose your LLM provider and key in AI model settings to start chatting.";
     return booted.engine;
   } catch (error) {
