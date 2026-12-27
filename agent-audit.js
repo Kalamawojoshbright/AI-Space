@@ -45,8 +45,16 @@ function check(label, ok, detail) {
 }
 
 export async function getAgentDirectory(query = "") {
-  const directoryUrl = new URL("./docs/agentic_websites.md", import.meta.url);
-  const markdown = await readText(directoryUrl);
+  const localDirectoryUrl = new URL("./docs/agentic_websites.md", import.meta.url);
+  const liveDirectoryUrl = new URL("https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/docs/agentic_websites.md");
+  let markdown;
+  let source = "bundled snapshot";
+  try {
+    markdown = await readText(liveDirectoryUrl, 7000);
+    source = "live Open Agentic Web repository";
+  } catch {
+    markdown = await readText(localDirectoryUrl);
+  }
   const rows = markdown.split(/\r?\n/).filter(line => line.startsWith("|") && !line.includes("---"));
   const entries = [];
   for (const line of rows) {
@@ -63,7 +71,8 @@ export async function getAgentDirectory(query = "") {
   const term = String(query || "").trim().toLowerCase();
   const filtered = term ? entries.filter(item => (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term)) : entries;
   return {
-    source: "Open Agentic Web public contributed-agent directory",
+    source,
+    live: source === "live Open Agentic Web repository",
     total: entries.length,
     matched: filtered.length,
     query: term,
