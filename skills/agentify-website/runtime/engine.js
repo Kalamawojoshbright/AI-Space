@@ -19,6 +19,7 @@ import { TurnControl } from "./turn-control.js";
 import { ActionRegistry, actionBindings, cloneData } from "./actions.js";
 import { loadActionModule, registerRemoteActions } from "./action-transport.js";
 import { randomUuid } from "./web-crypto.js";
+import { visitorEnteredPeerAllowed } from "./peer-policy.js";
 
 function normOrigin(url) {
   try { return new URL(url).origin; } catch { return String(url || ""); }
@@ -389,6 +390,9 @@ export class Engine {
       let origin = null;
       try { origin = new URL(String(target).trim()).origin; } catch {}
       if (origin) {
+        // A prompt-mode network may add only the exact origin the visitor just entered
+        // in the link prompt. The normal remote-call consent card still follows.
+        if (visitorEnteredPeerAllowed(origin, manifest, needsValidation)) this.runtimeAllowedPeers.add(origin);
         try {
           this._assertAllowedPeer(origin, manifest);
         } catch (err) {
