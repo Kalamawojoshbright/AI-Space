@@ -38,6 +38,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check site.js
+          node --check site-actions.js
+          node --check agent-audit.js
       - name: Build and validate the published agent network
         run: |
           node skills/agentify-website/scripts/build_network.mjs ai_space.hocon --manifest agent-manifest.json --runtime skills/agentify-website/runtime
