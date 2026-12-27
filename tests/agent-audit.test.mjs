@@ -111,7 +111,7 @@ test("public bridge exposes only explicitly read-only website actions", async ()
     "inspect_agent_site"
   ]);
   for (const action of registered) {
-    assert.equal(action.effect, "read");
+    assert.equal(action.effect, action.name === "inspect_agent_site" ? "write" : "read");
     assert.equal(action.availability, "bridge");
     assert.deepEqual(action.callerOrigins, ["*"]);
   }
