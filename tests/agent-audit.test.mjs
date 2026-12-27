@@ -195,3 +195,14 @@ test("inspector maps declared external peers against the manifest without contac
   assert.equal(result.peerReferences[2].policyStatus, "not-allowlisted");
   assert.ok(result.checks.some(item => item.label === "Declared external peer references"));
 });
+
+
+test("discovery can prepare a security review but leaves sending and consent to the visitor", async () => {
+  const fs = await import("node:fs/promises");
+  const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
+  assert.match(js, /prepareSecurityReview/);
+  assert.match(js, /Ask Agent Customs to inspect this public agent network:/);
+  assert.match(js, /Check the URL and press Send/);
+  assert.match(js, /consent before contacting Agent Customs/);
+  assert.doesNotMatch(js, /\$\("#ns-send"\)\.click\(\)/);
+});
