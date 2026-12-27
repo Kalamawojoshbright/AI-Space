@@ -202,8 +202,18 @@ test("discovery can prepare a security review but leaves sending and consent to 
   const fs = await import("node:fs/promises");
   const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
   assert.match(js, /prepareSecurityReview/);
-  assert.match(js, /Ask Agent Customs to inspect this public agent network:/);
+  assert.match(js, /Review only this public network; do not call its peers:/);
   assert.match(js, /Check the URL and press Send/);
   assert.match(js, /consent before contacting Agent Customs/);
   assert.doesNotMatch(js, /\$\("#ns-send"\)\.click\(\)/);
+});
+
+
+test("overview offers a consent-gated self-review handoff", async () => {
+  const fs = await import("node:fs/promises");
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
+  assert.match(html, /id="prepare-own-review"/);
+  assert.match(js, /prepareSecurityReview\("https:\/\/ai-space-6xp\.pages\.dev\/ai_space\.network\.json"\)/);
+  assert.match(js, /Review only this public network; do not call its peers:/);
 });
