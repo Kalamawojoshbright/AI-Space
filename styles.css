@@ -140,3 +140,48 @@ body{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Assistant controls: match the AI Space product design */
+#agent-app .ns-header{padding:8px 4px 14px;border-bottom:1px solid #29445e}
+#agent-app .ns-title{font-size:17px;letter-spacing:-.02em}
+#agent-app .ns-chat{box-shadow:0 12px 32px rgba(0,0,0,.18)}
+#agent-app .ns-msgs{gap:13px;padding:16px}
+#agent-app .ns-msg{font-size:13px;line-height:1.6;padding:11px 14px}
+#agent-app .ns-msg.bot{border-radius:4px 14px 14px 14px}
+#agent-app .ns-msg.user{border-radius:14px 4px 14px 14px}
+#agent-app .ns-inputbar{gap:9px;padding:12px;background:#0b1929;border-top:1px solid #29445e}
+#agent-app .ns-inputbar input{min-height:44px;padding:10px 13px;border-radius:10px;font:inherit}
+#agent-app .ns-inputbar button{min-height:44px;padding:9px 18px;border-radius:10px;font-weight:750}
+#agent-app .ns-settings{margin-top:12px;border:1px solid #29445e;border-radius:13px;background:rgba(12,25,41,.72);overflow:hidden}
+#agent-app .ns-settings summary{padding:13px 15px;font-size:12px;font-weight:700;color:#c8d9ea}
+#agent-app .ns-settings-body{padding:14px;gap:12px}
+#agent-app .ns-settings-body label{gap:6px;font-size:12px;color:#b7c9dc}
+#agent-app .ns-settings-body input[type=text],
+#agent-app .ns-settings-body input[type=password],
+#agent-app .ns-settings-body input:not([type]),
+#agent-app .ns-settings-body select{
+  min-height:42px;padding:9px 11px;border-radius:9px;background:#071321;
+  color:#edf5ff;border:1px solid #35516c;font:inherit;
+}
+#agent-app .ns-settings-body button{min-height:40px;padding:9px 14px;border-radius:9px;font-weight:700}
+#agent-app .ns-settings-body button.ghost{background:transparent;color:#c4d6e8;border-color:#35516c}
+#agent-app .ns-key-help{padding:15px;border-radius:12px;background:rgba(101,234,216,.055);border-color:rgba(101,234,216,.35);gap:9px}
+#agent-app .ns-key-help p{color:#d4e3f1;line-height:1.6}
+#agent-app .ns-key-providers{gap:8px}
+#agent-app .ns-key-providers a{padding:9px 12px;border-radius:9px;background:#0c1d30;color:#75eadb;border-color:#3b8f8b}
+#agent-app .ns-key-providers small{color:#a6b8cc}
+#agent-app .ns-in-use{color:#d9e8f6}
+#agent-app .ns-start-actions button{min-height:42px}
+#agent-app .ns-settings-advanced{border-color:#29445e}
+#agent-app .ns-settings-advanced>summary{padding:10px 0;color:#a6b8cc}
+#agent-app .ns-hint{line-height:1.5;color:#a6b8cc}
+#agent-app .ns-hint.warn{color:#f4c36f}
+#agent-app :is(input,select,textarea,button,a):focus-visible{outline:2px solid #65ead8;outline-offset:3px}
+@media(max-width:520px){
+  #agent-app .ns-settings-body{padding:12px}
+  #agent-app .ns-key-providers a{flex:1 1 125px}
+  #agent-app .ns-inputbar{padding:9px}
+  #agent-app .ns-inputbar input{flex-basis:100%}
+  #agent-app .ns-inputbar button{width:100%}
+}
