@@ -5,14 +5,17 @@
       "name": "ai_space",
       "front_man": "ai_space_guide",
       "hocon": "./ai_space.network.json",
-      "description": "An agentic AI that discovers agents, inspects public networks, connects visitor-authorized tools and builds through GitHub repositories.",
+      "description": "A goal-oriented front agent coordinates a specialist software builder, discovers external agents, browses authorized websites, uses visitor-connected tools and verifies real work.",
       "tags": [
         "agentic-web",
         "discovery",
         "inspection",
         "evidence",
         "tool-use",
-        "software-building"
+        "software-building",
+        "multi-agent",
+        "tool-using",
+        "software-builder"
       ],
       "sample_queries": [
         "Find agentic websites that can inspect or secure other agents.",
@@ -27,7 +30,10 @@
         "Use my connected GitHub repository to build a feature and verify its tests.",
         "Find an agent and ask it to help me with a task.",
         "Connect to a community agent I choose.",
-        "Connect an MCP server and discover which tools it provides."
+        "Connect an MCP server and discover which tools it provides.",
+        "Build a feature in my connected GitHub repository and verify its CI result.",
+        "Find a suitable agent, consult it with my permission, and combine its findings with your own work.",
+        "Connect an MCP server and use one of its tools after asking me."
       ]
     }
   ],
