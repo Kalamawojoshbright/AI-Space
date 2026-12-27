@@ -39,8 +39,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-space-public-conformance-v2
-  cancel-in-progress: true
+  group: ai-space-public-conformance-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   conformance:
