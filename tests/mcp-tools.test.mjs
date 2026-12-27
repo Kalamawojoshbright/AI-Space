@@ -55,9 +55,11 @@ test("MCP connector validates, lists tools and stores auth only in the browser s
   const listed=await actions().mcp_list_tools.execute({});
   assert.equal(listed.tools.length,2);
   assert.equal(listed.tools[0].annotations.readOnlyHint,true);
-  const called=await actions().mcp_call_tool.execute({tool_name:"lookup",arguments:{id:"42"}});
+  const called=await actions().mcp_call_tool.execute({tool_name:"lookup",arguments_json:'{"id":"42"}'});
   assert.equal(called,"MCP tool result");
   assert.equal(calls.some(call=>call.body.method==="tools/call"&&call.body.params.name==="lookup"),true);
+  await assert.rejects(actions().mcp_call_tool.execute({tool_name:"lookup",arguments_json:"not-json"}),/not valid JSON/);
+  await assert.rejects(actions().mcp_call_tool.execute({tool_name:"lookup",arguments_json:'{"__proto__":{}}'}),/unsafe or oversized/);
   assert.equal(actions().mcp_call_tool.effect,"irreversible");
   disconnectMcpServer();
   assert.deepEqual(getMcpConnectionStatus(),{connected:false});
@@ -75,6 +77,6 @@ test("MCP connector rejects insecure, local and non-MCP endpoints before network
 test("MCP tools cannot be listed or called without a connection",async()=>{
   let calls=0;globalThis.fetch=async()=>{calls++;return json({});};
   await assert.rejects(actions().mcp_list_tools.execute({}),/No MCP server is connected/);
-  await assert.rejects(actions().mcp_call_tool.execute({tool_name:"lookup",arguments:{}}),/No MCP server is connected/);
+  await assert.rejects(actions().mcp_call_tool.execute({tool_name:"lookup",arguments_json:"{}"}),/No MCP server is connected/);
   assert.equal(calls,0);
 });
