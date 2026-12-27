@@ -12,6 +12,8 @@ A packaged ZIP is produced by the **Package AI Space Browser Companion** workflo
 4. Select the extracted `browser-extension` folder.
 5. Open [AI Space](https://ai-space-6xp.pages.dev/) in a tab.
 
+The extension requires a Chromium browser with unpacked-extension support. Chrome on Android does not support unpacked extensions; on Android, browser-extension support varies by browser and version. The current AI Space mobile website remains usable without the companion, but its autonomous browser tools require a compatible browser.
+
 ## Grant access to a website
 
 1. Open the website you want AI Space to use in another tab.
