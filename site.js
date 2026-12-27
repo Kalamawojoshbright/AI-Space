@@ -225,6 +225,26 @@ function renderInspection(result) {
     }
     card.append(list);
   }
+  const peers = make("div", "network-list");
+  peers.append(make("h4", "", "Declared external peers (not contacted)"));
+  if (result.peerReferences?.length) {
+    for (const peer of result.peerReferences) {
+      const row = make("div", "network-row");
+      row.append(make("strong", "", peer.agent));
+      const link = make("a", "agent-open-link", peer.url);
+      link.href = peer.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const policyLabel = peer.policyStatus === "allowed" ? "Origin allowed by manifest" :
+        peer.policyStatus === "denied" ? "Origin explicitly denied by manifest" :
+        peer.policyStatus === "not-allowlisted" ? "Origin not in closed allowlist" : "Peer policy not declared";
+      row.append(link, make("small", "", policyLabel + " · " + peer.origin));
+      peers.append(row);
+    }
+  } else {
+    peers.append(make("p", "muted", "No external URL references were found in the published agent tool lists."));
+  }
+  card.append(peers);
   const limits = make("div", "source-note");
   limits.textContent = (result.limitations || []).join(" ");
   card.append(limits);
