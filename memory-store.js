@@ -1,16 +1,19 @@
 const MEMORY_KEY = "ai-space.memory.v1";
 const MAX_TASK_MATCHES = 20;
 const MAX_PARTNER_CALLS = 50;
+const MAX_TOOL_CALLS = 100;
 
 function emptyMemory() {
   return {
     version: 1,
     preferences: {
       rememberTaskHistory: true,
-      rememberPartnerCalls: true
+      rememberPartnerCalls: true,
+      rememberToolCalls: true
     },
     taskMatches: [],
-    partnerCalls: []
+    partnerCalls: [],
+    toolCalls: []
   };
 }
 
@@ -34,7 +37,8 @@ export function readMemory() {
       ...parsed,
       preferences: { ...defaults.preferences, ...(parsed.preferences || {}) },
       taskMatches: Array.isArray(parsed.taskMatches) ? parsed.taskMatches.slice(0, MAX_TASK_MATCHES) : [],
-      partnerCalls: Array.isArray(parsed.partnerCalls) ? parsed.partnerCalls.slice(0, MAX_PARTNER_CALLS) : []
+      partnerCalls: Array.isArray(parsed.partnerCalls) ? parsed.partnerCalls.slice(0, MAX_PARTNER_CALLS) : [],
+      toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls.slice(0, MAX_TOOL_CALLS) : []
     };
   } catch {
     return emptyMemory();
@@ -53,7 +57,7 @@ function writeMemory(memory) {
 }
 
 export function setMemoryPreference(name, enabled) {
-  if (!["rememberTaskHistory", "rememberPartnerCalls"].includes(name)) return false;
+  if (!["rememberTaskHistory", "rememberPartnerCalls", "rememberToolCalls"].includes(name)) return false;
   const memory = readMemory();
   memory.preferences[name] = Boolean(enabled);
   return writeMemory(memory);
@@ -111,6 +115,32 @@ export function rememberPartnerCall(event) {
   return writeMemory(memory);
 }
 
+// Tool-use learning stores metadata only: never arguments, page text, repository paths,
+// authentication headers, request bodies or tool results.
+export function rememberToolCall(event) {
+  const memory = readMemory();
+  if (!memory.preferences.rememberToolCalls) return false;
+  let peerOrigin = "";
+  const rawPeer = String(event?.peerOrigin || "");
+  if (rawPeer) {
+    try {
+      const parsed = new URL(rawPeer);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+      peerOrigin = parsed.origin;
+    } catch { peerOrigin = ""; }
+  }
+  memory.toolCalls.unshift({
+    timestamp: new Date().toISOString(),
+    category: String(event?.category || "other").slice(0,40),
+    toolName: String(event?.toolName || "unknown").slice(0,120),
+    peerOrigin,
+    status: event?.status === "error" ? "error" : "success",
+    durationMs: Number.isFinite(Number(event?.durationMs)) ? Math.max(0,Math.round(Number(event.durationMs))) : null
+  });
+  memory.toolCalls = memory.toolCalls.slice(0,MAX_TOOL_CALLS);
+  return writeMemory(memory);
+}
+
 export function getMemorySummary() {
   const memory = readMemory();
   const partnerMap = new Map();
@@ -144,6 +174,40 @@ export function getMemorySummary() {
     averageDurationMs: item.durationCount ? Math.round(item.totalDurationMs / item.durationCount) : null,
     lastCallAt: item.lastCallAt
   })).sort((a,b) => b.calls - a.calls || a.peerOrigin.localeCompare(b.peerOrigin));
+
+  const toolMap = new Map();
+  for (const call of memory.toolCalls) {
+    const key = call.category + ":" + call.toolName;
+    const item = toolMap.get(key) || {
+      category:call.category,
+      toolName:call.toolName,
+      calls:0,
+      successes:0,
+      failures:0,
+      totalDurationMs:0,
+      durationCount:0,
+      peerOrigin:call.peerOrigin || "",
+      lastCallAt:call.timestamp || null
+    };
+    item.calls += 1;
+    if (call.status === "success") item.successes += 1;
+    else item.failures += 1;
+    if (Number.isFinite(call.durationMs)) {
+      item.totalDurationMs += call.durationMs;
+      item.durationCount += 1;
+    }
+    toolMap.set(key,item);
+  }
+  const toolStats = [...toolMap.values()].map(item=>({
+    category:item.category,
+    toolName:item.toolName,
+    calls:item.calls,
+    successes:item.successes,
+    failures:item.failures,
+    averageDurationMs:item.durationCount ? Math.round(item.totalDurationMs/item.durationCount) : null,
+    peerOrigin:item.peerOrigin,
+    lastCallAt:item.lastCallAt
+  })).sort((a,b)=>b.calls-a.calls || a.toolName.localeCompare(b.toolName)).slice(0,12);
 
   const candidateMap = new Map();
   for (const match of memory.taskMatches) {
@@ -184,6 +248,8 @@ export function getMemorySummary() {
   return {
     taskMatches: memory.taskMatches.length,
     partnerCalls: memory.partnerCalls.length,
+    toolCalls: memory.toolCalls.length,
+    toolStats,
     uniquePartners: partnerStats.length,
     partnerStats,
     recurringCandidates,
