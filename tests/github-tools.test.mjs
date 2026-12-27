@@ -69,6 +69,24 @@ test("repository listing uses the connected token and returns bounded metadata",
   assert.equal(JSON.stringify(result).includes("permissions"), false);
 });
 
+test("repository tree listing discovers bounded project file paths", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered=actions();
+  globalThis.fetch=async url=>{
+    if(url==="https://api.github.com/repos/owner/project")return json({default_branch:"main"});
+    assert.equal(url,"https://api.github.com/repos/owner/project/git/trees/main?recursive=1");
+    return json({truncated:false,tree:[
+      {path:"README.md",type:"blob",size:100,sha:"a"},
+      {path:"src/app.js",type:"blob",size:200,sha:"b"},
+      {path:"src",type:"tree"}
+    ]});
+  };
+  const result=await registered.github_list_files.execute({owner:"owner",repo:"project",max_files:1});
+  assert.equal(result.branch,"main");
+  assert.equal(result.truncated,false);
+  assert.deepEqual(result.files,[{path:"README.md",size:100,sha:"a"}]);
+});
+
 test("file reader decodes UTF-8 content and returns the blob SHA", async () => {
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
   globalThis.fetch = async url => {
