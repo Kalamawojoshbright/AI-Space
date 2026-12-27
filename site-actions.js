@@ -1,5 +1,6 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, getMemorySummary } from "./memory-store.js";
+import { registerGitHubActions } from "./github-tools.js";
 
 export function registerActions(actions) {
   actions.register({
@@ -64,4 +65,6 @@ export function registerActions(actions) {
     },
     execute: args => inspectAgentSite(args.url)
   });
+
+  registerGitHubActions(actions);
 }
