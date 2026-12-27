@@ -19,7 +19,7 @@ function renderDirectory(entries) {
     directoryRoot.append(make("p", "muted", "No matching agentic websites were found."));
     return;
   }
-  for (const item of entries) {
+  for (const item of entries.slice(0, 60)) {
     const card = make("article", "agent-card");
     const top = make("div", "agent-card-top");
     const title = make("h3", "", item.name || "Unnamed agentic website");
@@ -39,6 +39,7 @@ function renderDirectory(entries) {
     card.append(top, description, domain, links);
     directoryRoot.append(card);
   }
+  if (entries.length > 60) directoryRoot.append(make("p", "muted", "Showing the first 60 of " + entries.length + " matches. Refine your search to narrow the results."));
 }
 
 async function startDirectory() {
@@ -56,7 +57,9 @@ async function startDirectory() {
 
 $("#directory-search").addEventListener("input", event => {
   const term = event.target.value.trim().toLowerCase();
-  renderDirectory(directoryEntries.filter(item => (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term)));
+  const matches = directoryEntries.filter(item => (item.name + " " + item.description + " " + item.siteUrl).toLowerCase().includes(term));
+  directoryStatus.textContent = "Showing " + Math.min(matches.length, 60) + " of " + matches.length + " matching entries.";
+  renderDirectory(matches);
 });
 
 function renderInspection(result) {
