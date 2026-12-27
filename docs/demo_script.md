@@ -19,7 +19,7 @@ Target length: about 95 seconds. The final video must be under two minutes.
 
 ### 0–10 seconds — The problem
 
-**Screen:** AI Space Overview.
+**Screen:** Open AI Space directly into its live assistant workspace, then briefly show Overview.
 
 **Say:**
 "AI agents are appearing across the web, but finding them, using them and getting them to build useful things is still difficult. I built AI Space to turn agent discovery into real, user-controlled work."
