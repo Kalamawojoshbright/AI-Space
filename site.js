@@ -102,19 +102,40 @@ function applyDirectoryFilters() {
   renderDirectory(filtered);
 }
 
-async function startDirectory() {
-  try {
-    const result = await getAgentDirectory();
-    directoryEntries = result.entries;
-    directoryCount.textContent = result.total + " listed websites";
-    const overviewCount = $("#overview-directory-count");
-    if (overviewCount) overviewCount.textContent = result.total.toLocaleString() + " agents";
-    directoryStatus.textContent = result.live ? "Live community directory · fetched from the official Open Agentic Web repository." : "Live source unavailable · showing the bundled community directory snapshot.";
-    applyDirectoryFilters();
-  } catch (error) {
-    directoryCount.textContent = "Directory unavailable";
-    directoryStatus.textContent = "Could not load the public directory: " + error.message;
-  }
+let directoryRefreshPromise = null;
+async function startDirectory({silent = false} = {}) {
+  if (directoryRefreshPromise) return directoryRefreshPromise;
+  const refreshButton = $("#directory-refresh");
+  const refresh = (async () => {
+    if (refreshButton) {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Refreshing…";
+    }
+    if (!silent) directoryStatus.textContent = "Refreshing the public agent directory…";
+    try {
+      const result = await getAgentDirectory();
+      directoryEntries = result.entries;
+      directoryCount.textContent = result.total + " listed websites";
+      const overviewCount = $("#overview-directory-count");
+      if (overviewCount) overviewCount.textContent = result.total.toLocaleString() + " agents";
+      const checkedAt = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+      directoryStatus.textContent = result.live
+        ? "Live community directory · updated " + checkedAt + "."
+        : "Live source unavailable · showing the bundled community directory snapshot · checked " + checkedAt + ".";
+      applyDirectoryFilters();
+    } catch (error) {
+      directoryStatus.textContent = "Directory refresh failed: " + error.message + (directoryEntries.length ? " · Showing the last results loaded." : "");
+      if (!directoryEntries.length) directoryCount.textContent = "Directory unavailable";
+    } finally {
+      if (refreshButton) {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "Refresh directory ↻";
+      }
+    }
+  })();
+  directoryRefreshPromise = refresh;
+  try { return await refresh; }
+  finally { directoryRefreshPromise = null; }
 }
 
 $("#task-match-button").addEventListener("click", async () => {
@@ -163,6 +184,14 @@ $("#task-match-button").addEventListener("click", async () => {
     button.textContent = "Find candidates →";
   }
 });
+$("#directory-refresh").addEventListener("click", () => startDirectory());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) startDirectory({silent:true});
+});
+setInterval(() => {
+  if (!document.hidden) startDirectory({silent:true});
+}, 5 * 60 * 1000);
+
 $("#directory-search").addEventListener("input", applyDirectoryFilters);
 $("#directory-filter").addEventListener("change", event => {
   activeDirectoryFilter = event.target.value;
