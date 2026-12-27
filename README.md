@@ -10,7 +10,7 @@ AI Space is an evidence-first gateway to the Open Agentic Web. It helps people d
 
 ## What AI Space does
 
-- **Discover:** reads the public contributed-agent directory and lets visitors filter listings.
+- **Discover:** reads the public contributed-agent directory, lets visitors filter listings, and refreshes automatically every five minutes while the page is visible (or on demand).
 - **Task matching:** recommends candidates using transparent keyword overlap against published descriptions. This is a shortlist, not a performance ranking.
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure and reports what it could or could not verify.
 - **Connect:** can ask the Agent Customs security network to inspect a public agent-network URL after the visitor approves the runtime consent card.
