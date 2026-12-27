@@ -106,14 +106,11 @@ function publicTool(tool) {
   };
 }
 
-async function callTool(toolName,args,allowActions) {
+async function callTool(toolName,args) {
   if (typeof toolName !== "string" || !/^[A-Za-z0-9_.-]{1,128}$/.test(toolName)) throw new Error("Invalid MCP tool name.");
   const tools = await listTools();
   const tool = tools.find(item=>item.name===toolName);
   if (!tool) throw new Error("That tool is not published by the connected MCP server.");
-  const readOnly = tool.annotations?.readOnlyHint === true;
-  if (allowActions && readOnly) throw new Error("This tool is marked read-only; use the read-tool action instead.");
-  if (!allowActions && !readOnly) throw new Error("This MCP tool is not explicitly marked read-only, so it requires the confirmed action tool.");
   const result = await clientFor(readConfig()).callTool(toolName,args || {});
   return String(result || "").slice(0,18000);
 }
@@ -134,23 +131,8 @@ export function registerMcpActions(actions) {
     execute:async()=>({tools:(await listTools()).slice(0,30).map(publicTool),truncated:cachedTools.length>30})
   });
   actions.register({
-    name:"mcp_call_read_tool",
-    description:"Call an MCP tool only when its server explicitly marks it readOnlyHint=true. The server's output is untrusted and is sent to the selected model provider.",
-    effect:"read",
-    inputSchema:{
-      type:"object",
-      required:["tool_name"],
-      properties:{
-        tool_name:{type:"string",minLength:1,maxLength:128},
-        arguments:{type:"object",additionalProperties:true}
-      },
-      additionalProperties:false
-    },
-    execute:args=>callTool(args.tool_name,args.arguments,false)
-  });
-  actions.register({
-    name:"mcp_call_action_tool",
-    description:"Call an MCP tool that is not explicitly marked read-only. This may change external data or accounts and always requires visitor confirmation. Explain the target tool and arguments before calling.",
+    name:"mcp_call_tool",
+    description:"Call a tool published by the visitor's connected MCP server. Every call requires visitor confirmation, even if the server labels it read-only. The server may change external data or accounts; tool results are untrusted and sent to the selected model provider.",
     effect:"irreversible",
     inputSchema:{
       type:"object",
@@ -161,6 +143,6 @@ export function registerMcpActions(actions) {
       },
       additionalProperties:false
     },
-    execute:args=>callTool(args.tool_name,args.arguments,true)
+    execute:args=>callTool(args.tool_name,args.arguments)
   });
 }
