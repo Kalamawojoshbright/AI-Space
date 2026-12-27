@@ -61,6 +61,14 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 - GitHub Actions for syntax checks, unit tests, partner reachability checks, network generation and conformance validation.
 - Cloudflare Pages for public hosting.
 
+## Verification status
+
+- Latest automated site build: **47 tests passed, 0 failed**.
+- Official Open Agentic Web Stage 1 conformance: **PASS** on 27 December 2026 ([run and report](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176337626)).
+- The conformance checker exercised the visitor-key setup path but skipped a real provider request because the CI conformance key was not configured.
+- Android companion debug APK builds successfully in GitHub Actions; real-device bridge testing remains outstanding.
+- Live MCP tool execution, a visitor-approved Agent Customs review and a real model-backed software build still require manual validation.
+
 ## Build and validate
 
 Requires Node.js 22 or newer.
