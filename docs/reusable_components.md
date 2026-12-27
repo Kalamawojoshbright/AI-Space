@@ -48,11 +48,11 @@ If an assistant calls the local-summary action, its aggregate result is passed t
 
 ## 3. Browser companion
 
-Files: `browser-tools.js` and `browser-extension/`
+Files: `browser-tools.js`, `browser-extension/` and `android-companion/`
 
-The browser-side action module bridges AI Space to an optional Chromium Manifest V3 extension. The extension accepts messages only from the production AI Space origin and requires the visitor to grant each website origin separately. It can read visible page text and links, open previously authorized pages, search Google after Google is authorized, navigate within the same origin and click exact same-origin links after runtime confirmation.
+The browser-side action module bridges AI Space to an optional Chromium Manifest V3 extension or the origin-restricted Android WebMessageListener bridge. The extension accepts messages only from the production AI Space origin and requires the visitor to grant each website origin separately. It can read visible page text and links, open previously authorized pages, search Google after Google is authorized, navigate within the same origin and click exact same-origin links after runtime confirmation.
 
-It does not read cookies, passwords, form values or local storage; it does not fill forms, upload/download files or execute model-supplied JavaScript. Page text is sent to the selected model provider when read. See [browser companion setup](browser-companion.md).
+It does not read cookies, passwords, form values or local storage; it does not fill forms, upload/download files or execute model-supplied JavaScript. Page text is sent to the selected model provider when read. See [desktop browser companion setup](browser-companion.md) and [Android companion setup](android-companion.md).
 
 ## 4. GitHub software builder
 
