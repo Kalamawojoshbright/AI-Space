@@ -95,8 +95,11 @@ public final class MainActivity extends Activity {
         addressInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
         browserControls.addView(addressInput, new LinearLayout.LayoutParams(0, dp(46), 1));
         Button go = button("Go");
-        browserControls.addView(go, new LinearLayout.LayoutParams(dp(68), dp(46)));
+        browserControls.addView(go, new LinearLayout.LayoutParams(dp(62), dp(46)));
+        Button reset = button("Reset");
+        browserControls.addView(reset, new LinearLayout.LayoutParams(dp(72), dp(46)));
         root.addView(browserControls);
+        reset.setOnClickListener(v -> clearBrowserPermissions());
 
         statusText = new TextView(this);
         statusText.setText("Loading AI Space…");
@@ -268,7 +271,7 @@ public final class MainActivity extends Activity {
                 case "connection_status": {
                     String url = browserView.getUrl();
                     JSONObject result = new JSONObject();
-                    result.put("connected", url != null && url.startsWith("https://"));
+                    result.put("connected", url != null && url.startsWith("https://") && isOriginAllowed(originOf(Uri.parse(url))));
                     result.put("tabId", 1);
                     if (url != null) {
                         result.put("url", url);
@@ -280,7 +283,7 @@ public final class MainActivity extends Activity {
                 case "list_tabs": {
                     JSONArray tabs = new JSONArray();
                     String url = browserView.getUrl();
-                    if (url != null) {
+                    if (url != null && isOriginAllowed(originOf(Uri.parse(url)))) {
                         JSONObject tab = new JSONObject();
                         tab.put("tabId", 1);
                         tab.put("url", url);
@@ -349,8 +352,8 @@ public final class MainActivity extends Activity {
     }
 
     private void readPage(ResultCallback callback) {
-        if (browserView.getUrl() == null) {
-            callback.failure("No website is open in the browser companion.");
+        if (browserView.getUrl() == null || !isOriginAllowed(originOf(Uri.parse(browserView.getUrl())))) {
+            callback.failure("No visitor-authorized website is open in the browser companion.");
             return;
         }
         String script = "(function(){const links=Array.from(document.querySelectorAll('a[href]'))" +
@@ -370,8 +373,8 @@ public final class MainActivity extends Activity {
     }
 
     private void clickSameOriginLink(String href, ResultCallback callback) {
-        if (browserView.getUrl() == null) {
-            callback.failure("Open a website first.");
+        if (browserView.getUrl() == null || !isOriginAllowed(originOf(Uri.parse(browserView.getUrl())))) {
+            callback.failure("Open a visitor-authorized website first.");
             return;
         }
         String script = "(function(){const target=new URL(" + JSONObject.quote(href) + ",location.href);" +
@@ -455,6 +458,21 @@ public final class MainActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", (dialog, which) -> denied.run())
                 .setOnCancelListener(dialog -> denied.run())
+                .show();
+    }
+
+    private void clearBrowserPermissions() {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset website permissions?")
+                .setMessage("This removes all saved website permissions and closes the browser page in this app.")
+                .setPositiveButton("Reset permissions", (dialog, which) -> {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("allowed_origins").apply();
+                    browserView.stopLoading();
+                    browserView.loadUrl("about:blank");
+                    addressInput.setText("");
+                    statusText.setText("All website permissions cleared.");
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
