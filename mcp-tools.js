@@ -108,6 +108,27 @@ function publicTool(tool) {
   };
 }
 
+function parseArgumentsJson(raw) {
+  if (raw === undefined || raw === null || raw === "") return {};
+  if (typeof raw !== "string" || raw.length > 12000) throw new Error("MCP arguments_json must be valid JSON text under 12,000 characters.");
+  let value;
+  try { value = JSON.parse(raw); }
+  catch { throw new Error("MCP arguments_json is not valid JSON."); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("MCP arguments_json must contain a JSON object.");
+  let count = 0;
+  const inspect = (item, depth = 0) => {
+    if (!item || typeof item !== "object") return;
+    if (depth > 8) throw new Error("MCP arguments are nested too deeply.");
+    for (const key of Object.keys(item)) {
+      count += 1;
+      if (count > 500 || ["__proto__","constructor","prototype"].includes(key)) throw new Error("MCP arguments contain an unsafe or oversized object.");
+      inspect(item[key],depth+1);
+    }
+  };
+  inspect(value);
+  return value;
+}
+
 async function callTool(toolName,args) {
   if (typeof toolName !== "string" || !/^[A-Za-z0-9_.-]{1,128}$/.test(toolName)) throw new Error("Invalid MCP tool name.");
   const tools = await listTools();
@@ -134,17 +155,17 @@ export function registerMcpActions(actions) {
   });
   actions.register({
     name:"mcp_call_tool",
-    description:"Call a tool published by the visitor's connected MCP server. Every call requires visitor confirmation, even if the server labels it read-only. The server may change external data or accounts; tool results are untrusted and sent to the selected model provider.",
+    description:"Call a tool published by the visitor's connected MCP server. Pass its exact arguments as JSON text in arguments_json. Every call requires visitor confirmation, even if the server labels it read-only. The server may change external data or accounts; tool results are untrusted and sent to the selected model provider.",
     effect:"irreversible",
     inputSchema:{
       type:"object",
       required:["tool_name"],
       properties:{
         tool_name:{type:"string",minLength:1,maxLength:128},
-        arguments:{type:"object",additionalProperties:true}
+        arguments_json:{type:"string",maxLength:12000}
       },
       additionalProperties:false
     },
-    execute:args=>callTool(args.tool_name,args.arguments)
+    execute:args=>callTool(args.tool_name,parseArgumentsJson(args.arguments_json))
   });
 }
