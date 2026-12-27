@@ -166,6 +166,6 @@ export function registerMcpActions(actions) {
       },
       additionalProperties:false
     },
-    execute:args=>callTool(args.tool_name,parseArgumentsJson(args.arguments_json))
+    execute:async args=>callTool(args.tool_name,parseArgumentsJson(args.arguments_json))
   });
 }
