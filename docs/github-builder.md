@@ -21,6 +21,7 @@ The token is validated directly against GitHub before it is stored. AI Space kee
 | --- | --- | --- |
 | `github_connection_status` | Check whether GitHub is connected and identify the account. Never returns the token. | No repository scope beyond token validation |
 | `github_list_repositories` | List up to 30 accessible repositories and basic metadata. | Metadata read |
+| `github_list_files` | Inspect up to 200 file paths and blob identifiers from a repository branch. | Contents read |
 | `github_get_file` | Read a bounded text file and return its blob SHA. | Contents read |
 | `github_create_branch` | Create a branch from an existing base branch. | Contents write |
 | `github_write_file` | Create or update one text file and commit it. | Contents write |
