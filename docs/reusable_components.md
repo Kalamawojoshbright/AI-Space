@@ -45,7 +45,27 @@ The store keeps bounded task-match and partner-outcome history in browser localS
 
 If an assistant calls the local-summary action, its aggregate result is passed to the visitor's selected model provider for that turn. It is not automatically sent to external peers.
 
-## 3. Scheduled directory monitor
+## 3. Browser companion
+
+Files: `browser-tools.js` and `browser-extension/`
+
+The browser-side action module bridges AI Space to an optional Chromium Manifest V3 extension. The extension accepts messages only from the production AI Space origin and requires the visitor to grant each website origin separately. It can read visible page text and links, open previously authorized pages, search Google after Google is authorized, navigate within the same origin and click exact same-origin links after runtime confirmation.
+
+It does not read cookies, passwords, form values or local storage; it does not fill forms, upload/download files or execute model-supplied JavaScript. Page text is sent to the selected model provider when read. See [browser companion setup](browser-companion.md).
+
+## 4. GitHub software builder
+
+File: `github-tools.js`
+
+The GitHub integration uses the visitor's fine-grained token stored in the current browser tab's session storage. It can list repositories and file trees, read bounded text files, create feature branches, commit single or multiple files to a feature branch after confirmation, and inspect recent GitHub Actions runs. It blocks common secret-bearing file paths and never returns the token as a tool result. Repository names and file contents read by the assistant are sent to the selected model provider. See [GitHub builder setup](github-builder.md).
+
+## 5. Visitor-directed community peers
+
+File: `skills/agentify-website/runtime/peer-policy.js`
+
+The helper permits a new peer origin only when the visitor has just entered an exact HTTPS origin through the runtime link prompt and the network uses prompt mode. The runtime then adds that origin to its in-memory peer allowlist; the normal consent card still gates remote execution. Previously saved visitor links may be reused after reload, but each remote call still requires consent. Closed-policy networks remain closed.
+
+## 6. Scheduled directory monitor
 
 File: `scripts/watch-directory.mjs`
 
@@ -65,7 +85,7 @@ It fetches the public contributed-agent directory, compares it with a previous s
 
 Capability counts describe publisher-submitted supply. They are not user-demand measurements, quality rankings or safety assessments.
 
-## 4. Public bridge actions
+## 7. Public bridge actions
 
 File: `bridge/bridge-actions.js`
 
