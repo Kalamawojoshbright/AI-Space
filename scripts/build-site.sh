@@ -6,6 +6,7 @@ node --check site.js
 node --check site-actions.js
 node --check agent-audit.js
 node --check memory-store.js
+node --check scripts/watch-directory.mjs
 node --test tests/*.test.mjs
 
 PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
