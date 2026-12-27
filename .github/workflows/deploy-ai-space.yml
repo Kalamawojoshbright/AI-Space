@@ -27,6 +27,7 @@ on:
       - "tests/**"
       - ".github/workflows/directory-watch.yml"
       - ".github/workflows/deploy-ai-space.yml"
+      - ".github/workflows/conformance.yml"
   workflow_dispatch:
 
 permissions:
