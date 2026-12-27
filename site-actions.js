@@ -2,6 +2,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { rememberTaskMatch, getMemorySummary } from "./memory-store.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
+import { registerMcpActions } from "./mcp-tools.js";
 
 export function registerActions(actions) {
   actions.register({
@@ -69,4 +70,5 @@ export function registerActions(actions) {
 
   registerGitHubActions(actions);
   registerBrowserActions(actions);
+  registerMcpActions(actions);
 }
