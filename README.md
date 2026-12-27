@@ -39,7 +39,7 @@ AI Space distinguishes three things:
 2. **Structurally inspected:** what the browser could read and validate in public manifests and network files.
 3. **Behaviourally tested:** what an agent has actually demonstrated doing under controlled tests.
 
-The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. GitHub access is limited to the repositories and permissions granted by the visitor; file contents read by AI Space are sent to the visitor's selected model provider. AI Space does not yet have a general-purpose browser/computer-use session or arbitrary shell. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
+The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. GitHub access is limited to the repositories and permissions granted by the visitor; file contents read by AI Space are sent to the visitor's selected model provider. The browser companion is permission-scoped rather than unrestricted computer use: it reads visible text, opens only previously authorized origins, and limits navigation/clicks to the same origin. It does not fill forms, upload/download files or provide an arbitrary shell. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
 
 ## Reusable components
 
@@ -51,6 +51,7 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 - Open Agentic Web runtime and published JSON network.
 - Browser-side discovery and bounded public artifact inspection.
 - Session-only GitHub REST integration for repository reading, branch creation, confirmed file commits and CI result inspection.
+- Optional Chromium browser companion with per-origin permission grants, visible-page reading and confirmation-gated navigation/clicks.
 - Explicit peer allowlist with a closed peer policy.
 - Consent-gated external partner calls.
 - Read-only Agent Customs bridge integration.
