@@ -167,12 +167,27 @@ export function getMemorySummary() {
     matchedTerms: [...item.matchedTerms].slice(0, 12)
   })).sort((a,b) => b.matches - a.matches || a.name.localeCompare(b.name)).slice(0, 5);
 
+  const taskStopWords = new Set(["the","and","for","with","from","that","this","can","could","would","should","help","find","agent","agents","website","websites","please","need","want","explain","using","use","about","into","their","them","what","which","who","how","does","make","get","give","me","my","a","an","to","of","on","in","review","inspect","task"]);
+  const signalCounts = new Map();
+  for (const match of memory.taskMatches) {
+    const terms = new Set(String(match.task || "").toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) || []);
+    for (const term of terms) {
+      if (taskStopWords.has(term)) continue;
+      signalCounts.set(term, (signalCounts.get(term) || 0) + 1);
+    }
+  }
+  const taskSignals = [...signalCounts.entries()]
+    .map(([term,count]) => ({term,count}))
+    .sort((a,b) => b.count - a.count || a.term.localeCompare(b.term))
+    .slice(0,8);
+
   return {
     taskMatches: memory.taskMatches.length,
     partnerCalls: memory.partnerCalls.length,
     uniquePartners: partnerStats.length,
     partnerStats,
     recurringCandidates,
+    taskSignals,
     preferences: { ...memory.preferences },
     lastTaskAt: memory.taskMatches[0]?.timestamp || null,
     lastPartnerCallAt: memory.partnerCalls[0]?.timestamp || null
