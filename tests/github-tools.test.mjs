@@ -84,6 +84,7 @@ test("repository tree listing discovers bounded project file paths", async () =>
   const result=await registered.github_list_files.execute({owner:"owner",repo:"project",max_files:1});
   assert.equal(result.branch,"main");
   assert.equal(result.truncated,false);
+  assert.equal(result.total_files,2);
   assert.deepEqual(result.files,[{path:"README.md",size:100,sha:"a"}]);
 });
 
