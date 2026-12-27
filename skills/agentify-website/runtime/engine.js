@@ -367,7 +367,8 @@ export class Engine {
 
   async resolveLink(reference, network, base, parentSpan, composition = null, manifest = null) {
     const published = network.config.links?.[reference] || null; // links.json as compiled; setLink() never changes it
-    let target = network.getLink(reference) || this._storedLink(base, network.name, reference);
+    const savedVisitorLink = this._storedLink(base, network.name, reference);
+    let target = network.getLink(reference) || savedVisitorLink;
     let needsValidation = false;
     if (!target) {
       if (typeof this.onLinkRequired !== "function") {
@@ -392,7 +393,7 @@ export class Engine {
       if (origin) {
         // A prompt-mode network may add only the exact origin the visitor just entered
         // in the link prompt. The normal remote-call consent card still follows.
-        if (visitorEnteredPeerAllowed(origin, manifest, needsValidation)) this.runtimeAllowedPeers.add(origin);
+        if (visitorEnteredPeerAllowed(origin, manifest, needsValidation || (!published && !!savedVisitorLink))) this.runtimeAllowedPeers.add(origin);
         try {
           this._assertAllowedPeer(origin, manifest);
         } catch (err) {
