@@ -111,7 +111,7 @@ async function startDirectory() {
     directoryCount.textContent = result.total + " listed websites";
     const overviewCount = $("#overview-directory-count");
     if (overviewCount) overviewCount.textContent = result.total.toLocaleString() + " agents";
-    directoryStatus.textContent = "Loaded from the public Open Agentic Web contributed-agent directory.";
+    directoryStatus.textContent = result.live ? "Live community directory · fetched from the official Open Agentic Web repository." : "Live source unavailable · showing the bundled community directory snapshot.";
     applyDirectoryFilters();
   } catch (error) {
     directoryCount.textContent = "Directory unavailable";
