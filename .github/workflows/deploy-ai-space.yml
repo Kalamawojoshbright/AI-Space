@@ -11,6 +11,8 @@ on:
       - "site-actions.js"
       - "agent-audit.js"
       - "agent-manifest.json"
+      - "_headers"
+      - "bridge/**"
       - "links.json"
       - "ai_space.hocon"
       - "docs/agentic_websites.md"
