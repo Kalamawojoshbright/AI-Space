@@ -214,7 +214,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "update_mission_run_status",
-    description: "Start a queued or blocked/failed mission run, or cancel a run. A run can become completed only when every step has a recorded tool result and evidence.",
+    description: "Start a queued mission run or cancel a run. Retry a blocked or failed step by setting that step to running. A run becomes completed only when every step has a recorded tool result and evidence.",
     effect: "write",
     inputSchema: {
       type:"object",
