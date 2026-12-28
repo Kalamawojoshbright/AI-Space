@@ -1,0 +1,58 @@
+name: Validate AI Space pull requests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "README.md"
+      - "styles.css"
+      - "site.js"
+      - "site-actions.js"
+      - "browser-tools.js"
+      - "github-tools.js"
+      - "mcp-tools.js"
+      - "runtime/**"
+      - "agent-audit.js"
+      - "memory-store.js"
+      - "agent-manifest.json"
+      - "_headers"
+      - "bridge/**"
+      - "links.json"
+      - "ai_space.hocon"
+      - "docs/**"
+      - "skills/agentify-website/runtime/**"
+      - "skills/agentify-website/scripts/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-space-pr-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and validate the production bundle
+        run: bash scripts/build-site.sh
+      - name: Upload staged static site
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-space-pr-static-site
+          path: _site/
+          include-hidden-files: true
+          retention-days: 7
