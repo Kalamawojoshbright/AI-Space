@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import gateway from "../gateway/worker.js";
+
+const manifest={
+  networks:[{description:"AI Space test agent."}],
+  actions:{agentTools:["get_agent_directory","recommend_agents_for_task"]},
+  agent_mcp:{available:false}
+};
+const network={name:"ai_space",agents:[{name:"ai_space_guide"}]};
+const originalFetch=globalThis.fetch;
+
+function mockAssets() {
+  globalThis.fetch=async url=>{
+    const path=new URL(url).pathname;
+    if(path.endsWith("/agent-manifest.json")) return new Response(JSON.stringify(manifest),{status:200});
+    if(path.endsWith("/ai_space.network.json")) return new Response(JSON.stringify(network),{status:200});
+    return new Response("not found",{status:404});
+  };
+}
+async function call(body,origin="https://client.example") {
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","origin"
+  },body:JSON.stringify(body)});
+  return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example"});
+}
+
+test("MCP gateway initializes without an AI Space API key",async()=>{
+  mockAssets();
+  try {
+    const response=await call({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"test",version:"1"}}});
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(data.result.protocolVersion,"2025-11-25");
+    assert.equal(data.result.serverInfo.name,"AI Space Connection Gateway");
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test("MCP gateway lists only the three public read-only tools",async()=>{
+  const response=await call({jsonrpc:"2.0",id:2,method:"tools/list",params:{}});
+  const data=await response.json();
+  assert.deepEqual(data.result.tools.map(t=>t.name),[
+    "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network"
+  ]);
+});
+
+test("capabilities response states the private execution boundary",async()=>{
+  mockAssets();
+  try {
+    const response=await call({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"ai_space_get_capabilities",arguments:{}}});
+    const data=await response.json();
+    const result=JSON.parse(data.result.content[0].text);
+    assert.equal(result.mcpAvailable,false);
+    assert.ok(result.limitations.some(x=>x.includes("private browser workspace")));
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test("gateway refuses untrusted local origins",async()=>{
+  const response=await call({jsonrpc:"2.0",id:4,method:"tools/list",params:{}},"http://localhost:3000");
+  assert.equal(response.status,403);
+});
+
+test("gateway rejects unknown tools and never accepts caller-supplied fetch URLs",async()=>{
+  const response=await call({jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"fetch_url",arguments:{url:"http://169.254.169.254/"}}});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.error.code,-32602);
+});
