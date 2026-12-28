@@ -1,0 +1,103 @@
+const PROTOCOL_VERSION = "2025-11-25";
+const SERVER = {name:"AI Space Connection Gateway",version:"0.1.0"};
+const MAX_BODY = 64 * 1024;
+const MAX_NETWORK = 1024 * 1024;
+
+function json(data,status=200,headers={}) {
+  return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
+}
+function rpc(id,result) { return {jsonrpc:"2.0",id,result}; }
+function error(id,code,message) { return {jsonrpc:"2.0",id,error:{code,message}}; }
+function safeOrigin(origin) {
+  if (!origin) return true;
+  try {
+    const u=new URL(origin);
+    if (u.protocol!=="https:" || u.username || u.password) return false;
+    const h=u.hostname.toLowerCase();
+    if (h==="localhost" || h.endsWith(".localhost") || h==="127.0.0.1" || h==="0.0.0.0" || h==="::1" || h.startsWith("10.") || h.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
+    return true;
+  } catch { return false; }
+}
+function cors(origin) {
+  return {
+    "access-control-allow-origin": origin || "*",
+    "access-control-allow-methods":"POST, OPTIONS",
+    "access-control-allow-headers":"content-type, accept, mcp-protocol-version, mcp-method, mcp-name",
+    "access-control-max-age":"86400",
+    "vary":"Origin"
+  };
+}
+async function readPublicAsset(base,path,maxBytes) {
+  const url=new URL(path,base);
+  if (url.origin!==new URL(base).origin) throw new Error("Asset URL escaped the configured AI Space origin.");
+  const response=await fetch(url,{headers:{accept:"application/json"},redirect:"error"});
+  if (!response.ok) throw new Error(`AI Space asset request failed (${response.status}).`);
+  const text=await response.text();
+  if (new TextEncoder().encode(text).byteLength>maxBytes) throw new Error("AI Space asset exceeded the gateway size limit.");
+  return JSON.parse(text);
+}
+const tools=[
+  {name:"ai_space_get_identity",description:"Get the public identity and connection details for AI Space. Read-only; no user data or secrets.",inputSchema:{type:"object",properties:{},additionalProperties:false}},
+  {name:"ai_space_get_capabilities",description:"Get the published capabilities and explicit limitations of AI Space. Published capabilities are not proof of successful execution.",inputSchema:{type:"object",properties:{},additionalProperties:false}},
+  {name:"ai_space_get_network",description:"Read the public AI Space agent network definition. This returns network data; it does not execute the network or expose a visitor's private workspace.",inputSchema:{type:"object",properties:{},additionalProperties:false}}
+];
+
+export default {
+  async fetch(request,env) {
+    const origin=request.headers.get("Origin") || "";
+    if (!safeOrigin(origin)) return json({error:"Forbidden origin."},403);
+    const headers=cors(origin);
+    if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
+    if (new URL(request.url).pathname!=="/mcp") return json({error:"Not found. MCP endpoint is /mcp."},404,headers);
+    if (request.method!=="POST") return json({error:"Use POST for MCP JSON-RPC requests."},405,{...headers,allow:"POST, OPTIONS"});
+    const length=Number(request.headers.get("content-length")||0);
+    if (length>MAX_BODY) return json({error:"Request body too large."},413,headers);
+    let body;
+    try {
+      const raw=await request.text();
+      if (new TextEncoder().encode(raw).byteLength>MAX_BODY) return json({error:"Request body too large."},413,headers);
+      body=JSON.parse(raw);
+    } catch { return json(error(null,-32700,"Parse error"),400,headers); }
+    if (!body || body.jsonrpc!=="2.0" || typeof body.method!=="string") return json(error(body?.id??null,-32600,"Invalid Request"),400,headers);
+    if (body.method.startsWith("notifications/")) return new Response(null,{status:202,headers});
+    const id=body.id ?? null;
+    const base=(env.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").replace(/\/$/,"");
+    try {
+      if (body.method==="initialize") {
+        return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:SERVER}),200,headers);
+      }
+      if (body.method==="ping") return json(rpc(id,{}),200,headers);
+      if (body.method==="tools/list") return json(rpc(id,{tools}),200,headers);
+      if (body.method==="resources/list") return json(rpc(id,{resources:[
+        {uri:"aispace://identity",name:"AI Space identity",mimeType:"application/json",description:"Public AI Space identity."},
+        {uri:"aispace://manifest",name:"AI Space agent manifest",mimeType:"application/json",description:"Public machine-readable agent manifest."},
+        {uri:"aispace://network",name:"AI Space agent network",mimeType:"application/json",description:"Public agent network definition."}
+      ]}),200,headers);
+      if (body.method==="resources/read") {
+        const uri=body.params?.uri;
+        const paths={"aispace://identity":"agent-manifest.json","aispace://manifest":"agent-manifest.json","aispace://network":"ai_space.network.json"};
+        if (!paths[uri]) return json(error(id,-32602,"Unknown resource URI"),400,headers);
+        const data=await readPublicAsset(base,paths[uri],MAX_NETWORK);
+        return json(rpc(id,{contents:[{uri,mimeType:"application/json",text:JSON.stringify(data)}]}),200,headers);
+      }
+      if (body.method==="tools/call") {
+        const name=body.params?.name;
+        if (!tools.some(t=>t.name===name)) return json(error(id,-32602,"Unknown tool"),400,headers);
+        let data;
+        if (name==="ai_space_get_identity") {
+          const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
+          data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:base+"/mcp",connectionMode:"public-read-only-discovery"};
+        } else if (name==="ai_space_get_capabilities") {
+          const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
+          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:manifest.agent_mcp?.available ?? false,limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway."]};
+        } else {
+          data=await readPublicAsset(base,"ai_space.network.json",MAX_NETWORK);
+        }
+        return json(rpc(id,{content:[{type:"text",text:JSON.stringify(data)}],isError:false}),200,headers);
+      }
+      return json(error(id,-32601,"Method not found"),404,headers);
+    } catch (e) {
+      return json(error(id,-32000,e instanceof Error?e.message:"Gateway error"),502,headers);
+    }
+  }
+};
