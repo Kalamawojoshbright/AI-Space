@@ -92,7 +92,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "create_mission",
-    description: "Create a local Mission Control goal after visitor confirmation. This stores a title and optional context; it does not start background execution.",
+    description: "Create a local Mission Control goal when the visitor asks. This stores a title and optional context; it does not start background execution.",
     effect: "write",
     inputSchema: {
       type: "object",
@@ -111,7 +111,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "add_mission_step",
-    description: "Add a concrete checklist step to a saved mission after visitor confirmation. Keep steps small and verifiable; this records a plan and does not execute the step.",
+    description: "Add a concrete checklist step to a saved mission when the visitor asks. Keep steps small and verifiable; this records a plan and does not execute the step.",
     effect: "write",
     inputSchema: {
       type: "object",
@@ -127,7 +127,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "update_mission_step",
-    description: "Mark a saved mission checklist step complete or incomplete after visitor confirmation. Only mark complete after verifying the step's result.",
+    description: "Mark a saved mission checklist step complete or incomplete when the visitor asks. Only mark complete after verifying the step's result.",
     effect: "write",
     inputSchema: {
       type: "object",
@@ -172,7 +172,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "create_mission_run",
-    description: "Create a queued execution plan for a saved mission after visitor confirmation. This only records steps; it does not execute them.",
+    description: "Create a queued execution plan for a saved mission when the visitor asks. This only records steps; it does not execute them.",
     effect: "write",
     inputSchema: {
       type:"object",
