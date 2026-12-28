@@ -150,7 +150,16 @@
             <div><h4>Observed partner outcomes</h4><div id="memory-partner-stats" class="memory-list"><p class="muted">No partner calls saved yet.</p></div></div>
             <div><h4>Tool use and results</h4><div id="memory-tool-stats" class="memory-list"><p class="muted">No tool calls saved yet.</p></div></div>
             <div><h4>Your recent task signals (local only)</h4><div id="memory-task-signals" class="memory-signals"><p class="muted">No task signals saved yet.</p></div></div>
-            <p class="history-privacy">These are local usage observations, not global demand, agent trust ratings or safety certifications.</p>
+            <div class="memory-lessons">
+              <div><h4>Lessons I've been taught</h4><p class="history-privacy">Save a preference, project rule or correction you want AI Space to use in future sessions. Notes stay in this browser and are included only when I read your local learning summary.</p></div>
+              <form id="memory-lesson-form" class="lesson-form">
+                <input id="memory-lesson-title" type="text" maxlength="100" placeholder="Short title (e.g. Build preference)" required aria-label="Learning note title">
+                <textarea id="memory-lesson-content" maxlength="800" rows="3" placeholder="What should AI Space learn?" required aria-label="Learning note"></textarea>
+                <button class="button secondary" type="submit">Save learning note</button>
+              </form>
+              <div id="memory-lessons-list" class="memory-list"><p class="muted">No saved lessons yet.</p></div>
+            </div>
+            <p class="history-privacy">These are local usage observations and user-authored lessons, not global demand, agent trust ratings or safety certifications.</p>
           </div>
           <div class="report-actions">
             <button type="button" id="memory-export" class="quiet-button">Export local memory ↓</button>
