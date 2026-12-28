@@ -118,7 +118,11 @@
       "create_mission",
       "add_mission_step",
       "update_mission_step",
-      "update_mission_status"
+      "update_mission_status",
+      "list_mission_runs",
+      "create_mission_run",
+      "update_mission_run_step",
+      "update_mission_run_status"
     ]
   }
 }
