@@ -144,7 +144,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "update_mission_status",
-    description: "Update a locally saved mission status after visitor confirmation. Only mark a mission done after verifying the requested work is actually complete; never use this to imply background execution.",
+    description: "Update a locally saved mission status when the visitor asks. Only mark a mission done after verifying the requested work is actually complete; never use this to imply background execution.",
     effect: "write",
     inputSchema: {
       type: "object",
@@ -244,7 +244,7 @@ export function registerActions(actions) {
   actions.register({
     name: "inspect_agent_site",
     description: "After visitor confirmation, contact a public HTTPS agentic website to read its agent-manifest.json and declared network JSON files. This is a static check only: it does not run agents or prove behaviour, safety or reliability.",
-    effect: "write",
+    effect: "irreversible",
     inputSchema: {
       type: "object",
       required: ["url"],
