@@ -20,7 +20,7 @@ function mockAssets() {
 }
 async function call(body,origin="https://client.example") {
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
-    "content-type":"application/json","origin"
+    "content-type":"application/json","origin":origin
   },body:JSON.stringify(body)});
   return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example"});
 }
