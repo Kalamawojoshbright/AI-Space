@@ -32,7 +32,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson } from "./memory-store.js";
+import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 
@@ -326,6 +326,61 @@ function updateOverviewMemory() {
   if (target) target.textContent = readInspectionHistory().length + " inspections";
   if (detail) detail.textContent = summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls";
 }
+function renderMissionBoard() {
+  const root = $("#mission-list");
+  const count = $("#mission-count");
+  if (!root) return;
+  const missions = getMemorySummary().missions;
+  if (count) count.textContent = missions.length + " / 30 missions";
+  root.replaceChildren();
+  if (!missions.length) {
+    root.append(make("p", "muted", "No missions yet. Add a goal to start your work board."));
+    return;
+  }
+  for (const mission of missions) {
+    const card = make("article", "mission-card");
+    const main = make("div", "mission-card-main");
+    const title = make("strong", "", mission.title);
+    const description = make("p", "mission-description", mission.description || "No extra context added.");
+    const meta = make("small", "mission-meta", "Updated " + new Date(mission.updatedAt || mission.createdAt).toLocaleDateString());
+    const status = make("span", "mission-status " + mission.status, mission.status.toUpperCase());
+    main.append(title, description, meta);
+    const actions = make("div", "mission-actions");
+    if (mission.status !== "done") {
+      const toggle = make("button", "quiet-button", mission.status === "paused" ? "Resume" : "Pause");
+      toggle.type = "button";
+      toggle.addEventListener("click", () => {
+        updateMissionStatus(mission.id, mission.status === "paused" ? "active" : "paused");
+        renderMissionBoard();
+      });
+      const complete = make("button", "quiet-button mission-complete", "Mark complete");
+      complete.type = "button";
+      complete.addEventListener("click", () => {
+        updateMissionStatus(mission.id, "done");
+        renderMissionBoard();
+      });
+      actions.append(toggle, complete);
+    } else {
+      const reopen = make("button", "quiet-button", "Reopen");
+      reopen.type = "button";
+      reopen.addEventListener("click", () => {
+        updateMissionStatus(mission.id, "active");
+        renderMissionBoard();
+      });
+      actions.append(reopen);
+    }
+    const remove = make("button", "quiet-button mission-remove", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      deleteMission(mission.id);
+      renderMissionBoard();
+    });
+    actions.append(remove);
+    card.append(main, status, actions);
+    root.append(card);
+  }
+}
+
 function renderMemoryControls() {
   const summary = getMemorySummary();
   const target = $("#memory-summary");
@@ -429,6 +484,7 @@ function renderMemoryControls() {
     }
   }
   updateOverviewMemory();
+  renderMissionBoard();
 }
 function renderInspectionHistory() {
   const root = $("#inspection-history-list");
@@ -483,6 +539,16 @@ $("#memory-remember-tools").addEventListener("change", event => {
   renderMemoryControls();
 });
 
+$("#mission-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const title = $("#mission-title");
+  const description = $("#mission-description");
+  if (!createMission(title.value, description.value)) return;
+  title.value = "";
+  description.value = "";
+  renderMissionBoard();
+});
+
 $("#memory-lesson-form").addEventListener("submit", event => {
   event.preventDefault();
   const title = $("#memory-lesson-title");
@@ -516,6 +582,7 @@ $("#memory-clear").addEventListener("click", () => {
   renderInspectionHistory();
 });
 renderInspectionHistory();
+renderMissionBoard();
 
 async function refreshGitHubConnectionUI() {
   const status = $("#github-connection-status");
