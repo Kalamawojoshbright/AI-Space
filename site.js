@@ -32,7 +32,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission } from "./memory-store.js";
+import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 
@@ -345,6 +345,45 @@ function renderMissionBoard() {
     const meta = make("small", "mission-meta", "Updated " + new Date(mission.updatedAt || mission.createdAt).toLocaleDateString());
     const status = make("span", "mission-status " + mission.status, mission.status.toUpperCase());
     main.append(title, description, meta);
+    const checklist = make("div", "mission-checklist");
+    const steps = Array.isArray(mission.steps) ? mission.steps : [];
+    const progress = make("small", "mission-progress", steps.filter(step => step.done).length + " / " + steps.length + " steps complete");
+    checklist.append(progress);
+    for (const step of steps) {
+      const label = make("label", "mission-step" + (step.done ? " completed" : ""), step.title);
+      const checkbox = make("input", "mission-step-toggle");
+      checkbox.type = "checkbox";
+      checkbox.checked = step.done;
+      checkbox.setAttribute("aria-label", "Complete step: " + step.title);
+      checkbox.addEventListener("change", () => {
+        updateMissionStep(mission.id, step.id, checkbox.checked);
+        renderMissionBoard();
+      });
+      label.prepend(checkbox);
+      const removeStep = make("button", "mission-step-remove", "×");
+      removeStep.type = "button";
+      removeStep.setAttribute("aria-label", "Remove step: " + step.title);
+      removeStep.addEventListener("click", () => {
+        deleteMissionStep(mission.id, step.id);
+        renderMissionBoard();
+      });
+      label.append(removeStep);
+      checklist.append(label);
+    }
+    const addStepRow = make("div", "mission-step-add");
+    const stepInput = make("input", "mission-step-input");
+    stepInput.type = "text";
+    stepInput.maxLength = 160;
+    stepInput.placeholder = "Add a checklist step…";
+    stepInput.setAttribute("aria-label", "New mission step");
+    const addStepButton = make("button", "quiet-button", "Add step");
+    addStepButton.type = "button";
+    addStepButton.addEventListener("click", () => {
+      if (addMissionStep(mission.id, stepInput.value)) renderMissionBoard();
+      else stepInput.focus();
+    });
+    addStepRow.append(stepInput, addStepButton);
+    checklist.append(addStepRow);
     const actions = make("div", "mission-actions");
     if (mission.status !== "done") {
       const toggle = make("button", "quiet-button", mission.status === "paused" ? "Resume" : "Pause");
@@ -376,7 +415,7 @@ function renderMissionBoard() {
       renderMissionBoard();
     });
     actions.append(remove);
-    card.append(main, status, actions);
+    card.append(main, status, checklist, actions);
     root.append(card);
   }
 }
