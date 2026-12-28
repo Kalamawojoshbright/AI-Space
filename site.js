@@ -32,7 +32,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory } from "./memory-store.js";
+import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 
@@ -386,6 +386,30 @@ function renderMemoryControls() {
     }
   }
 
+  const lessonRoot = $("#memory-lessons-list");
+  if (lessonRoot) {
+    lessonRoot.replaceChildren();
+    if (summary.lessons.length) {
+      for (const lesson of summary.lessons) {
+        const row = make("article", "memory-row lesson-row");
+        const heading = make("strong", "", lesson.title);
+        const body = make("p", "lesson-copy", lesson.lesson);
+        const meta = make("small", "", lesson.timestamp ? new Date(lesson.timestamp).toLocaleDateString() : "Saved locally");
+        const remove = make("button", "quiet-button", "Remove");
+        remove.type = "button";
+        remove.addEventListener("click", () => {
+          const stored = readMemory().lessons.find(item => item.title === lesson.title && item.lesson === lesson.lesson);
+          if (stored) deleteLesson(stored.id);
+          renderMemoryControls();
+        });
+        row.append(heading, body, meta, remove);
+        lessonRoot.append(row);
+      }
+    } else {
+      lessonRoot.append(make("p", "muted", "No saved lessons yet."));
+    }
+  }
+
   const partnerRoot = $("#memory-partner-stats");
   if (partnerRoot) {
     partnerRoot.replaceChildren();
@@ -458,6 +482,17 @@ $("#memory-remember-tools").addEventListener("change", event => {
   setMemoryPreference("rememberToolCalls", event.target.checked);
   renderMemoryControls();
 });
+
+$("#memory-lesson-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const title = $("#memory-lesson-title");
+  const content = $("#memory-lesson-content");
+  if (!rememberLesson(title.value, content.value)) return;
+  title.value = "";
+  content.value = "";
+  renderMemoryControls();
+});
+
 $("#memory-export").addEventListener("click", () => {
   const payload = {
     exportedAt: new Date().toISOString(),
