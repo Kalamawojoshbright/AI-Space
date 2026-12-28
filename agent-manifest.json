@@ -52,14 +52,15 @@
     "note": "Agent Customs is pre-allowed. Additional agent origins are admitted only when the visitor enters an exact public network URL in the community_agent link prompt; each remote execution and each nested peer still requires its own runtime consent. No discovered agent is contacted automatically."
   },
   "agent_mcp": {
-    "protocol": "MCP Streamable HTTP",
+    "protocol": "ai-space-agent-mcp/v1",
     "protocol_version": "2025-11-25",
     "network": "ai_space",
     "front_man": "ai_space_guide",
     "available": false,
     "endpoint": null,
     "gateway_source": "./gateway/worker.js",
-    "reason": "A read-only MCP gateway implementation exists in the repository but has not been deployed. The static website alone cannot host the MCP endpoint; deployment to a Cloudflare Worker and a live endpoint verification are still required."
+    "reason": "A read-only MCP gateway implementation exists in the repository but has not been deployed. The static website alone cannot host the MCP endpoint; deployment to a Cloudflare Worker and a live endpoint verification are still required.",
+    "transport": "MCP Streamable HTTP"
   },
   "theme": {
     "primary": "#5eead4"
