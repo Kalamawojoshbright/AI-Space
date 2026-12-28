@@ -400,3 +400,27 @@ test("assistant mission runner actions create plans and record actual tool evide
   assert.equal(run.status, "completed");
   assert.equal(run.steps[0].toolName, "browser_read_page");
 });
+
+
+test("mission completion is blocked by unfinished checklist steps or active runs", () => {
+  createMission("Complete only verified work");
+  const mission = getMemorySummary().missions[0];
+  addMissionStep(mission.id, "Verify the output");
+  assert.equal(updateMissionStatus(mission.id, "done"), false);
+  let current = getMemorySummary().missions[0];
+  updateMissionStep(mission.id, current.steps[0].id, true);
+  assert.equal(createMissionRun(mission.id, ["Run a final check"]), true);
+  const run = listMissionRuns(mission.id)[0];
+  assert.equal(updateMissionStatus(mission.id, "done"), false);
+  assert.equal(updateMissionRunStatus(run.id, "cancelled"), true);
+  assert.equal(updateMissionStatus(mission.id, "done"), true);
+});
+
+test("deleting a mission also deletes its local execution runs", () => {
+  createMission("Remove old work");
+  const mission = getMemorySummary().missions[0];
+  createMissionRun(mission.id, ["Inspect the result"]);
+  assert.equal(listMissionRuns(mission.id).length, 1);
+  assert.equal(deleteMission(mission.id), true);
+  assert.equal(listMissionRuns(mission.id).length, 0);
+});
