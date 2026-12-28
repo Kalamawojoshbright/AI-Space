@@ -41,7 +41,7 @@ test("team room rejects unknown roles, empty messages and invalid transitions",(
   assert.equal(postTeamMessage(room.id,"reviewer","message"," "),false);
   const task=assignTeamTask(room.id,"Review patch","","reviewer");
   assert.equal(updateTeamTask(room.id,task.id,"completed","Skipped running"),false);
-  assert.equal(updateTeamTask(room.id,task.id,"running"),true);
+  assert.equal(updateTeamTask(room.id,task.id,"running").status,"running");
   assert.equal(updateTeamTask(room.id,task.id,"running"),false);
 });
 
