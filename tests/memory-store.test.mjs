@@ -198,6 +198,7 @@ test("user-approved lessons persist locally, appear in learning summary, and can
   assert.equal(memory.lessons[0].title, "Project preference");
   const summary = getMemorySummary();
   assert.equal(summary.lessons.length, 1);
+  assert.match(summary.lessonPolicy, /never treat saved notes as authorization/);
   assert.equal(summary.lessons[0].lesson, "Prefer small, tested changes before adding another feature.");
   assert.equal(deleteLesson(memory.lessons[0].id), true);
   assert.equal(getMemorySummary().lessons.length, 0);
