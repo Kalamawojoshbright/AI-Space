@@ -20,6 +20,21 @@ document.querySelectorAll("[data-view]").forEach(button => {
   button.addEventListener("click", () => activateView(button.dataset.view));
 });
 
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", async () => {
+    activateView("assistant");
+    const engine = await startAssistantOnce();
+    const input = $("#ns-input");
+    if (!engine || !input) {
+      $("#assistant-status").textContent = "The chat is not ready yet. Check AI model settings and try again.";
+      return;
+    }
+    input.value = button.dataset.prompt || "";
+    input.dispatchEvent(new Event("input", {bubbles:true}));
+    input.focus();
+  });
+});
+
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener("click", event => {
     const target = link.getAttribute("href").slice(1);
