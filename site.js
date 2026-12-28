@@ -50,6 +50,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
+import { listTeamRooms, readTeamRoom } from "./team-store.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -125,6 +126,61 @@ function make(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+let activeTeamRoomId = "";
+function renderTeamBoard() {
+  const root=$("#team-room-list");
+  if(!root) return;
+  const rooms=listTeamRooms();
+  root.replaceChildren();
+  if(!rooms.length) {
+    root.append(make("p","ai-live-empty","No team rooms yet. Ask AI Space to assemble a team for a build."));
+    return;
+  }
+  const selected=rooms.find(room=>room.id===activeTeamRoomId)||rooms[0];
+  activeTeamRoomId=selected.id;
+  for(const room of rooms.slice(0,8)) {
+    const button=make("button","team-room-choice");
+    button.type="button";
+    button.classList.toggle("active",room.id===selected.id);
+    const title=make("strong","",room.goal);
+    const meta=make("small","",room.status+" · "+room.messageCount+" messages · "+room.taskCount+" tasks");
+    button.append(title,meta);
+    button.addEventListener("click",()=>{activeTeamRoomId=room.id;renderTeamBoard();});
+    root.append(button);
+  }
+  const detail=readTeamRoom(selected.id);
+  if(!detail) return;
+  const transcript=make("div","team-room-transcript");
+  for(const message of detail.messages.slice(-12)) {
+    const item=make("article","team-message");
+    item.append(make("strong","",message.agent+" · "+message.kind),make("p","",message.text));
+    transcript.append(item);
+  }
+  if(!detail.messages.length) transcript.append(make("p","ai-live-empty","The team room is ready; waiting for the first specialist contribution."));
+  const tasks=make("div","team-room-tasks");
+  for(const task of detail.tasks) {
+    const item=make("div","team-task");
+    item.append(make("strong","",task.title),make("small","",task.assignedTo+" · "+task.status));
+    if(task.result) item.append(make("p","",task.result));
+    tasks.append(item);
+  }
+  const artifacts=make("div","team-room-artifacts");
+  for(const artifact of detail.artifacts) {
+    const item=make("div","team-artifact");
+    item.append(make("strong","",artifact.agent+" contribution"),make("p","",artifact.summary));
+    if(artifact.files.length) item.append(make("small","", "Files: "+artifact.files.join(", ")));
+    if(artifact.evidence) item.append(make("small","", "Evidence: "+artifact.evidence));
+    artifacts.append(item);
+  }
+  root.append(transcript);
+  if(detail.tasks.length) root.append(make("h4","team-room-subhead","Assignments"),tasks);
+  if(detail.artifacts.length) root.append(make("h4","team-room-subhead","Submitted work"),artifacts);
+}
+$("#team-room-refresh")?.addEventListener("click",renderTeamBoard);
+window.addEventListener("ai-space-team-update",renderTeamBoard);
+window.addEventListener("storage",event=>{if(event.key==="ai-space.team.v1")renderTeamBoard();});
+renderTeamBoard();
 
 let activeDirectoryFilter = "all";
 function renderDirectory(entries) {
