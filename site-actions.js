@@ -1,5 +1,5 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus } from "./memory-store.js";
+import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
@@ -107,6 +107,39 @@ export function registerActions(actions) {
       const saved = createMission(args.title, args.description || "");
       return { saved, message: saved ? "Mission added to local Mission Control." : "Mission could not be saved. The title may be empty or the 30-mission limit may have been reached." };
     }
+  });
+
+  actions.register({
+    name: "add_mission_step",
+    description: "Add a concrete checklist step to a saved mission after visitor confirmation. Keep steps small and verifiable; this records a plan and does not execute the step.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      required: ["missionId", "title"],
+      properties: {
+        missionId: { type: "string", minLength: 1, maxLength: 100, description: "Exact mission ID returned by list_missions." },
+        title: { type: "string", minLength: 1, maxLength: 160, description: "One concrete, verifiable step." }
+      },
+      additionalProperties: false
+    },
+    execute: args => ({ added: addMissionStep(args.missionId, args.title), missionId: args.missionId })
+  });
+
+  actions.register({
+    name: "update_mission_step",
+    description: "Mark a saved mission checklist step complete or incomplete after visitor confirmation. Only mark complete after verifying the step's result.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      required: ["missionId", "stepId", "done"],
+      properties: {
+        missionId: { type: "string", minLength: 1, maxLength: 100 },
+        stepId: { type: "string", minLength: 1, maxLength: 100 },
+        done: { type: "boolean", description: "True only when the step has been verified." }
+      },
+      additionalProperties: false
+    },
+    execute: args => ({ updated: updateMissionStep(args.missionId, args.stepId, args.done) })
   });
 
   actions.register({
