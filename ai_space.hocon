@@ -85,7 +85,12 @@
         "website_browser_navigate_same_site",
         "website_browser_click_link",
         "https://montbaga.github.io/agent-customs/agent_customs",
-        "community_agent"
+        "community_agent",
+        "website_list_missions",
+        "website_create_mission",
+        "website_add_mission_step",
+        "website_update_mission_step",
+        "website_update_mission_status"
       ]
     },
     {
