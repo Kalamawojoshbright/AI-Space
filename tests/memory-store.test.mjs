@@ -329,8 +329,10 @@ test("mission run records blocked and failed steps and permits explicit retries"
     failureReason:"Browser permission is not granted."
   }), true);
   assert.equal(listMissionRuns(mission.id)[0].status, "blocked");
+  assert.equal(updateMissionRunStatus(run.id, "running"), false);
   assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "running"), true);
   assert.equal(listMissionRuns(mission.id)[0].steps[0].attempts, 2);
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "running"), false);
   assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "failed", {
     failureReason:"The requested source returned an error."
   }), true);
