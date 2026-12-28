@@ -40,7 +40,7 @@ test("MCP gateway lists only the three public read-only tools",async()=>{
   const response=await call({jsonrpc:"2.0",id:2,method:"tools/list",params:{}});
   const data=await response.json();
   assert.deepEqual(data.result.tools.map(t=>t.name),[
-    "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network"
+    "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network","ai_space_get_connection_guide"
   ]);
 });
 
