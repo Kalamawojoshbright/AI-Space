@@ -411,8 +411,10 @@ test("mission completion is blocked by unfinished checklist steps or active runs
   updateMissionStep(mission.id, current.steps[0].id, true);
   assert.equal(createMissionRun(mission.id, ["Run a final check"]), true);
   const run = listMissionRuns(mission.id)[0];
+  assert.equal(getMemorySummary().missions[0].hasOpenRun, true);
   assert.equal(updateMissionStatus(mission.id, "done"), false);
   assert.equal(updateMissionRunStatus(run.id, "cancelled"), true);
+  assert.equal(getMemorySummary().missions[0].hasOpenRun, false);
   assert.equal(updateMissionStatus(mission.id, "done"), true);
 });
 
