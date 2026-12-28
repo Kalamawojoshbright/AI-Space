@@ -396,7 +396,7 @@ function renderMissionBoard() {
         const doneCount = run.steps.filter(item => item.status === "completed").length;
         runHead.append(
           make("strong", "", "Run · " + run.status.toUpperCase()),
-          make("small", "", doneCount + " / " + run.steps.length + " verified steps")
+          make("small", "", doneCount + " / " + run.steps.length + " steps with evidence")
         );
         runCard.append(runHead);
         for (const runStep of run.steps) {
