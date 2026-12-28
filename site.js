@@ -32,7 +32,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
+import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 
@@ -330,7 +330,7 @@ function renderMissionBoard() {
   const root = $("#mission-list");
   const count = $("#mission-count");
   if (!root) return;
-  const missions = getMemorySummary().missions;
+  const missions = getMissionControlSummary();
   if (count) count.textContent = missions.length + " / 30 missions";
   root.replaceChildren();
   if (!missions.length) {
