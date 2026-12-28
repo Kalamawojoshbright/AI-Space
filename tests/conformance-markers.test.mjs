@@ -12,3 +12,11 @@ test("the live AI Space page exposes official agent conformance start, input and
   assert.match(runtimeUi,/id="ns-send"[^>]*data-agent-check="send"/);
   assert.match(runtimeUi,/id="ns-key"[^>]*data-agent-check="key"/);
 });
+
+test("chat-first layout keeps agent activity in an accessible collapsed disclosure",()=>{
+  assert.match(html,/<details class="assistant-agent-rail">/);
+  assert.match(html,/<summary class="agent-rail-toggle">/);
+  assert.match(html,/data-ns-slot="agents"/);
+  assert.match(html,/id="ai-live-events"/);
+  assert.match(html,/id="team-room-list"/);
+});
