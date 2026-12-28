@@ -187,7 +187,8 @@
         "website_github_connection_status",
         "website_github_list_repositories",
         "website_github_list_files",
-        "website_github_get_file"
+        "website_github_get_file",
+        "website_inspect_agent_site"
       ]
     },
     {
@@ -221,7 +222,8 @@
         "website_github_connection_status",
         "website_github_list_repositories",
         "website_github_list_files",
-        "website_github_get_file"
+        "website_github_get_file",
+        "website_inspect_agent_site"
       ]
     },
     {
@@ -256,7 +258,8 @@
         "website_github_list_repositories",
         "website_github_list_files",
         "website_github_get_file",
-        "website_github_list_workflow_runs"
+        "website_github_list_workflow_runs",
+        "website_inspect_agent_site"
       ]
     },
     {
@@ -290,7 +293,8 @@
         "website_browser_connection_status",
         "website_browser_search_web",
         "website_browser_open_page",
-        "website_browser_read_page"
+        "website_browser_read_page",
+        "website_inspect_agent_site"
       ]
     }
   ],
