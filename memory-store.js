@@ -216,6 +216,10 @@ export function updateMissionStatus(id, status) {
   const memory = readMemory();
   const mission = memory.missions.find(item => item.id === id);
   if (!mission) return false;
+  if (status === "done") {
+    if (mission.steps.some(step => !step.done)) return false;
+    if (memory.missionRuns.some(run => run.missionId === id && !["completed","cancelled"].includes(run.status))) return false;
+  }
   mission.status = status;
   mission.updatedAt = new Date().toISOString();
   return writeMemory(memory);
@@ -226,13 +230,14 @@ export function deleteMission(id) {
   const next = memory.missions.filter(item => item.id !== id);
   if (next.length === memory.missions.length) return false;
   memory.missions = next;
+  memory.missionRuns = memory.missionRuns.filter(run => run.missionId !== id);
   return writeMemory(memory);
 }
 
 export function createMissionRun(missionId, stepTitles) {
   const memory = readMemory();
   const mission = memory.missions.find(item => item.id === missionId);
-  if (!mission || mission.status === "done" || !Array.isArray(stepTitles) || !stepTitles.length || stepTitles.length > MAX_MISSION_STEPS) return false;
+  if (!mission || mission.status !== "active" || !Array.isArray(stepTitles) || !stepTitles.length || stepTitles.length > MAX_MISSION_STEPS) return false;
   if (memory.missionRuns.length >= MAX_MISSION_RUNS) return false;
   const titles = stepTitles.map(value => String(value || "").trim().slice(0,160));
   if (titles.some(value => !value)) return false;
