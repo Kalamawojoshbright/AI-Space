@@ -645,7 +645,7 @@ $("#memory-export").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 $("#memory-clear").addEventListener("click", () => {
-  if (!window.confirm("Clear all AI Space memory saved in this browser, including missions, lessons, inspections, task matches, partner outcomes and tool-use metadata?")) return;
+  if (!window.confirm("Clear all AI Space memory saved in this browser, including missions, execution runs and evidence summaries, lessons, inspections, task matches, partner outcomes and tool-use metadata?")) return;
   clearMemory();
   try { localStorage.removeItem(HISTORY_KEY); } catch {}
   renderInspectionHistory();
