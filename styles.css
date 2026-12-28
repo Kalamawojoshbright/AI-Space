@@ -805,3 +805,34 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
  #assistant .assistant-private-label{font-size:9px}
  #assistant .prompt-starters button{font-size:8px}
 }
+
+
+/* Chat-first activity disclosure: keep the conversation dominant until requested. */
+#agent-app .assistant-agent-rail{
+  display:block!important;min-height:0!important;height:auto!important;
+  padding:0!important;overflow:hidden;
+}
+#agent-app .agent-rail-toggle{
+  display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 12px;
+  cursor:pointer;list-style:none;border:1px solid rgba(130,168,207,.2);
+  border-radius:12px;background:linear-gradient(110deg,rgba(16,33,55,.96),rgba(10,21,35,.96));
+}
+#agent-app .agent-rail-toggle::-webkit-details-marker{display:none}
+#agent-app .agent-rail-toggle strong{display:block;color:#dce9f7;font-size:11px}
+#agent-app .agent-rail-toggle small{display:block;margin-top:3px;color:#829ab4;font-size:10px}
+#agent-app .agent-rail-toggle .rail-orb{flex:0 0 28px}
+#agent-app .rail-toggle-state{
+  margin-left:auto;padding:5px 9px;border:1px solid rgba(115,242,220,.2);
+  border-radius:7px;color:var(--space-cyan);font-size:10px;font-weight:700;
+}
+#agent-app .assistant-agent-rail[open] .rail-toggle-state{font-size:0}
+#agent-app .assistant-agent-rail[open] .rail-toggle-state:after{content:"Hide";font-size:10px}
+#agent-app .assistant-agent-rail-content{
+  display:flex;flex-direction:column;gap:10px;margin-top:9px;padding:11px;
+  border:1px solid rgba(130,168,207,.17);border-radius:13px;
+  background:linear-gradient(180deg,#0d1b2c,#0a1523);
+}
+#agent-app .assistant-agent-rail:not([open]) .assistant-agent-rail-content{display:none}
+@media(min-width:900px){
+  #agent-app .assistant-agent-rail-content{max-height:620px;overflow:auto}
+}
