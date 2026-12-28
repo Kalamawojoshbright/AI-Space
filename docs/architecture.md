@@ -40,7 +40,7 @@ flowchart TD
 - The optional desktop extension and Android companion accept commands only from the production AI Space origin. It grants one website origin at a time, reads visible page text only, and requires runtime confirmation for opening pages, navigation and link clicks.
 - Community agent links are accepted only after the visitor enters a URL in the link prompt. The engine adds that origin to its in-memory allowlist for the current page session; remote execution and nested peer calls still require separate consent.
 - No API key or private chat history is stored in the published artifacts.
-- The local inspection history is stored in browser-local storage on the visitor's device.
+- Local mission goals, user-authored learning notes, tool-use summaries and inspection history are stored in browser-local storage on the visitor's device. Mission statuses are user-updated records, not proof of background execution.
 - Outbound partner-network calls are not yet configured in this release; the published bridge enables other sites to call AI Space's public capabilities.
 
 ## Validation
