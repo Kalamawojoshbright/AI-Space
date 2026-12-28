@@ -331,6 +331,7 @@ function renderMemoryControls() {
   const target = $("#memory-summary");
   if (target) target.textContent =
     readInspectionHistory().length + " inspection reports · " +
+    summary.lessons.length + " saved lessons · " +
     summary.taskMatches + " task matches · " +
     summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls. Stored in this browser; if the assistant reads this summary, the aggregate is sent to your selected model provider, not automatically to peers.";
   const tasks = $("#memory-remember-tasks");
