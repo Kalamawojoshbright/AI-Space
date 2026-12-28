@@ -363,3 +363,16 @@ body{
 .match-term{font-size:9px;padding:3px 7px;border-radius:99px;background:#5eead414;border:1px solid #5eead444;color:var(--cyan)}
 .task-match-actions{display:flex;align-items:center;gap:12px}
 @media(max-width:600px){.task-match-panel{padding:15px}.task-match-input{flex-direction:column}.task-match-input .button{width:100%}.task-match-results{grid-template-columns:1fr}}
+
+
+/* User-authored learning notes */
+.memory-lessons{grid-column:1/-1;padding-top:14px;border-top:1px solid #ffffff12}
+.memory-lessons>div:first-child h4{font-size:12px;margin:0}
+.lesson-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;margin:10px 0 14px;align-items:stretch}
+.lesson-form input,.lesson-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #29445b;border-radius:9px;background:#081625;color:var(--text);font:inherit;font-size:11px;resize:vertical}
+.lesson-form input:focus,.lesson-form textarea:focus{outline:none;border-color:var(--cyan)}
+.lesson-form .button{white-space:nowrap}
+.lesson-row{position:relative;padding-right:10px}
+.lesson-copy{font-size:10px;line-height:1.6;color:#b8cadb;margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.lesson-row .quiet-button{justify-self:start;padding:5px 8px;font-size:9px}
+@media(max-width:700px){.lesson-form{grid-template-columns:1fr}.lesson-form .button{width:100%}}
