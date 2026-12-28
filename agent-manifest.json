@@ -5,7 +5,7 @@
       "name": "ai_space",
       "front_man": "ai_space_guide",
       "hocon": "./ai_space.network.json",
-      "description": "A goal-oriented front agent coordinates a specialist software builder, discovers external agents, browses authorized websites, uses visitor-connected tools and verifies real work.",
+      "description": "A goal-oriented front agent coordinates a specialist software builder, discovers and inspects external agents, uses visitor-authorized browser, GitHub and MCP tools, and records evidence-backed multi-step mission runs.",
       "tags": [
         "agentic-web",
         "discovery",
@@ -33,7 +33,8 @@
         "Connect an MCP server and discover which tools it provides.",
         "Build a feature in my connected GitHub repository and verify its CI result.",
         "Find a suitable agent, consult it with my permission, and combine its findings with your own work.",
-        "Connect an MCP server and use one of its tools after asking me."
+        "Connect an MCP server and use one of its tools after asking me.",
+        "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step."
       ]
     }
   ],
