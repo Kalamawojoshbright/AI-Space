@@ -16,4 +16,8 @@ test("AI Space exposes a front agent and a dedicated software builder",()=>{
   assert.ok(builder.tools.includes("website_github_list_workflow_runs"));
   assert.match(builder.instructions,/feature branch/i);
   assert.match(builder.instructions,/visitor confirmation/i);
+  assert.match(guide.instructions,/multi-step goals the visitor asks me to carry out/i);
+  assert.match(guide.instructions,/create a queued run/i);
+  assert.match(guide.instructions,/actual tool name, bounded result summary and evidence summary/i);
+  assert.match(guide.instructions,/Do not create missions or runs for simple questions/i);
 });
