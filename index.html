@@ -6,8 +6,8 @@
   <meta name="description" content="AI Space is an agentic AI that discovers agents, connects tools and helps build software with visitor-controlled actions.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Your Agentic AI</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228-ai-trace1">
-  <script type="module" src="./site.js?v=20261228-ai-trace1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261228-ai-connect1">
+  <script type="module" src="./site.js?v=20261228-ai-connect1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -238,6 +238,19 @@
       <details class="connection-drawer">
         <summary><span class="connection-drawer-icon">⌘</span><span><strong>Connections & permissions</strong><small>Connect GitHub, MCP tools, websites and other agents</small></span><span class="connection-drawer-arrow">⌄</span></summary>
         <div class="connection-drawer-content">
+          <section class="task-match-panel agent-connect-panel" aria-labelledby="agent-connect-title">
+            <div class="task-match-copy"><p class="eyebrow">OPEN AGENTIC WEB · NO API KEY</p><h3 id="agent-connect-title">Connect another AI to AI Space</h3><p>Share this public network link with an AI that supports Open Agentic Web agent networks. A compatible agent can load AI Space using its own runtime and model—no AI Space API key required.</p></div>
+            <div class="agent-connect-link-row">
+              <label class="sr-only" for="ai-space-network-link">AI Space public agent network link</label>
+              <input id="ai-space-network-link" type="url" readonly spellcheck="false" aria-label="AI Space public agent network link">
+              <button class="button primary" type="button" id="copy-ai-space-link">Copy link</button>
+            </div>
+            <div class="agent-connect-actions">
+              <a class="agent-open-link" id="open-ai-space-network" href="./ai_space.network.json" target="_blank" rel="noopener noreferrer">Open network file ↗</a>
+              <button class="quiet-button" type="button" id="copy-ai-space-prompt">Copy AI connection instructions</button>
+            </div>
+            <p id="ai-space-connect-status" class="task-match-disclaimer" role="status">Paste the link and instructions into the other AI's chat. If it cannot load and run Open Agentic Web networks, use the manual relay described in the instructions.</p>
+          </section>
           <section class="task-match-panel" aria-labelledby="tool-connections-title">
             <div class="task-match-copy"><p class="eyebrow">DEVELOPER TOOLS</p><h3 id="tool-connections-title">Connect GitHub</h3><p>Let me inspect repositories, read files, create feature branches, propose changes and check workflow results.</p></div>
             <form id="github-connect-form" class="task-match-input">
