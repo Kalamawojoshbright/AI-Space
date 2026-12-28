@@ -2,10 +2,11 @@ const MEMORY_KEY = "ai-space.memory.v1";
 const MAX_TASK_MATCHES = 20;
 const MAX_PARTNER_CALLS = 50;
 const MAX_TOOL_CALLS = 100;
+const MAX_LESSONS = 40;
 
 function emptyMemory() {
   return {
-    version: 1,
+    version: 2,
     preferences: {
       rememberTaskHistory: true,
       rememberPartnerCalls: true,
@@ -13,7 +14,8 @@ function emptyMemory() {
     },
     taskMatches: [],
     partnerCalls: [],
-    toolCalls: []
+    toolCalls: [],
+    lessons: []
   };
 }
 
@@ -30,7 +32,7 @@ export function readMemory() {
   if (!storage) return emptyMemory();
   try {
     const parsed = JSON.parse(storage.getItem(MEMORY_KEY) || "null");
-    if (!parsed || parsed.version !== 1) return emptyMemory();
+    if (!parsed || ![1, 2].includes(parsed.version)) return emptyMemory();
     const defaults = emptyMemory();
     return {
       ...defaults,
@@ -38,7 +40,8 @@ export function readMemory() {
       preferences: { ...defaults.preferences, ...(parsed.preferences || {}) },
       taskMatches: Array.isArray(parsed.taskMatches) ? parsed.taskMatches.slice(0, MAX_TASK_MATCHES) : [],
       partnerCalls: Array.isArray(parsed.partnerCalls) ? parsed.partnerCalls.slice(0, MAX_PARTNER_CALLS) : [],
-      toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls.slice(0, MAX_TOOL_CALLS) : []
+      toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls.slice(0, MAX_TOOL_CALLS) : [],
+      lessons: Array.isArray(parsed.lessons) ? parsed.lessons.filter(item => item && typeof item.title === "string" && typeof item.lesson === "string").slice(0, MAX_LESSONS) : []
     };
   } catch {
     return emptyMemory();
@@ -138,6 +141,32 @@ export function rememberToolCall(event) {
     durationMs: Number.isFinite(Number(event?.durationMs)) ? Math.max(0,Math.round(Number(event.durationMs))) : null
   });
   memory.toolCalls = memory.toolCalls.slice(0,MAX_TOOL_CALLS);
+  return writeMemory(memory);
+}
+
+export function rememberLesson(title, lesson) {
+  const cleanTitle = String(title || "").trim().slice(0, 100);
+  const cleanLesson = String(lesson || "").trim().slice(0, 800);
+  if (!cleanTitle || cleanLesson.length < 8) return false;
+  const memory = readMemory();
+  const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : "lesson-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
+  memory.lessons.unshift({
+    id,
+    title: cleanTitle,
+    lesson: cleanLesson,
+    timestamp: new Date().toISOString()
+  });
+  memory.lessons = memory.lessons.slice(0, MAX_LESSONS);
+  return writeMemory(memory);
+}
+
+export function deleteLesson(id) {
+  const memory = readMemory();
+  const next = memory.lessons.filter(item => item.id !== id);
+  if (next.length === memory.lessons.length) return false;
+  memory.lessons = next;
   return writeMemory(memory);
 }
 
@@ -247,6 +276,11 @@ export function getMemorySummary() {
 
   return {
     taskMatches: memory.taskMatches.length,
+    lessons: memory.lessons.slice(0, 12).map(item => ({
+      title: item.title,
+      lesson: item.lesson,
+      timestamp: item.timestamp
+    })),
     partnerCalls: memory.partnerCalls.length,
     toolCalls: memory.toolCalls.length,
     toolStats,
