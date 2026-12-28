@@ -324,7 +324,7 @@ function updateOverviewMemory() {
   const detail = $("#overview-memory-detail");
   const summary = getMemorySummary();
   if (target) target.textContent = readInspectionHistory().length + " inspections";
-  if (detail) detail.textContent = summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls";
+  if (detail) detail.textContent = summary.missions.filter(item => item.status === "active").length + " active missions · " + summary.taskMatches + " task matches · " + summary.partnerCalls + " partner calls · " + summary.toolCalls + " tool calls";
 }
 function renderMissionBoard() {
   const root = $("#mission-list");
@@ -576,7 +576,7 @@ $("#memory-export").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 $("#memory-clear").addEventListener("click", () => {
-  if (!window.confirm("Clear all AI Space memory saved in this browser, including inspections, task matches, partner outcomes and tool-use metadata?")) return;
+  if (!window.confirm("Clear all AI Space memory saved in this browser, including missions, lessons, inspections, task matches, partner outcomes and tool-use metadata?")) return;
   clearMemory();
   try { localStorage.removeItem(HISTORY_KEY); } catch {}
   renderInspectionHistory();
