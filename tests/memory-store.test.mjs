@@ -7,7 +7,9 @@ import {
   rememberPartnerCall,
   rememberToolCall,
   setMemoryPreference,
-  clearMemory
+  clearMemory,
+  rememberLesson,
+  deleteLesson
 } from "../memory-store.js";
 
 class MemoryStorage {
@@ -38,7 +40,7 @@ test.afterEach(() => {
 
 test("memory starts with user-controllable local retention preferences", () => {
   const memory = readMemory();
-  assert.equal(memory.version, 1);
+  assert.equal(memory.version, 2);
   assert.equal(memory.preferences.rememberTaskHistory, true);
   assert.equal(memory.preferences.rememberPartnerCalls, true);
   assert.equal(getMemorySummary().taskMatches, 0);
@@ -186,4 +188,41 @@ test("assistant learning tool exposes aggregate history without raw task text", 
   assert.equal(summary.taskMatches, 1);
   assert.equal(summary.recurringCandidates[0].name, "Example Agent");
   assert.equal(JSON.stringify(summary).includes("private project details"), false);
+});
+
+
+test("user-approved lessons persist locally, appear in learning summary, and can be removed", () => {
+  assert.equal(rememberLesson("Project preference", "Prefer small, tested changes before adding another feature."), true);
+  const memory = readMemory();
+  assert.equal(memory.lessons.length, 1);
+  assert.equal(memory.lessons[0].title, "Project preference");
+  const summary = getMemorySummary();
+  assert.equal(summary.lessons.length, 1);
+  assert.equal(summary.lessons[0].lesson, "Prefer small, tested changes before adding another feature.");
+  assert.equal(deleteLesson(memory.lessons[0].id), true);
+  assert.equal(getMemorySummary().lessons.length, 0);
+  assert.equal(deleteLesson("missing"), false);
+});
+
+test("learning notes are bounded and reject empty or too-short entries", () => {
+  assert.equal(rememberLesson("", "This is a valid learning note."), false);
+  assert.equal(rememberLesson("Short", "tiny"), false);
+  for (let i = 0; i < 45; i++) rememberLesson("Lesson " + i, "A sufficiently useful learning note number " + i + ".");
+  assert.equal(readMemory().lessons.length, 40);
+  assert.equal(readMemory().lessons[0].title, "Lesson 44");
+});
+
+test("version-one memory migrates without losing existing history", () => {
+  localStorage.setItem("ai-space.memory.v1", JSON.stringify({
+    version: 1,
+    preferences: {rememberTaskHistory:false},
+    taskMatches: [{task:"old task",candidates:[]}],
+    partnerCalls: [],
+    toolCalls: []
+  }));
+  const memory = readMemory();
+  assert.equal(memory.version, 2);
+  assert.equal(memory.taskMatches[0].task, "old task");
+  assert.equal(memory.preferences.rememberTaskHistory, false);
+  assert.deepEqual(memory.lessons, []);
 });
