@@ -737,3 +737,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .agent-connect-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .agent-connect-panel .task-match-disclaimer{margin-top:12px}
 @media(max-width:560px){.agent-connect-link-row{align-items:stretch;flex-direction:column}.agent-connect-link-row .button{width:100%}.agent-connect-actions{align-items:flex-start;flex-direction:column}}
+
+.agent-connect-panel .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
