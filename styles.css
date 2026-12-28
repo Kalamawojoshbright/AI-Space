@@ -758,3 +758,50 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .team-room-tasks,.team-room-artifacts{display:grid;gap:.4rem}
 .team-room-privacy{margin:.75rem 0 0;opacity:.8}
 @media(max-width:680px){.team-room-panel{padding:.8rem}.team-room-choice strong{font-size:.75rem}}
+
+
+/* Chat-first workspace: conversation is the product, tools stay secondary. */
+body:has(#assistant.active){min-height:100vh}
+body:has(#assistant.active) .topbar{min-height:62px;height:62px;padding-inline:clamp(14px,3vw,34px)}
+body:has(#assistant.active) .workspace-nav{margin-left:auto}
+body:has(#assistant.active) .status-pill{font-size:9px;padding:6px 9px}
+body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440px;padding:18px clamp(12px,2.5vw,36px) 30px;min-height:calc(100vh - 62px)}
+#assistant .ai-workspace-heading,#assistant .ai-capability-strip{display:none}
+#assistant .assistant-chat-heading{margin:0 0 10px;align-items:center}
+#assistant .assistant-chat-heading h2{font-size:16px}
+#assistant .assistant-chat-heading .eyebrow{display:none}
+#assistant .assistant-private-label{font-size:10px}
+#assistant .assistant-main-layout{display:block;max-width:1120px;margin:0 auto}
+#assistant .assistant-primary-column{width:100%;max-width:none}
+#assistant #assistant-status{padding:7px 10px;margin-bottom:8px!important;font-size:10px!important}
+#assistant #agent-app{margin-top:0;padding:8px;border-radius:18px;min-height:calc(100vh - 205px)}
+#assistant #agent-app .ns-chat{height:calc(100vh - 315px)!important;min-height:430px!important;max-height:760px}
+#assistant .assistant-agent-rail{margin-top:12px}
+#assistant .prompt-starters{max-width:1120px;margin:0 auto;gap:7px;padding:10px 2px 0}
+#assistant .prompt-starters>span{font-size:9px;letter-spacing:.12em}
+#assistant .prompt-starters button{font-size:10px;padding:8px 11px}
+#assistant .connection-drawer{max-width:1120px;margin:16px auto 0}
+#assistant .connection-drawer>summary{padding:12px 14px}
+.workspace-nav .nav-item{min-width:64px;text-align:center}
+@media(max-width:760px){
+ body:has(#assistant.active) .topbar{height:58px;min-height:58px;flex-wrap:nowrap;padding:0 12px;gap:8px}
+ body:has(#assistant.active) .workspace-nav{order:initial;width:auto;flex:1;overflow:visible;justify-content:flex-end;padding:0;gap:4px}
+ body:has(#assistant.active) .workspace-nav .nav-item{font-size:11px;padding:8px 10px}
+ body:has(#assistant.active) .status-pill{display:none}
+ body:has(#assistant.active) .app-view:not([data-page="overview"]){padding:12px 10px 24px;min-height:calc(100vh - 58px)}
+ #assistant .assistant-chat-heading{margin-bottom:7px}
+ #assistant #agent-app{padding:5px;border-radius:14px;min-height:calc(100dvh - 190px)}
+ #assistant #agent-app .ns-chat{height:calc(100dvh - 285px)!important;min-height:390px!important;max-height:none}
+ #assistant #agent-app .ns-msgs{padding:12px!important}
+ #assistant #agent-app .ns-inputbar{padding:8px!important}
+ #assistant .assistant-agent-rail{padding:9px}
+ #assistant .prompt-starters{gap:5px;padding-top:8px}
+ #assistant .prompt-starters>span{display:none}
+ #assistant .prompt-starters button{font-size:9px;padding:7px 9px}
+ #assistant .connection-drawer{margin-top:12px}
+}
+@media(max-width:390px){
+ body:has(#assistant.active) .workspace-nav .nav-item{padding:7px 8px;font-size:10px}
+ #assistant .assistant-private-label{font-size:9px}
+ #assistant .prompt-starters button{font-size:8px}
+}
