@@ -15,7 +15,11 @@ import {
   deleteMission,
   addMissionStep,
   updateMissionStep,
-  deleteMissionStep
+  deleteMissionStep,
+  createMissionRun,
+  updateMissionRunStep,
+  updateMissionRunStatus,
+  listMissionRuns
 } from "../memory-store.js";
 
 class MemoryStorage {
@@ -46,7 +50,7 @@ test.afterEach(() => {
 
 test("memory starts with user-controllable local retention preferences", () => {
   const memory = readMemory();
-  assert.equal(memory.version, 2);
+  assert.equal(memory.version, 3);
   assert.equal(memory.preferences.rememberTaskHistory, true);
   assert.equal(memory.preferences.rememberPartnerCalls, true);
   assert.equal(getMemorySummary().taskMatches, 0);
@@ -228,7 +232,7 @@ test("version-one memory migrates without losing existing history", () => {
     toolCalls: []
   }));
   const memory = readMemory();
-  assert.equal(memory.version, 2);
+  assert.equal(memory.version, 3);
   assert.equal(memory.taskMatches[0].task, "old task");
   assert.equal(memory.preferences.rememberTaskHistory, false);
   assert.deepEqual(memory.lessons, []);
@@ -279,4 +283,89 @@ test("mission checklists add, complete and remove bounded steps without auto-com
   for (let i = 0; i < 20; i++) addMissionStep(mission.id, "Step " + i);
   assert.equal(getMemorySummary().missions[0].steps.length, 20);
   assert.equal(addMissionStep(mission.id, "Overflow"), false);
+});
+
+
+test("mission run creates a bounded local execution ledger without claiming background work", () => {
+  assert.equal(createMission("Build a useful research agent"), true);
+  const mission = getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id, ["Search primary sources", "Compare evidence"]), true);
+  const [run] = listMissionRuns(mission.id);
+  assert.equal(run.status, "queued");
+  assert.equal(run.steps.length, 2);
+  assert.equal(run.steps[0].status, "pending");
+  assert.equal(run.steps[0].attempts, 0);
+  assert.match(getMemorySummary().missionPolicy, /not background workers/);
+});
+
+test("mission run requires tool result and evidence before completing a step", () => {
+  createMission("Build a verified feature");
+  const mission = getMemorySummary().missions[0];
+  createMissionRun(mission.id, ["Run the regression suite", "Inspect the preview"]);
+  const run = listMissionRuns(mission.id)[0];
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "completed", {
+    toolName:"github_actions", resultSummary:"All regression tests passed."
+  }), false);
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "running"), true);
+  assert.equal(listMissionRuns(mission.id)[0].steps[0].attempts, 1);
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "completed", {
+    toolName:"github_actions",
+    resultSummary:"All 12 regression tests passed.",
+    evidence:"Workflow run #123 completed successfully; 12 passed, 0 failed."
+  }), true);
+  const updated = listMissionRuns(mission.id)[0];
+  assert.equal(updated.status, "running");
+  assert.equal(updated.steps[0].status, "completed");
+  assert.equal(updated.steps[0].toolName, "github_actions");
+});
+
+test("mission run records blocked and failed steps and permits explicit retries", () => {
+  createMission("Research a topic");
+  const mission = getMemorySummary().missions[0];
+  createMissionRun(mission.id, ["Search official documentation"]);
+  const run = listMissionRuns(mission.id)[0];
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "running"), true);
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "blocked", {
+    failureReason:"Browser permission is not granted."
+  }), true);
+  assert.equal(listMissionRuns(mission.id)[0].status, "blocked");
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "running"), true);
+  assert.equal(listMissionRuns(mission.id)[0].steps[0].attempts, 2);
+  assert.equal(updateMissionRunStep(run.id, run.steps[0].id, "failed", {
+    failureReason:"The requested source returned an error."
+  }), true);
+  assert.equal(listMissionRuns(mission.id)[0].status, "failed");
+});
+
+test("mission run completes only after every step has evidence and can be cancelled", () => {
+  createMission("Complete a small task");
+  const mission = getMemorySummary().missions[0];
+  createMissionRun(mission.id, ["Read source", "Verify result"]);
+  let run = listMissionRuns(mission.id)[0];
+  assert.equal(updateMissionRunStatus(run.id, "running"), true);
+  for (const step of run.steps) {
+    assert.equal(updateMissionRunStep(run.id, step.id, "running"), true);
+    assert.equal(updateMissionRunStep(run.id, step.id, "completed", {
+      toolName:"browser_read_page",
+      resultSummary:"Read the requested public documentation.",
+      evidence:"Tool returned the page title and relevant section text."
+    }), true);
+    run = listMissionRuns(mission.id)[0];
+  }
+  assert.equal(run.status, "completed");
+  assert.ok(run.completedAt);
+  assert.equal(updateMissionRunStatus(run.id, "cancelled"), false);
+  createMissionRun(mission.id, ["Another attempt"]);
+  const queued = listMissionRuns(mission.id)[0];
+  assert.equal(updateMissionRunStatus(queued.id, "cancelled"), true);
+  assert.equal(listMissionRuns(mission.id)[0].status, "cancelled");
+});
+
+test("mission run limits reject empty plans and cap stored runs", () => {
+  createMission("Bounded run history");
+  const mission = getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id, []), false);
+  for (let i=0;i<20;i++) assert.equal(createMissionRun(mission.id, ["Step "+i]), true);
+  assert.equal(createMissionRun(mission.id, ["Overflow"]), false);
+  assert.equal(listMissionRuns(mission.id).length, 20);
 });
