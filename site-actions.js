@@ -1,5 +1,5 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch, rememberToolCall, getMemorySummary } from "./memory-store.js";
+import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
@@ -80,6 +80,49 @@ export function registerActions(actions) {
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: () => getMemorySummary()
+  });
+
+  actions.register({
+    name: "list_missions",
+    description: "List the visitor's locally saved AI Space missions and their current user-updated status. Status is a record, not proof that background work is running or completed.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => ({ missions: getMemorySummary().missions, policy: getMemorySummary().missionPolicy })
+  });
+
+  actions.register({
+    name: "create_mission",
+    description: "Create a local Mission Control goal after visitor confirmation. This stores a title and optional context; it does not start background execution.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      required: ["title"],
+      properties: {
+        title: { type: "string", minLength: 1, maxLength: 120, description: "A concise mission title." },
+        description: { type: "string", maxLength: 500, description: "Optional outcome, scope or constraints." }
+      },
+      additionalProperties: false
+    },
+    execute: args => {
+      const saved = createMission(args.title, args.description || "");
+      return { saved, message: saved ? "Mission added to local Mission Control." : "Mission could not be saved. The title may be empty or the 30-mission limit may have been reached." };
+    }
+  });
+
+  actions.register({
+    name: "update_mission_status",
+    description: "Update a locally saved mission status after visitor confirmation. Only mark a mission done after verifying the requested work is actually complete; never use this to imply background execution.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      required: ["id", "status"],
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 100, description: "Exact mission ID returned by list_missions." },
+        status: { type: "string", enum: ["active", "paused", "done"], description: "New status. Use done only after verification." }
+      },
+      additionalProperties: false
+    },
+    execute: args => ({ updated: updateMissionStatus(args.id, args.status), status: args.status })
   });
 
   actions.register({
