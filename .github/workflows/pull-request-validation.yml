@@ -15,6 +15,7 @@ on:
       - "runtime/**"
       - "agent-audit.js"
       - "memory-store.js"
+      - "team-store.js"
       - "agent-manifest.json"
       - "_headers"
       - "bridge/**"
