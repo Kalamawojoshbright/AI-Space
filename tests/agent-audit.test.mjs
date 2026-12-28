@@ -136,7 +136,7 @@ test("assistant manifest exposes discovery tools but not arbitrary website fetch
   const manifest = JSON.parse((await import("node:fs/promises")).readFile
     ? await (await import("node:fs/promises")).readFile(new URL("../agent-manifest.json", import.meta.url), "utf8")
     : "{}");
-  assert.deepEqual(manifest.actions.agentTools, ["mcp_connection_status","mcp_list_tools","mcp_call_tool","get_agent_directory","recommend_agents_for_task","get_agent_customs_link","get_local_learning_summary","inspect_agent_site","github_connection_status","github_list_repositories","github_list_files","github_get_file","github_create_branch","github_write_file","github_commit_files","github_list_workflow_runs","browser_connection_status","browser_list_tabs","browser_read_page","browser_open_page","browser_search_web","browser_navigate_same_site","browser_click_link","list_missions","create_mission","add_mission_step","update_mission_step","update_mission_status"]);
+  assert.deepEqual(manifest.actions.agentTools, ["mcp_connection_status","mcp_list_tools","mcp_call_tool","get_agent_directory","recommend_agents_for_task","get_agent_customs_link","get_local_learning_summary","inspect_agent_site","github_connection_status","github_list_repositories","github_list_files","github_get_file","github_create_branch","github_write_file","github_commit_files","github_list_workflow_runs","browser_connection_status","browser_list_tabs","browser_read_page","browser_open_page","browser_search_web","browser_navigate_same_site","browser_click_link","list_missions","create_mission","add_mission_step","update_mission_step","update_mission_status","list_mission_runs","create_mission_run","update_mission_run_step","update_mission_run_status"]);
 });
 
 
