@@ -246,7 +246,7 @@ test("mission board creates, updates, summarizes and removes local goals", () =>
   const mission = summary.missions[0];
   assert.equal(mission.title, "Build agent discovery");
   assert.equal(mission.status, "active");
-  assert.match(summary.missionPolicy, /do not mean work is running or completed/);
+  assert.match(summary.missionPolicy, /not background workers/);
   assert.equal(updateMissionStatus(mission.id, "paused"), true);
   assert.equal(getMemorySummary().missions[0].status, "paused");
   assert.equal(updateMissionStatus(mission.id, "done"), true);
