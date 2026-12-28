@@ -19,6 +19,7 @@ on:
       - "agent-manifest.json"
       - "_headers"
       - "bridge/**"
+      - "gateway/**"
       - "links.json"
       - "ai_space.hocon"
       - "docs/**"
