@@ -66,3 +66,24 @@ test("gateway rejects unknown tools and never accepts caller-supplied fetch URLs
   assert.equal(response.status,400);
   assert.equal(data.error.code,-32602);
 });
+
+
+test("MCP gateway publishes a collaboration prompt",async()=>{
+  const response=await call({jsonrpc:"2.0",id:6,method:"prompts/list",params:{}});
+  const data=await response.json();
+  assert.equal(data.result.prompts[0].name,"collaborate_with_ai_space");
+});
+
+test("connection guide explains no-key read-only boundary",async()=>{
+  const response=await call({jsonrpc:"2.0",id:7,method:"tools/call",params:{name:"ai_space_get_connection_guide",arguments:{}}});
+  const data=await response.json();
+  const guide=JSON.parse(data.result.content[0].text);
+  assert.equal(guide.authentication,"No AI Space API key is required for this public read-only discovery gateway.");
+  assert.ok(guide.limitations.some(x=>x.includes("not a live connection")));
+});
+
+test("MCP prompt refuses unknown prompt names",async()=>{
+  const response=await call({jsonrpc:"2.0",id:8,method:"prompts/get",params:{name:"unknown"}});
+  const data=await response.json();
+  assert.equal(data.error.code,-32602);
+});
