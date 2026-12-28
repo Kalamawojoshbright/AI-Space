@@ -54,6 +54,20 @@
         </article>
       </div>
 
+      <section class="mission-board" aria-labelledby="mission-board-title">
+        <div class="mission-heading">
+          <div><p class="eyebrow">YOUR ACTIVE WORK</p><h2 id="mission-board-title">Mission Control</h2><p>Keep important goals visible across sessions. Status is updated by you; it never pretends a task is running in the background.</p></div>
+          <span id="mission-count" class="count-chip">0 missions</span>
+        </div>
+        <form id="mission-form" class="mission-form">
+          <input id="mission-title" type="text" maxlength="120" placeholder="What should AI Space help accomplish?" required aria-label="Mission title">
+          <input id="mission-description" type="text" maxlength="500" placeholder="Optional outcome or context" aria-label="Mission description">
+          <button class="button primary" type="submit">Add mission <span aria-hidden="true">+</span></button>
+        </form>
+        <div id="mission-list" class="mission-list" aria-live="polite"><p class="muted">No missions yet. Add a goal to start your work board.</p></div>
+        <p class="mission-privacy">Missions are stored locally in this browser. When AI Space reads its learning summary, mission titles and descriptions are included in the selected model's context.</p>
+      </section>
+
       <div class="dashboard-section-head">
         <div><p class="eyebrow">WORKSPACES</p><h2>What would you like to do?</h2></div>
         <span class="live-label"><span class="status-dot"></span> Browser-based tools</span>
