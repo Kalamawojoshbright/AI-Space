@@ -422,8 +422,11 @@ function renderMissionBoard() {
         updateMissionStatus(mission.id, mission.status === "paused" ? "active" : "paused");
         renderMissionBoard();
       });
-      const complete = make("button", "quiet-button mission-complete", "Mark complete");
+      const canComplete = steps.every(step => step.done) && !mission.hasOpenRun;
+      const complete = make("button", "quiet-button mission-complete", canComplete ? "Mark complete" : "Finish steps and runs first");
       complete.type = "button";
+      complete.disabled = !canComplete;
+      if (!canComplete) complete.setAttribute("title", "Complete every checklist step and finish or cancel active execution runs first.");
       complete.addEventListener("click", () => {
         updateMissionStatus(mission.id, "done");
         renderMissionBoard();
