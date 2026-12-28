@@ -113,7 +113,12 @@
       "browser_open_page",
       "browser_search_web",
       "browser_navigate_same_site",
-      "browser_click_link"
+      "browser_click_link",
+      "list_missions",
+      "create_mission",
+      "add_mission_step",
+      "update_mission_step",
+      "update_mission_status"
     ]
   }
 }
