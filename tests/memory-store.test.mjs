@@ -371,3 +371,32 @@ test("mission run limits reject empty plans and cap stored runs", () => {
   assert.equal(createMissionRun(mission.id, ["Overflow"]), false);
   assert.equal(listMissionRuns(mission.id).length, 20);
 });
+
+
+test("assistant mission runner actions create plans and record actual tool evidence", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const registered = [];
+  registerActions({register: action => registered.push(action)});
+  const byName = new Map(registered.map(action => [action.name, action]));
+  assert.equal((await byName.get("create_mission").execute({title:"Build a research workflow"})).saved, true);
+  const mission = getMemorySummary().missions[0];
+  assert.equal((await byName.get("create_mission_run").execute({
+    missionId:mission.id,steps:["Read official docs"]
+  })).created, true);
+  let run = (await byName.get("list_mission_runs").execute({missionId:mission.id})).runs[0];
+  assert.equal(run.status, "queued");
+  assert.equal((await byName.get("update_mission_run_status").execute({runId:run.id,status:"running"})).updated, true);
+  run = (await byName.get("list_mission_runs").execute({missionId:mission.id})).runs[0];
+  assert.equal((await byName.get("update_mission_run_step").execute({
+    runId:run.id,stepId:run.steps[0].id,status:"running"
+  })).updated, true);
+  assert.equal((await byName.get("update_mission_run_step").execute({
+    runId:run.id,stepId:run.steps[0].id,status:"completed",
+    toolName:"browser_read_page",
+    resultSummary:"Official docs page was read successfully.",
+    evidence:"Tool result included the requested API section and source title."
+  })).updated, true);
+  run = (await byName.get("list_mission_runs").execute({missionId:mission.id})).runs[0];
+  assert.equal(run.status, "completed");
+  assert.equal(run.steps[0].toolName, "browser_read_page");
+});
