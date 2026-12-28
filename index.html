@@ -218,16 +218,19 @@
             </details>
             <div class="assistant-panels">
               <div data-ns-slot="chat"></div>
-              <aside class="assistant-agent-rail">
-                <div class="agent-rail-heading"><span class="rail-orb">✳</span><div><strong>Agent activity</strong><small>Live execution view</small></div></div>
-                <div data-ns-slot="agents"></div>
-                <section class="ai-live-feed" aria-live="polite" aria-label="Live AI activity"><div class="ai-live-feed-head"><strong>What I am doing</strong><span id="ai-live-count">0 events</span></div><div id="ai-live-events" class="ai-live-events"><p class="ai-live-empty">Waiting for your first task.</p></div></section>
-                <section class="team-room-panel" aria-labelledby="team-room-title">
-                  <div class="team-room-heading"><div><strong id="team-room-title">AI team room</strong><small>Specialists share plans, tasks and evidence</small></div><button class="quiet-button" id="team-room-refresh" type="button">Refresh</button></div>
-                  <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
-                  <p class="team-room-privacy">Team messages stay in this browser. Separate devices do not share this room yet.</p>
-                </section>
-              </aside>
+              <details class="assistant-agent-rail">
+                <summary class="agent-rail-toggle"><span class="rail-orb">✳</span><span><strong>Agent activity &amp; team</strong><small>Open to see tools, specialists and live progress</small></span><span class="rail-toggle-state">Show</span></summary>
+                <div class="assistant-agent-rail-content">
+                  <div class="agent-rail-heading"><span class="rail-orb">✳</span><div><strong>Agent activity</strong><small>Live execution view</small></div></div>
+                  <div data-ns-slot="agents"></div>
+                  <section class="ai-live-feed" aria-live="polite" aria-label="Live AI activity"><div class="ai-live-feed-head"><strong>What I am doing</strong><span id="ai-live-count">0 events</span></div><div id="ai-live-events" class="ai-live-events"><p class="ai-live-empty">Waiting for your first task.</p></div></section>
+                  <section class="team-room-panel" aria-labelledby="team-room-title">
+                    <div class="team-room-heading"><div><strong id="team-room-title">AI team room</strong><small>Specialists share plans, tasks and evidence</small></div><button class="quiet-button" id="team-room-refresh" type="button">Refresh</button></div>
+                    <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
+                    <p class="team-room-privacy">Team messages stay in this browser. Separate devices do not share this room yet.</p>
+                  </section>
+                </div>
+              </details>
             </div>
           </div>
           <div class="prompt-starters" aria-label="Suggested prompts">
