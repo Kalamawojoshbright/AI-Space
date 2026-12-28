@@ -384,6 +384,36 @@ function renderMissionBoard() {
     });
     addStepRow.append(stepInput, addStepButton);
     checklist.append(addStepRow);
+    const runHistory = make("div", "mission-run-history");
+    runHistory.append(make("strong", "mission-run-heading", "Execution history"));
+    const recentRuns = Array.isArray(mission.recentRuns) ? mission.recentRuns : [];
+    if (!recentRuns.length) {
+      runHistory.append(make("small", "mission-run-empty", "No execution run recorded yet. Ask AI Space to plan and execute this mission using connected tools."));
+    } else {
+      for (const run of recentRuns) {
+        const runCard = make("section", "mission-run-card");
+        const runHead = make("div", "mission-run-head");
+        const doneCount = run.steps.filter(item => item.status === "completed").length;
+        runHead.append(
+          make("strong", "", "Run · " + run.status.toUpperCase()),
+          make("small", "", doneCount + " / " + run.steps.length + " verified steps")
+        );
+        runCard.append(runHead);
+        for (const runStep of run.steps) {
+          const row = make("div", "mission-run-step " + runStep.status);
+          row.append(make("strong", "", runStep.title));
+          row.append(make("small", "", runStep.status.toUpperCase() + " · " + runStep.attempts + " attempt(s)"));
+          if (runStep.status === "completed") {
+            row.append(make("p", "mission-run-result", runStep.resultSummary));
+            row.append(make("small", "mission-run-evidence", "Tool: " + runStep.toolName + " · Evidence: " + runStep.evidence));
+          } else if (runStep.failureReason) {
+            row.append(make("small", "mission-run-failure", runStep.failureReason));
+          }
+          runCard.append(row);
+        }
+        runHistory.append(runCard);
+      }
+    }
     const actions = make("div", "mission-actions");
     if (mission.status !== "done") {
       const toggle = make("button", "quiet-button", mission.status === "paused" ? "Resume" : "Pause");
@@ -415,7 +445,7 @@ function renderMissionBoard() {
       renderMissionBoard();
     });
     actions.append(remove);
-    card.append(main, status, checklist, actions);
+    card.append(main, status, checklist, runHistory, actions);
     root.append(card);
   }
 }
