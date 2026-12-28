@@ -376,3 +376,30 @@ body{
 .lesson-copy{font-size:10px;line-height:1.6;color:#b8cadb;margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .lesson-row .quiet-button{justify-self:start;padding:5px 8px;font-size:9px}
 @media(max-width:700px){.lesson-form{grid-template-columns:1fr}.lesson-form .button{width:100%}}
+
+
+/* Mission Control — local goal tracking */
+.mission-board{margin:22px 0 30px;padding:22px;border:1px solid #31516a;border-radius:16px;background:linear-gradient(135deg,rgba(16,43,61,.94),rgba(9,23,38,.96))}
+.mission-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.mission-heading h2{font-size:21px;letter-spacing:-.035em;margin:0 0 5px}
+.mission-heading .eyebrow{margin:0 0 5px}
+.mission-heading p:last-child{font-size:10px;color:var(--muted);line-height:1.6;margin:0;max-width:560px}
+.mission-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;margin:16px 0}
+.mission-form input{min-width:0;padding:11px 12px;border:1px solid #29445b;border-radius:9px;background:#081625;color:var(--text);font:inherit;font-size:11px}
+.mission-form input:focus{outline:none;border-color:var(--cyan)}
+.mission-list{display:grid;gap:8px}
+.mission-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:13px;border:1px solid #29445b;border-radius:11px;background:#0a1726}
+.mission-card-main{min-width:0;display:grid;gap:4px}
+.mission-card-main strong{font-size:12px;overflow-wrap:anywhere}
+.mission-description{font-size:10px;color:#a8bbce;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.mission-meta{font-size:9px;color:var(--muted)}
+.mission-status{font-size:8px;font-weight:800;letter-spacing:.08em;border:1px solid #45617b;border-radius:99px;padding:5px 8px}
+.mission-status.active{color:var(--cyan);border-color:#5eead455}
+.mission-status.paused{color:var(--warn);border-color:#f4c36f55}
+.mission-status.done{color:var(--good);border-color:#64d9a555}
+.mission-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+.mission-actions .quiet-button{padding:6px 9px}
+.mission-complete{color:var(--good)}
+.mission-remove{margin-left:auto}
+.mission-privacy{font-size:9px;color:var(--muted);line-height:1.6;margin:12px 0 0}
+@media(max-width:650px){.mission-board{padding:15px}.mission-form{grid-template-columns:1fr}.mission-form .button{width:100%}.mission-card{grid-template-columns:minmax(0,1fr) auto}}
