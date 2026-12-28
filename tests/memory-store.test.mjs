@@ -12,7 +12,10 @@ import {
   deleteLesson,
   createMission,
   updateMissionStatus,
-  deleteMission
+  deleteMission,
+  addMissionStep,
+  updateMissionStep,
+  deleteMissionStep
 } from "../memory-store.js";
 
 class MemoryStorage {
@@ -255,4 +258,25 @@ test("mission board rejects empty titles and enforces its storage limit", () => 
   for (let i = 0; i < 31; i++) createMission("Mission " + i);
   assert.equal(getMemorySummary().missions.length, 30);
   assert.equal(createMission("One too many"), false);
+});
+
+
+test("mission checklists add, complete and remove bounded steps without auto-completing the mission", () => {
+  assert.equal(createMission("Ship a research tool"), true);
+  const mission = getMemorySummary().missions[0];
+  assert.equal(addMissionStep(mission.id, "Inspect the current APIs"), true);
+  assert.equal(addMissionStep(mission.id, "Write adapter tests"), true);
+  let current = getMemorySummary().missions[0];
+  assert.equal(current.steps.length, 2);
+  assert.equal(current.steps[0].done, false);
+  assert.equal(updateMissionStep(mission.id, current.steps[0].id, true), true);
+  current = getMemorySummary().missions[0];
+  assert.equal(current.steps[0].done, true);
+  assert.equal(current.status, "active");
+  assert.equal(deleteMissionStep(mission.id, current.steps[1].id), true);
+  assert.equal(getMemorySummary().missions[0].steps.length, 1);
+  assert.equal(deleteMissionStep(mission.id, "missing"), false);
+  for (let i = 0; i < 20; i++) addMissionStep(mission.id, "Step " + i);
+  assert.equal(getMemorySummary().missions[0].steps.length, 20);
+  assert.equal(addMissionStep(mission.id, "Overflow"), false);
 });
