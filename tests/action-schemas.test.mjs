@@ -22,5 +22,7 @@ test("every registered AI Space action uses schemas supported by the production 
   assert.equal(byName.get("list_missions")?.effect, "read");
   assert.equal(byName.get("create_mission")?.effect, "write");
   assert.equal(byName.get("update_mission_status")?.effect, "write");
+  assert.equal(byName.get("add_mission_step")?.effect, "write");
+  assert.equal(byName.get("update_mission_step")?.effect, "write");
   assert.deepEqual(byName.get("update_mission_status")?.inputSchema.properties.status.enum, ["active","paused","done"]);
 });
