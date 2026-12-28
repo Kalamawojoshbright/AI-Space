@@ -1,0 +1,6 @@
+name = "ai-space-connection-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-28"
+
+[vars]
+AI_SPACE_SITE_URL = "https://ai-space-6xp.pages.dev"
