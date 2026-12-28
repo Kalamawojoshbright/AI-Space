@@ -9,7 +9,10 @@ import {
   setMemoryPreference,
   clearMemory,
   rememberLesson,
-  deleteLesson
+  deleteLesson,
+  createMission,
+  updateMissionStatus,
+  deleteMission
 } from "../memory-store.js";
 
 class MemoryStorage {
@@ -226,4 +229,30 @@ test("version-one memory migrates without losing existing history", () => {
   assert.equal(memory.taskMatches[0].task, "old task");
   assert.equal(memory.preferences.rememberTaskHistory, false);
   assert.deepEqual(memory.lessons, []);
+});
+
+
+test("mission board creates, updates, summarizes and removes local goals", () => {
+  assert.equal(createMission("Build agent discovery", "Find and assess useful agent websites."), true);
+  let summary = getMemorySummary();
+  assert.equal(summary.missions.length, 1);
+  const mission = summary.missions[0];
+  assert.equal(mission.title, "Build agent discovery");
+  assert.equal(mission.status, "active");
+  assert.match(summary.missionPolicy, /do not mean work is running or completed/);
+  assert.equal(updateMissionStatus(mission.id, "paused"), true);
+  assert.equal(getMemorySummary().missions[0].status, "paused");
+  assert.equal(updateMissionStatus(mission.id, "done"), true);
+  assert.equal(getMemorySummary().missions[0].status, "done");
+  assert.equal(updateMissionStatus(mission.id, "unknown"), false);
+  assert.equal(deleteMission(mission.id), true);
+  assert.equal(getMemorySummary().missions.length, 0);
+  assert.equal(deleteMission(mission.id), false);
+});
+
+test("mission board rejects empty titles and enforces its storage limit", () => {
+  assert.equal(createMission("  "), false);
+  for (let i = 0; i < 31; i++) createMission("Mission " + i);
+  assert.equal(getMemorySummary().missions.length, 30);
+  assert.equal(createMission("One too many"), false);
 });
