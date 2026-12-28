@@ -531,6 +531,70 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const activeAgents = new Set();
   let routingViolation = false;
   let count = 0;
+  // Visitor-facing activity is rendered only from real TraceBus events. Never
+  // synthesize progress or expose tool arguments, credentials, or full prompts.
+  const liveFeed = root.querySelector("#ai-live-events");
+  const liveCount = root.querySelector("#ai-live-count");
+  let liveEventCount = 0;
+  const activityText = (ev) => {
+    const phase = ev.phase;
+    const kind = ev.kind;
+    if (kind === "run") return phase === "start" ? ["Task started", "AI Space is working on your request.", "running"] : ["Task finished", "The execution run has ended.", ev.status === "error" ? "error" : "done"];
+    if (kind === "agent") return [phase === "start" ? `Agent started: ${ev.agent || "AI agent"}` : `Agent finished: ${ev.agent || "AI agent"}`, ev.network || ev.origin || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "model_call") return [phase === "start" ? "Consulting AI model" : "Model response received", ev.model || ev.respModel || "Configured provider", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "tool") return [phase === "start" ? `Using tool: ${ev.tool || "tool"}` : `Tool returned: ${ev.tool || "tool"}`, ev.toolKind || ev.origin || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "remote_fetch") return [phase === "start" ? "Loading agent network" : "Agent network loaded", ev.peerOrigin || ev.url || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "remote_call") return [phase === "start" ? "Consulting connected agent" : "Agent response received", ev.peerOrigin || ev.origin || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "mcp_call") return [phase === "start" ? "Calling connected MCP tool" : "MCP tool returned", ev.method || ev.peerOrigin || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (kind === "rest_call") return [phase === "start" ? "Calling connected service" : "Service response received", ev.method ? `${ev.method} · ${ev.url || ""}` : ev.url || "", phase === "start" ? "running" : ev.status === "error" ? "error" : "done"];
+    if (phase === "note") {
+      const titles = { tool_result: "Tool result received", agent_result: "Agent answer received", consent: "Permission decision", composition_limit: "Execution limit reached", composition_skip: "Agent skipped", presentation_proposal: "Result prepared", sly_data_accepted: "Agent context updated", sly_data_written: "Local action recorded" };
+      const title = titles[kind];
+      if (!title) return null;
+      const detail = ev.preview || ev.responsePreview || ev.text || ev.reason || ev.decision || "";
+      return [title, ev.tool || ev.agent || ev.peerOrigin || "", kind === "consent" ? (ev.decision === "approved" ? "done" : "waiting") : "done", String(detail).slice(0, 150)];
+    }
+    return null;
+  };
+  const addLiveActivity = (ev) => {
+    if (!liveFeed) return;
+    const item = activityText(ev);
+    if (!item) return;
+    const [title, meta, state, detail] = item;
+    const empty = liveFeed.querySelector(".ai-live-empty");
+    if (empty) empty.remove();
+    const row = document.createElement("div");
+    row.className = "ai-live-event";
+    row.dataset.state = state;
+    const dot = document.createElement("span");
+    dot.className = "ai-live-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("div");
+    copy.className = "ai-live-copy";
+    const heading = document.createElement("div");
+    heading.className = "ai-live-title";
+    heading.textContent = title;
+    copy.appendChild(heading);
+    if (meta) {
+      const metaEl = document.createElement("div");
+      metaEl.className = "ai-live-meta";
+      metaEl.textContent = String(meta).slice(0, 110);
+      copy.appendChild(metaEl);
+    }
+    if (detail) {
+      const detailEl = document.createElement("div");
+      detailEl.className = "ai-live-detail";
+      detailEl.textContent = detail;
+      copy.appendChild(detailEl);
+    }
+    row.append(dot, copy);
+    liveFeed.appendChild(row);
+    liveEventCount++;
+    if (liveCount) liveCount.textContent = `${liveEventCount} events`;
+    while (liveFeed.children.length > 18) liveFeed.firstElementChild.remove();
+    liveFeed.scrollTop = liveFeed.scrollHeight;
+  };
+  trace.addEventListener("event", (e) => { addLiveActivity(e.detail); });
   trace.addEventListener("event", (e) => {
     const ev = e.detail;
     count++;
