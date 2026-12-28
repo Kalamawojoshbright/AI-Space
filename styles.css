@@ -413,3 +413,19 @@ body{
 .mission-step-add{display:flex;gap:7px;margin-top:3px}
 .mission-step-input{flex:1;min-width:0;padding:8px 10px;border:1px solid #29445b;border-radius:8px;background:#081625;color:var(--text);font:inherit;font-size:10px}
 .mission-step-add .quiet-button{white-space:nowrap}
+
+
+/* Mission Runner: evidence ledger, not a background-worker indicator */
+.mission-run-history{grid-column:1/-1;display:grid;gap:8px;padding:10px 0 2px;border-top:1px solid #ffffff10}
+.mission-run-heading{font-size:10px;color:#c9d9e8;letter-spacing:.04em}
+.mission-run-empty{font-size:9px;color:var(--muted);line-height:1.5}
+.mission-run-card{display:grid;gap:7px;padding:10px;border:1px solid #29445e;border-radius:9px;background:#081625}
+.mission-run-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9px}
+.mission-run-head small{color:var(--muted)}
+.mission-run-step{display:grid;gap:3px;padding:8px;border-left:2px solid #52677d;background:#102238;border-radius:0 7px 7px 0;font-size:9px;overflow-wrap:anywhere}
+.mission-run-step.completed{border-left-color:var(--good)}
+.mission-run-step.blocked,.mission-run-step.failed{border-left-color:var(--warn)}
+.mission-run-step>small{color:var(--muted);line-height:1.5}
+.mission-run-result{margin:2px 0;color:#d5e5f4;font-size:9px;line-height:1.5}
+.mission-run-evidence{color:#9fb5c9!important}
+.mission-run-failure{color:var(--warn)!important}
