@@ -398,8 +398,7 @@ function renderMemoryControls() {
         const remove = make("button", "quiet-button", "Remove");
         remove.type = "button";
         remove.addEventListener("click", () => {
-          const stored = readMemory().lessons.find(item => item.title === lesson.title && item.lesson === lesson.lesson);
-          if (stored) deleteLesson(stored.id);
+          deleteLesson(lesson.id);
           renderMemoryControls();
         });
         row.append(heading, body, meta, remove);
