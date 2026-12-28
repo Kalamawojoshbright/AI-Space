@@ -43,7 +43,7 @@ function read() {
 }
 function write(data) {
   const store=storage(); if(!store) return false;
-  try { store.setItem(KEY,JSON.stringify(data)); return true; } catch { return false; }
+  try { store.setItem(KEY,JSON.stringify(data)); if(typeof window!=="undefined" && typeof window.dispatchEvent==="function" && typeof Event!=="undefined") window.dispatchEvent(new Event("ai-space-team-update")); return true; } catch { return false; }
 }
 function findRoom(data, roomId) { return data.rooms.find(r=>r.id===roomId); }
 
