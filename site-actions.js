@@ -1,5 +1,5 @@
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep } from "./memory-store.js";
+import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
@@ -156,6 +156,76 @@ export function registerActions(actions) {
       additionalProperties: false
     },
     execute: args => ({ updated: updateMissionStatus(args.id, args.status), status: args.status })
+  });
+
+  actions.register({
+    name: "list_mission_runs",
+    description: "Read locally stored execution-run ledgers for the visitor's missions. A run is a record of work, not a background process.",
+    effect: "read",
+    inputSchema: {
+      type:"object",
+      properties:{ missionId:{type:"string",maxLength:100,description:"Optional mission ID to filter runs."} },
+      additionalProperties:false
+    },
+    execute: args => ({runs:listMissionRuns(args.missionId || ""), policy:"Runs are local ledgers. They do not execute tasks in the background."})
+  });
+
+  actions.register({
+    name: "create_mission_run",
+    description: "Create a queued execution plan for a saved mission after visitor confirmation. This only records steps; it does not execute them.",
+    effect: "write",
+    inputSchema: {
+      type:"object",
+      required:["missionId","steps"],
+      properties:{
+        missionId:{type:"string",minLength:1,maxLength:100},
+        steps:{type:"array",minItems:1,maxItems:20,items:{type:"string",minLength:1,maxLength:160}}
+      },
+      additionalProperties:false
+    },
+    execute: args => ({created:createMissionRun(args.missionId,args.steps),message:"A queued local execution plan was recorded. No step has run yet."})
+  });
+
+  actions.register({
+    name: "update_mission_run_step",
+    description: "Record a real connected-tool step attempt and its result. Before recording completed, inspect the actual tool result and provide its tool name, a concise result summary and evidence summary. Blocked or failed steps require a reason.",
+    effect: "write",
+    inputSchema: {
+      type:"object",
+      required:["runId","stepId","status"],
+      properties:{
+        runId:{type:"string",minLength:1,maxLength:100},
+        stepId:{type:"string",minLength:1,maxLength:100},
+        status:{type:"string",enum:["running","blocked","failed","completed"]},
+        toolName:{type:"string",maxLength:120},
+        resultSummary:{type:"string",maxLength:400},
+        evidence:{type:"string",maxLength:1000},
+        failureReason:{type:"string",maxLength:300}
+      },
+      additionalProperties:false
+    },
+    execute: args => ({
+      updated:updateMissionRunStep(args.runId,args.stepId,args.status,{
+        toolName:args.toolName,resultSummary:args.resultSummary,evidence:args.evidence,failureReason:args.failureReason
+      }),
+      message:"Run ledger updated. This record does not independently certify the evidence."
+    })
+  });
+
+  actions.register({
+    name: "update_mission_run_status",
+    description: "Start a queued or blocked/failed mission run, or cancel a run. A run can become completed only when every step has a recorded tool result and evidence.",
+    effect: "write",
+    inputSchema: {
+      type:"object",
+      required:["runId","status"],
+      properties:{
+        runId:{type:"string",minLength:1,maxLength:100},
+        status:{type:"string",enum:["running","cancelled"]}
+      },
+      additionalProperties:false
+    },
+    execute: args => ({updated:updateMissionRunStatus(args.runId,args.status)})
   });
 
   actions.register({
