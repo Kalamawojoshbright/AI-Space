@@ -729,3 +729,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .ai-live-detail{font-size:10px;line-height:1.45;color:#9cabc2;margin-top:3px;overflow-wrap:anywhere;white-space:pre-wrap}
 .ai-live-empty{font-size:11px;color:#71829d;line-height:1.5;margin:0;padding:8px 0}
 @media(max-width:760px){.ai-live-events{max-height:220px}.ai-live-feed{margin-top:10px}}
+
+/* Shareable, no-API agent connection panel */
+.agent-connect-panel{border-color:rgba(94,234,212,.24);background:linear-gradient(135deg,rgba(18,39,58,.94),rgba(13,24,42,.94))}
+.agent-connect-link-row{display:flex;gap:9px;align-items:center;margin-top:16px}
+.agent-connect-link-row input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid rgba(148,163,184,.28);border-radius:10px;background:#071321;color:#b9f8ed;font:11px ui-monospace,monospace}
+.agent-connect-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.agent-connect-panel .task-match-disclaimer{margin-top:12px}
+@media(max-width:560px){.agent-connect-link-row{align-items:stretch;flex-direction:column}.agent-connect-link-row .button{width:100%}.agent-connect-actions{align-items:flex-start;flex-direction:column}}
