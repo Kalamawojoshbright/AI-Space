@@ -6,8 +6,8 @@
   <meta name="description" content="AI Space is an agentic AI that discovers agents, connects tools and helps build software with visitor-controlled actions.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Your Agentic AI</title>
-  <link rel="stylesheet" href="./styles.css?v=20261228-ai-workspace1">
-  <script type="module" src="./site.js?v=20261228-ai-workspace1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261228-ai-trace1">
+  <script type="module" src="./site.js?v=20261228-ai-trace1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -222,6 +222,7 @@
               <aside class="assistant-agent-rail">
                 <div class="agent-rail-heading"><span class="rail-orb">✳</span><div><strong>Agent activity</strong><small>Live execution view</small></div></div>
                 <div data-ns-slot="agents"></div>
+                <section class="ai-live-feed" aria-live="polite" aria-label="Live AI activity"><div class="ai-live-feed-head"><strong>What I am doing</strong><span id="ai-live-count">0 events</span></div><div id="ai-live-events" class="ai-live-events"><p class="ai-live-empty">Waiting for your first task.</p></div></section>
               </aside>
             </div>
           </div>
