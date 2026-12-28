@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "AI Space is a first-person multi-agent AI that discovers and inspects agent networks, delegates software work to a specialist builder, uses visitor-authorized browser, GitHub and MCP tools, consults agents with consent, and verifies results.",
+    "description": "AI Space is a goal-oriented multi-agent AI that discovers and inspects agent networks, coordinates software building, uses visitor-authorized browser, GitHub and MCP tools, and records evidence-backed mission runs.",
     "sample_queries": [
       "Find agentic websites that can inspect or secure other agents.",
       "Open the Inspect workspace to inspect a public agentic website.",
@@ -17,7 +17,8 @@
       "Connect an MCP server and discover which tools it provides.",
       "Build a feature in my connected GitHub repository and verify its CI result.",
       "Find a suitable agent, consult it with my permission, and combine its findings with your own work.",
-      "Connect an MCP server and use one of its tools after asking me."
+      "Connect an MCP server and use one of its tools after asking me.",
+      "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step."
     ]
   },
   "llm_config": {
