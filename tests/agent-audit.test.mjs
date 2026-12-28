@@ -123,7 +123,7 @@ test("local site actions require approval before contacting arbitrary websites",
   const registered = [];
   registerActions({register: action => registered.push(action)});
   const inspect = registered.find(action => action.name === "inspect_agent_site");
-  assert.equal(inspect.effect, "write");
+  assert.equal(inspect.effect, "irreversible");
   assert.equal(registered.find(action => action.name === "get_agent_directory").effect, "read");
   assert.equal(registered.find(action => action.name === "recommend_agents_for_task").effect, "read");
   assert.equal(registered.find(action => action.name === "get_agent_customs_link").effect, "read");
