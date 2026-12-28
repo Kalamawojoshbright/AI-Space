@@ -37,6 +37,7 @@ export function readMemory() {
     return {
       ...defaults,
       ...parsed,
+      version: 2,
       preferences: { ...defaults.preferences, ...(parsed.preferences || {}) },
       taskMatches: Array.isArray(parsed.taskMatches) ? parsed.taskMatches.slice(0, MAX_TASK_MATCHES) : [],
       partnerCalls: Array.isArray(parsed.partnerCalls) ? parsed.partnerCalls.slice(0, MAX_PARTNER_CALLS) : [],
