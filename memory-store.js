@@ -264,7 +264,7 @@ export function updateMissionRunStep(runId, stepId, status, details = {}) {
   if (!run || !step || ["completed","cancelled"].includes(run.status)) return false;
   const transitions = {
     pending:["running"],
-    running:["running","blocked","failed","completed"],
+    running:["blocked","failed","completed"],
     blocked:["running"],
     failed:["running"],
     completed:[]
@@ -321,7 +321,7 @@ export function updateMissionRunStatus(runId, status) {
   if (!run || ["completed","cancelled"].includes(run.status)) return false;
   const now = new Date().toISOString();
   if (status === "running") {
-    if (!["queued","blocked","failed"].includes(run.status)) return false;
+    if (run.status !== "queued") return false;
     if (run.steps.some(step => step.status === "running")) return false;
     run.status = "running";
     run.startedAt = run.startedAt || now;
