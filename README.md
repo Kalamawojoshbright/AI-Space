@@ -18,6 +18,7 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **GitHub builder:** visitors can connect a fine-grained GitHub token in the browser's Tools panel. AI Space can list accessible repositories, read bounded text files, create feature branches, commit single or multiple files atomically after runtime confirmation, and inspect recent GitHub Actions results. The token stays in the tab session and is never included in model prompts. See [GitHub builder setup and security](docs/github-builder.md).
 - **Browser companion:** an optional Chromium extension for desktop and a native Android companion app let AI Space read visible page text, search Google, open previously authorized origins, navigate within a site and click exact links after confirmation. Visitors grant each website origin separately. See [desktop browser companion](docs/browser-companion.md) and [Android companion](docs/android-companion.md).
 - **MCP tool hub:** visitors can connect one trusted HTTPS MCP server, discover its published tools and call them after confirmation. Endpoint credentials stay in the tab session; every tool call requires approval. See [MCP setup and safety](docs/mcp-tools.md).
+- **AI Space connection gateway:** a separate Cloudflare Worker exposes a public, read-only MCP endpoint so compatible external AI clients can discover AI Space without an AI Space API key. It exposes four discovery tools, public resources and a collaboration prompt; it does not expose private sessions or write actions. It must be deployed separately before it is live. See [gateway deployment and connection guide](gateway/README.md).
 - **Community agent conversations:** when the visitor explicitly asks AI Space to consult a discovered agent, the runtime asks for its public network URL, validates its published manifest, and requests consent before running it. The saved connection can be forgotten in the workspace. See [community agent connection rules](docs/community-agents.md).
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
@@ -63,7 +64,7 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 
 ## Verification status
 
-- Latest automated site build: **47 tests passed, 0 failed**.
+- Latest previously confirmed automated site build: **81 tests passed, 0 failed**. The newest documentation/test-title commits are awaiting their own workflow result.
 - Official Open Agentic Web Stage 1 conformance: **PASS** on 27 December 2026 ([run and report](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176581314)).
 - The conformance checker exercised the visitor-key setup path but skipped a real provider request because the CI conformance key was not configured.
 - Android companion debug APK builds successfully in GitHub Actions; real-device bridge testing remains outstanding.
