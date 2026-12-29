@@ -20,7 +20,7 @@ function mockAssets() {
 }
 async function call(body,origin="https://client.example") {
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
-    "content-type":"application/json","origin":origin
+    "content-type":"application/json","accept":"application/json, text/event-stream","origin":origin
   },body:JSON.stringify(body)});
   return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
 }
@@ -108,4 +108,21 @@ test("gateway bounds streamed request bodies",async()=>{
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{origin:"https://client.example"},body:stream,duplex:"half"});
   const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
   assert.equal(response.status,413);
+});
+
+
+test("MCP POST rejects requests without the required Accept media types",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","accept":"application/json","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:12,method:"ping"})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,406);
+});
+
+test("MCP POST rejects non-JSON content types",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"text/plain","accept":"application/json, text/event-stream","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:13,method:"ping"})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,415);
 });
