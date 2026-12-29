@@ -459,7 +459,7 @@ export function registerGitHubActions(actions) {
   });
   actions.register({
     name: "github_mission_channel_status",
-    description: "Check the visitor-configured mission channel in this browser tab. Returns only its PR number, mission ID and approved GitHub logins; never returns credentials.",
+    description: "Check the visitor-configured mission channel in this browser tab. Returns its exact repository, PR number, mission ID and approved GitHub logins; never returns credentials.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => {
