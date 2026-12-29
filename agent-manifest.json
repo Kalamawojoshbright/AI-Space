@@ -112,6 +112,7 @@
       "github_write_file",
       "github_commit_files",
       "github_list_workflow_runs",
+      "github_mission_channel_status",
       "github_list_pr_mission_comments",
       "github_read_pr_mission_log",
       "github_post_pr_mission_comment",
