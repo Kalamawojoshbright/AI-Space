@@ -122,6 +122,34 @@ export async function getGitHubConnectionStatus() {
   }
 }
 
+function validateMissionComment(body) {
+  if (typeof body !== "string" || body.length > 8000) throw new Error("Mission comment exceeds the 8 KB limit.");
+  const blocks = body.match(/\`\`\`aispace-mission[ \t]*\r?\n[\s\S]*?\r?\n\`\`\`/g) || [];
+  if (blocks.length !== 1 || blocks[0].trim() !== body.trim()) throw new Error("Post exactly one aispace-mission message block, with no surrounding text.");
+  const json = blocks[0].replace(/^\`\`\`aispace-mission[ \t]*\r?\n/, "").replace(/\r?\n\`\`\`$/, "");
+  let message;
+  try { message = JSON.parse(json); } catch { throw new Error("Mission message must contain valid JSON."); }
+  const fields = ["v","id","mission","from","to","type","body","refs","re"];
+  const id = /^[A-Za-z0-9_-]{8,64}$/;
+  if (!message || typeof message !== "object" || Array.isArray(message) ||
+      Object.keys(message).some(key => !fields.includes(key)) || message.v !== 1 ||
+      typeof message.id !== "string" || !id.test(message.id) ||
+      typeof message.mission !== "string" || !id.test(message.mission) ||
+      !["chatgpt","claude","owner"].includes(message.from) ||
+      !["chatgpt","claude","owner"].includes(message.to) ||
+      !["message","task","status","evidence"].includes(message.type) ||
+      typeof message.body !== "string" || !message.body.trim() || message.body.length > 4000 ||
+      (message.re !== undefined && (typeof message.re !== "string" || !id.test(message.re))) ||
+      (message.refs !== undefined && (!Array.isArray(message.refs) || message.refs.length > 10 ||
+        !message.refs.every(ref => typeof ref === "string" && /^https:\/\/\S{1,300}$/.test(ref)))) {
+    throw new Error("Mission message fields are invalid.");
+  }
+  if (/gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(JSON.stringify(message))) {
+    throw new Error("Mission message appears to contain a credential.");
+  }
+  return message;
+}
+
 export function registerGitHubActions(actions) {
   actions.register({
     name: "github_connection_status",
@@ -435,10 +463,7 @@ export function registerGitHubActions(actions) {
       const root = repoPath(args.owner, args.repo);
       const pr = await githubRequest(root + "/pulls/" + args.pr_number);
       if (!pr?.number || pr.number !== args.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm that exact open pull request.");
-      const blocks = args.body.match(/\`\`\`aispace-mission[ \t]*\r?\n[\s\S]*?\r?\n\`\`\`/g) || [];
-      if (blocks.length !== 1 || blocks[0].trim() !== args.body.trim()) {
-        throw new Error("Post exactly one aispace-mission message block, with no surrounding text.");
-      }
+      validateMissionComment(args.body);
       const result = await githubRequest(root + "/issues/" + args.pr_number + "/comments", {
         method: "POST",
         body: { body: args.body }
