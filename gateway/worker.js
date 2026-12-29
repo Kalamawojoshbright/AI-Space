@@ -25,7 +25,7 @@ function allowedOrigin(origin, request, env) {
   for (const item of String(env?.ALLOWED_ORIGINS || "").split(",")) {
     try { if (item.trim()) allowed.add(new URL(item.trim()).origin); } catch {}
   }
-  try { return allowed.has(new URL(origin).origin) && new URL(origin).origin === origin.replace(/\\/$/, ""); } catch { return false; }
+  try { return allowed.has(new URL(origin).origin) && new URL(origin).origin === origin; } catch { return false; }
 }
 async function readLimited(response, maxBytes) {
   if (!response.body) return "";
