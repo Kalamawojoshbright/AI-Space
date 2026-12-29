@@ -36,7 +36,7 @@ test("MCP gateway initializes without an AI Space API key",async()=>{
   } finally {globalThis.fetch=originalFetch;}
 });
 
-test("MCP gateway lists only the three public read-only tools",async()=>{
+test("MCP gateway lists four public read-only tools",async()=>{
   const response=await call({jsonrpc:"2.0",id:2,method:"tools/list",params:{}});
   const data=await response.json();
   assert.deepEqual(data.result.tools.map(t=>t.name),[
