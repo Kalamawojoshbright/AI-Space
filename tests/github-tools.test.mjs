@@ -230,7 +230,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
   };
   const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",limit:10});
   assert.equal(comments[0].id,9);
-  const body = "```aispace-mission\\n" + JSON.stringify({v:1,id:"msg-00000001",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review this change.",refs:[]}) + "\\n```";
+  const body = "```aispace-mission\n" + JSON.stringify({v:1,id:"msg-00000001",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review this change.",refs:[]}) + "\n```";
   const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body});
   assert.equal(posted.posted,true);
   assert.equal(posted.pr_number,2);
@@ -247,7 +247,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   configureMissionChannel();
   const registered=actions();
   const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
-  const body = "```aispace-mission\\n" + JSON.stringify(message) + "\\n```";
+  const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     if(url.endsWith("/issues/2/comments?per_page=100")) return json([{
@@ -268,7 +268,7 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
   configureMissionChannel();
   const registered=actions();
   const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
-  const body = "```aispace-mission\\n" + JSON.stringify(message) + "\\n```";
+  const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
   const stamp="2026-12-29T10:00:00Z";
   const make=(id,overrides={})=>({id,user:{login:"owner"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
   globalThis.fetch=async url=>{
