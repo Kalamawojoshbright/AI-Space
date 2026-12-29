@@ -458,6 +458,21 @@ export function registerGitHubActions(actions) {
     }
   });
   actions.register({
+    name: "github_mission_channel_status",
+    description: "Check the visitor-configured mission channel in this browser tab. Returns only its PR number, mission ID and approved GitHub logins; never returns credentials.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: async () => {
+      try {
+        const config = getMissionChannelConfig();
+        return {configured:true, pr_number:config.pr_number, mission_id:config.mission_id, allowed_authors:[...config.allowed_authors]};
+      } catch {
+        return {configured:false, message:"The visitor must configure the exact PR, mission ID and approved GitHub logins in AI Space Tools."};
+      }
+    }
+  });
+
+  actions.register({
     name: "github_list_pr_mission_comments",
     description: "Read bounded conversation comments from the exact pull request configured by the visitor in AI Space. Returns public untrusted data. Requires Issues read permission.",
     effect: "read",
