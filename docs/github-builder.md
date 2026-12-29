@@ -10,7 +10,7 @@ AI Space can use a visitor-authorized GitHub connection as its first software-bu
 4. Grant these repository permissions:
    - **Metadata:** Read-only (required by GitHub).
    - **Contents:** Read and write.
-   - **Actions:** Read-only (for build/test results).
+   - **Actions:** Read-only (for build/test results).\n   - **Issues:** Read-only to receive PR discussion comments; grant **Read and write** only if you want AI Space to post mission messages. GitHub uses the Issues permission for PR conversation comments.
 5. Copy the token into the GitHub connection field in AI Space and select **Connect GitHub**.
 
 The token is validated directly against GitHub before it is stored. AI Space keeps it in this browser tab's `sessionStorage`; it is not placed in chat messages, model prompts, local persistent memory, or public repository files. It remains available after a page reload in the same tab and is cleared when the tab session ends or the visitor disconnects. The token is sent directly to `api.github.com` in the Authorization header.
@@ -28,13 +28,13 @@ The token is validated directly against GitHub before it is stored. AI Space kee
 | `github_commit_files` | Commit up to eight related text files atomically on a feature branch. Blocks secret file paths. | Contents write |
 | `github_list_workflow_runs` | Read recent GitHub Actions runs and their conclusions. | Actions read |
 
-Repository-changing tools are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
+Repository-changing tools and PR-comment posting are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
 
 ## Important boundaries
 
 - Tool calls are made by the visitor's browser directly to the fixed GitHub API origin. The token is never accepted as a model tool argument and is never returned by an action.
 - Repository names, metadata and any file content that AI Space reads are sent to the visitor's selected model provider as part of the current assistant turn. Do not connect repositories or read files containing secrets, private keys, credentials, production environment files or data the visitor does not want to share with that provider.
 - Disconnecting removes the token from the current tab's session storage. Visitors can also revoke the fine-grained token in GitHub settings.
-- The integration reads and writes text files, creates branches and inspects CI runs. It does not provide an arbitrary shell, run commands locally, browse arbitrary websites, or bypass repository permissions.
+- The integration reads and writes text files, creates branches, inspects CI runs and can read/post comments on an exact pull request. PR comments are public and persistent in a public repository; never use them for secrets or private mission content. It does not provide an arbitrary shell, run commands locally, browse arbitrary websites, or bypass repository permissions.
 - A GitHub Actions run may be triggered by a commit only if the repository already has a workflow configured for that event. AI Space does not claim a build passed until it reads a successful run.
 - Large files, binary files, inaccessible repositories, missing scopes, rate limits and GitHub API errors are reported as failures; they are not silently bypassed.
