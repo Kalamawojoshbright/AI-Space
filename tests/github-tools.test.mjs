@@ -201,3 +201,34 @@ test("GitHub tools refuse calls without a session connection", async () => {
   await assert.rejects(actions().github_list_repositories.execute({}), /GitHub is not connected/);
   assert.equal(calls, 0);
 });
+
+test("PR mission tools read bounded comments and post only one mission block", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered=actions();
+  assert.equal(registered.github_list_pr_mission_comments.effect,"read");
+  assert.equal(registered.github_post_pr_mission_comment.effect,"irreversible");
+  const calls=[];
+  globalThis.fetch=async (url,init={})=>{
+    const method=init.method||"GET";
+    calls.push([url,method]);
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.endsWith("/issues/2/comments?per_page=10")) return json([{
+      id:9,user:{login:"owner"},body:"hello",created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
+    }]);
+    if(url.endsWith("/issues/2/comments") && method==="POST") {
+      assert.match(JSON.parse(init.body).body,/aispace-mission/);
+      return json({id:10,user:{login:"owner"},created_at:"2026-12-29T10:01:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-10"});
+    }
+    throw new Error("Unexpected GitHub endpoint: "+method+" "+url);
+  };
+  const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",pr_number:2,limit:10});
+  assert.equal(comments[0].id,9);
+  const body="```aispace-mission\n{\"v\":1,\"id\":\"msg-00000001\"}\n```";
+  const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",pr_number:2,body});
+  assert.equal(posted.posted,true);
+  assert.equal(posted.comment_id,10);
+  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","POST"]);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({
+    owner:"owner",repo:"project",pr_number:2,body:"ordinary comment"
+  }),/exactly one aispace-mission/);
+});
