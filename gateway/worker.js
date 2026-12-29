@@ -18,6 +18,28 @@ function safeOrigin(origin) {
     return true;
   } catch { return false; }
 }
+function allowedOrigin(origin, request, env) {
+  if (!origin) return true;
+  const allowed = new Set([new URL(request.url).origin]);
+  try { allowed.add(new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").origin); } catch {}
+  for (const item of String(env?.ALLOWED_ORIGINS || "").split(",")) {
+    try { if (item.trim()) allowed.add(new URL(item.trim()).origin); } catch {}
+  }
+  try { return allowed.has(new URL(origin).origin) && new URL(origin).origin === origin.replace(/\\/$/, ""); } catch { return false; }
+}
+async function readLimited(response, maxBytes) {
+  if (!response.body) return "";
+  const reader=response.body.getReader(); const decoder=new TextDecoder(); let out="", size=0;
+  try {
+    while (true) {
+      const {done,value}=await reader.read(); if (done) break;
+      size+=value.byteLength;
+      if (size>maxBytes) { await reader.cancel(); throw new Error("Response exceeded the gateway size limit."); }
+      out+=decoder.decode(value,{stream:true});
+    }
+    return out+decoder.decode();
+  } finally { reader.releaseLock(); }
+}
 function cors(origin) {
   return {
     "access-control-allow-origin": origin || "*",
@@ -47,7 +69,7 @@ const prompts=[{name:"collaborate_with_ai_space",description:"Learn what AI Spac
 export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin") || "";
-    if (!safeOrigin(origin)) return json({error:"Forbidden origin."},403);
+    if (!safeOrigin(origin) || !allowedOrigin(origin,request,env)) return json({error:"Forbidden origin."},403);
     const headers=cors(origin);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
     if (new URL(request.url).pathname!=="/mcp") return json({error:"Not found. MCP endpoint is /mcp."},404,headers);
@@ -66,7 +88,7 @@ export default {
     const base=(env.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").replace(/\/$/,"");
     try {
       if (body.method==="initialize") {
-        return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:SERVER}),200,headers);
+        return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,headers);
       }
       if (body.method==="ping") return json(rpc(id,{}),200,headers);
       if (body.method==="tools/list") return json(rpc(id,{tools}),200,headers);
@@ -95,13 +117,13 @@ export default {
         let data;
         if (name==="ai_space_get_identity") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
-          data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:base+"/mcp",connectionMode:"public-read-only-discovery"};
+          data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery"};
         } else if (name==="ai_space_get_capabilities") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
           data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:manifest.agent_mcp?.available ?? false,limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway."]};
         } else if (name==="ai_space_get_connection_guide") {
           data={
-            endpoint:base+"/mcp",
+            endpoint,
             protocol:"MCP Streamable HTTP",
             authentication:"No AI Space API key is required for this public read-only discovery gateway.",
             setup:"Add the endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. The AI client may require its own sign-in or connector approval.",
