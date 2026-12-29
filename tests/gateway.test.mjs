@@ -20,7 +20,7 @@ function mockAssets() {
 }
 async function call(body,origin="https://client.example") {
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
-    "content-type":"application/json","accept":"application/json, text/event-stream","origin":origin
+    "content-type":"application/json","accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25","origin":origin
   },body:JSON.stringify(body)});
   return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
 }
@@ -129,4 +129,22 @@ test("MCP POST rejects non-JSON content types",async()=>{
   },body:JSON.stringify({jsonrpc:"2.0",id:13,method:"ping"})});
   const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
   assert.equal(response.status,415);
+});
+
+
+test("MCP initialize negotiates the supported protocol version",async()=>{
+  const response=await call({jsonrpc:"2.0",id:14,method:"initialize",params:{protocolVersion:"2024-11-05",capabilities:{},clientInfo:{name:"older-client",version:"1"}}});
+  const data=await response.json();
+  assert.equal(data.result.protocolVersion,"2025-11-25");
+  assert.equal(response.headers.get("mcp-protocol-version"),"2025-11-25");
+});
+
+test("MCP requests after initialization require the negotiated protocol header",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","accept":"application/json, text/event-stream","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:15,method:"tools/list",params:{}})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.match(data.error.message,/protocol version/);
 });
