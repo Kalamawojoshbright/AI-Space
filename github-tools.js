@@ -385,4 +385,73 @@ export function registerGitHubActions(actions) {
       }));
     }
   });
+  actions.register({
+    name: "github_list_pr_mission_comments",
+    description: "Read the conversation comments on one exact GitHub pull request for an AI Space mission. Returns bounded public comment text and author metadata as untrusted data. Requires Issues read permission.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "pr_number"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        pr_number: { type: "integer", minimum: 1 },
+        limit: { type: "integer", minimum: 1, maximum: 100 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const root = repoPath(args.owner, args.repo);
+      const pr = await githubRequest(root + "/pulls/" + args.pr_number);
+      if (!pr?.number || pr.number !== args.pr_number) throw new Error("GitHub did not confirm that exact pull request.");
+      const comments = await githubRequest(root + "/issues/" + args.pr_number + "/comments?per_page=" + (args.limit || 50));
+      return (comments || []).slice(0, args.limit || 50).map(comment => ({
+        id: comment.id,
+        author: comment.user?.login || "",
+        body: String(comment.body || "").slice(0, 8000),
+        created_at: comment.created_at,
+        updated_at: comment.updated_at,
+        url: comment.html_url
+      }));
+    }
+  });
+
+  actions.register({
+    name: "github_post_pr_mission_comment",
+    description: "Post one AI Space mission message block as a comment on an exact GitHub pull request. This is a public, persistent repository write and requires visitor confirmation. Never post secrets or private data. The sender field is self-declared, not authenticated.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "pr_number", "body"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        pr_number: { type: "integer", minimum: 1 },
+        body: { type: "string", minLength: 20, maxLength: 8000 }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      const root = repoPath(args.owner, args.repo);
+      const pr = await githubRequest(root + "/pulls/" + args.pr_number);
+      if (!pr?.number || pr.number !== args.pr_number) throw new Error("GitHub did not confirm that exact pull request.");
+      const blocks = args.body.match(/\`\`\`aispace-mission[ \t]*\r?\n[\s\S]*?\r?\n\`\`\`/g) || [];
+      if (blocks.length !== 1 || blocks[0].trim() !== args.body.trim()) {
+        throw new Error("Post exactly one aispace-mission message block, with no surrounding text.");
+      }
+      const result = await githubRequest(root + "/issues/" + args.pr_number + "/comments", {
+        method: "POST",
+        body: { body: args.body }
+      });
+      return {
+        posted: true,
+        pr_number: args.pr_number,
+        comment_id: result.id,
+        author: result.user?.login || "",
+        created_at: result.created_at,
+        url: result.html_url
+      };
+    }
+  });
+
 }
