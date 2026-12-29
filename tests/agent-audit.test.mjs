@@ -217,3 +217,15 @@ test("overview offers a consent-gated self-review handoff", async () => {
   assert.match(js, /prepareSecurityReview\("https:\/\/ai-space-6xp\.pages\.dev\/ai_space\.network\.json"\)/);
   assert.match(js, /Review only this public network; do not call its peers:/);
 });
+
+test("mission channel UI requires an exact PR, mission ID and approved GitHub accounts", async () => {
+  const fs = await import("node:fs/promises");
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
+  assert.match(html, /id="mission-pr-number"/);
+  assert.match(html, /id="mission-id"/);
+  assert.match(html, /id="mission-allowed-authors"/);
+  assert.match(html, /id="mission-channel-save"/);
+  assert.match(js, /ai-space\.mission-channel\.config\.v1/);
+  assert.match(js, /approved GitHub accounts/);
+});
