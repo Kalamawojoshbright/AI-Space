@@ -22,7 +22,7 @@ async function call(body,origin="https://client.example") {
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
     "content-type":"application/json","origin":origin
   },body:JSON.stringify(body)});
-  return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example"});
+  return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
 }
 
 test("MCP gateway initializes without an AI Space API key",async()=>{
@@ -86,4 +86,26 @@ test("MCP prompt refuses unknown prompt names",async()=>{
   const response=await call({jsonrpc:"2.0",id:8,method:"prompts/get",params:{name:"unknown"}});
   const data=await response.json();
   assert.equal(data.error.code,-32602);
+});
+
+test("gateway declares the prompts capability it implements",async()=>{
+  const data=await (await call({jsonrpc:"2.0",id:9,method:"initialize",params:{}})).json();
+  assert.deepEqual(data.result.capabilities.prompts,{listChanged:false});
+});
+
+test("advertised MCP endpoint is the Worker, not the static site",async()=>{
+  const data=await (await call({jsonrpc:"2.0",id:10,method:"tools/call",params:{name:"ai_space_get_connection_guide",arguments:{}}})).json();
+  assert.equal(JSON.parse(data.result.content[0].text).endpoint,"https://gateway.example/mcp");
+});
+
+test("gateway rejects origins outside its exact allowlist",async()=>{
+  const response=await call({jsonrpc:"2.0",id:11,method:"tools/list",params:{}},"https://attacker.example");
+  assert.equal(response.status,403);
+});
+
+test("gateway bounds streamed request bodies",async()=>{
+  const stream=new ReadableStream({start(controller){controller.enqueue(new Uint8Array(70*1024));controller.close();}});
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{origin:"https://client.example"},body:stream,duplex:"half"});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,400);
 });
