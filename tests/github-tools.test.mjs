@@ -306,7 +306,7 @@ test("mission reply polling returns only an allowlisted, correlated reply", asyn
   const message = (id, extra={}) => ({
     v:1,id,mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Handshake reply.",...extra
   });
-  const block = value => "\x60\x60\x60aispace-mission\\n" + JSON.stringify(value) + "\\n\x60\x60\x60";
+  const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
   globalThis.fetch = async url => {
     if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
     assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100");
