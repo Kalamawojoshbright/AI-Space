@@ -229,5 +229,5 @@ test("mission channel UI requires an exact PR, mission ID and approved GitHub ac
   assert.match(html, /id="mission-allowed-authors"/);
   assert.match(html, /id="mission-channel-save"/);
   assert.match(js, /ai-space\.mission-channel\.config\.v1/);
-  assert.match(js, /approved GitHub accounts/);
+  assert.match(html, /approved GitHub accounts/);
 });
