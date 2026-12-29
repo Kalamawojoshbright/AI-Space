@@ -288,3 +288,13 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
     "author not allowed","edited or undated comment","other mission","duplicate message ID"
   ]);
 });
+
+test("mission channel status reports only visitor-saved non-secret settings", () => {
+  const registered=actions();
+  assert.equal(registered.github_mission_channel_status.effect,"read");
+  assert.equal(registered.github_mission_channel_status.execute().configured,false);
+  configureMissionChannel({allowed_authors:["owner","claude-bot"]});
+  assert.deepEqual(registered.github_mission_channel_status.execute(),{
+    configured:true,pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
+  });
+});
