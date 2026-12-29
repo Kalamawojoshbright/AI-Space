@@ -148,3 +148,18 @@ test("MCP requests after initialization require the negotiated protocol header",
   assert.equal(response.status,400);
   assert.match(data.error.message,/protocol version/);
 });
+
+
+test("MCP public discovery tools reject unexpected arguments",async()=>{
+  const response=await call({jsonrpc:"2.0",id:16,method:"tools/call",params:{name:"ai_space_get_identity",arguments:{url:"https://attacker.example"}}});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.match(data.error.message,/accepts no arguments/);
+});
+
+test("MCP tools/call requires a valid tool name",async()=>{
+  const response=await call({jsonrpc:"2.0",id:17,method:"tools/call",params:{arguments:{}}});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.error.code,-32602);
+});
