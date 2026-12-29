@@ -298,3 +298,40 @@ test("mission channel status reports only visitor-saved non-secret settings", as
     configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
   });
 });
+
+
+test("mission reply polling returns only an allowlisted, correlated reply", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const message = (id, extra={}) => ({
+    v:1,id,mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Handshake reply.",...extra
+  });
+  const block = value => "\x60\x60\x60aispace-mission\\n" + JSON.stringify(value) + "\\n\x60\x60\x60";
+  globalThis.fetch = async url => {
+    if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
+    assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100");
+    return json([
+      {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"owner"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
+      {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"owner"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
+    ]);
+  };
+  const result = await actions().github_wait_for_pr_mission_reply.execute({
+    reply_to:"msg-parent1",to:"chatgpt",wait_seconds:0
+  });
+  assert.equal(result.found,true);
+  assert.equal(result.reply.id,"msg-reply01");
+  assert.equal(result.reply.re,"msg-parent1");
+  assert.equal(result.polls,1);
+  assert.match(result.trust,/never authorize/);
+});
+
+test("mission reply polling rejects unknown parent IDs and invalid polling scope", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  globalThis.fetch = async url => url.endsWith("/pulls/2")
+    ? json({number:2,state:"open"})
+    : json([]);
+  const wait = actions().github_wait_for_pr_mission_reply;
+  await assert.rejects(wait.execute({reply_to:"msg-unknown1",to:"chatgpt",wait_seconds:0}),/not found/);
+  assert.equal(wait.inputSchema.properties.wait_seconds.maximum,15);
+});
