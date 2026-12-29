@@ -335,3 +335,25 @@ test("mission reply polling rejects unknown parent IDs and invalid polling scope
   await assert.rejects(wait.execute({reply_to:"msg-unknown1",to:"chatgpt",wait_seconds:0}),/not found/);
   assert.equal(wait.inputSchema.properties.wait_seconds.maximum,15);
 });
+
+
+test("mission reply polling returns a clean timeout when no correlated reply arrives", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  let commentReads = 0;
+  const parent = {v:1,id:"msg-parent2",mission:"mission-001",from:"chatgpt",to:"claude",type:"message",body:"Please acknowledge."};
+  const block = value => "```aispace-mission\\n" + JSON.stringify(value) + "\\n```";
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    commentReads++;
+    return json([{body:block(parent),user:{login:"owner"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
+  };
+  const result = await actions().github_wait_for_pr_mission_reply.execute({
+    reply_to:"msg-parent2",to:"chatgpt",wait_seconds:1
+  });
+  assert.equal(result.found,false);
+  assert.equal(result.reply_to,"msg-parent2");
+  assert.ok(commentReads >= 1);
+  assert.ok(commentReads <= 2);
+  assert.match(result.trust,/never authorize/);
+});
