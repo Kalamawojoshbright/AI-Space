@@ -81,6 +81,7 @@
         "website_github_mission_channel_status",
         "website_github_list_pr_mission_comments",
         "website_github_read_pr_mission_log",
+        "website_github_wait_for_pr_mission_reply",
         "website_github_post_pr_mission_comment",
         "website_browser_connection_status",
         "website_browser_list_tabs",
@@ -143,6 +144,7 @@
         "website_github_list_workflow_runs",
         "website_github_list_pr_mission_comments",
         "website_github_read_pr_mission_log",
+        "website_github_wait_for_pr_mission_reply",
         "website_github_post_pr_mission_comment",
         "website_mcp_connection_status",
         "website_mcp_list_tools",
@@ -268,6 +270,7 @@
         "website_github_list_workflow_runs",
         "website_github_list_pr_mission_comments",
         "website_github_read_pr_mission_log",
+        "website_github_wait_for_pr_mission_reply",
         "website_github_post_pr_mission_comment",
         "website_inspect_agent_site"
       ]
