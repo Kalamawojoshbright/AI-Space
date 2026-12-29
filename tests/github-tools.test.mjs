@@ -225,7 +225,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
     }]);
     if(url.endsWith("/issues/2/comments") && method==="POST") {
       assert.match(JSON.parse(init.body).body,/aispace-mission/);
-      return json({id:10,user:{login:"owner"},created_at:"2026-12-29T10:01:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-10"});
+      return json({id:10,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:01:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-10"});
     }
     throw new Error("Unexpected GitHub endpoint: "+method+" "+url);
   };
@@ -236,7 +236,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
   assert.equal(posted.posted,true);
   assert.equal(posted.pr_number,2);
   assert.equal(posted.comment_id,10);
-  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","POST"]);
+  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","GET","POST"]);
   const wrongMission=body.replace("mission-001","mission-002");
   await assert.rejects(registered.github_post_pr_mission_comment.execute({body:wrongMission}),/configured mission ID/);
   await assert.rejects(registered.github_post_pr_mission_comment.execute({body:"ordinary comment"}),/exactly one aispace-mission/);
@@ -290,13 +290,26 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
   ]);
 });
 
+test("mission reader rejects a claimed role that does not match the authenticated GitHub commenter", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const message={v:1,id:"msg-role001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Check role binding.",refs:[]};
+  const body="\x60\x60\x60aispace-mission\\n"+JSON.stringify(message)+"\\n\x60\x60\x60";
+  globalThis.fetch=async url=>url.endsWith("/pulls/2")
+    ? json({number:2,state:"open"})
+    : json([{body,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
+  const log=await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.accepted.length,0);
+  assert.equal(log.rejected[0].reason,"GitHub account does not match claimed agent role");
+});
+
 test("mission channel status reports only visitor-saved non-secret settings", async () => {
   const registered=actions();
   assert.equal(registered.github_mission_channel_status.effect,"read");
   assert.equal((await registered.github_mission_channel_status.execute()).configured,false);
   configureMissionChannel({allowed_authors:["owner","chatgpt-bot","claude-bot"]});
   assert.deepEqual(await registered.github_mission_channel_status.execute(),{
-    configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
+    configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","chatgpt-bot","claude-bot"],role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"owner"}
   });
 });
 
@@ -347,7 +360,7 @@ test("mission reply polling returns a clean timeout when no correlated reply arr
   globalThis.fetch = async url => {
     if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     commentReads++;
-    return json([{body:block(parent),user:{login:"owner"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
+    return json([{body:block(parent),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
   };
   const result = await actions().github_wait_for_pr_mission_reply.execute({
     reply_to:"msg-parent2",to:"chatgpt",wait_seconds:1
