@@ -222,7 +222,9 @@ test("mission channel UI requires an exact PR, mission ID and approved GitHub ac
   const fs = await import("node:fs/promises");
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
   const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
-  assert.match(html, /id="mission-repo-owner"/);\n  assert.match(html, /id="mission-repo-name"/);\n  assert.match(html, /id="mission-pr-number"/);
+  assert.match(html, /id="mission-repo-owner"/);
+  assert.match(html, /id="mission-repo-name"/);
+  assert.match(html, /id="mission-pr-number"/);
   assert.match(html, /id="mission-id"/);
   assert.match(html, /id="mission-allowed-authors"/);
   assert.match(html, /id="mission-channel-save"/);
