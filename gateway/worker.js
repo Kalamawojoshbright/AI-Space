@@ -73,6 +73,10 @@ export default {
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
     if (new URL(request.url).pathname!=="/mcp") return json({error:"Not found. MCP endpoint is /mcp."},404,headers);
     if (request.method!=="POST") return json({error:"Use POST for MCP JSON-RPC requests."},405,{...headers,allow:"POST, OPTIONS"});
+    const contentType=(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+    if (contentType!=="application/json") return json({error:"MCP POST requests must use application/json."},415,headers);
+    const accept=(request.headers.get("accept")||"").toLowerCase();
+    if (!accept.includes("application/json") || !accept.includes("text/event-stream")) return json({error:"MCP clients must accept application/json and text/event-stream."},406,headers);
     const length=Number(request.headers.get("content-length")||0);
     if (length>MAX_BODY) return json({error:"Request body too large."},413,headers);
     let body;
