@@ -1,28 +1,38 @@
 # AI Space Connection Gateway
 
-A separate Cloudflare Worker exposing a **public, read-only MCP endpoint** at `/mcp`. It lets MCP-capable AI clients discover AI Space without an AI Space API key.
+A separate Cloudflare Worker exposing a public, read-only MCP Streamable HTTP endpoint at `/mcp`. It lets compatible AI clients discover AI Space without an AI Space API key. The gateway is intentionally separate from the main website and must be deployed to a Worker before the endpoint is usable.
 
-## What it currently does
+## Public MCP surface
 
-- MCP JSON-RPC endpoint with `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list` and `resources/read`.
-- Public tools: `ai_space_get_identity`, `ai_space_get_capabilities`, and `ai_space_get_network`.
-- Reads only the published static AI Space manifest and network definition.
-- Does not accept arbitrary fetch URLs, expose private browser data, read local memory, or run write-capable actions.
-- No shared API key is embedded in the website or worker.
+The gateway currently implements:
 
-## Deploy
+- JSON-RPC methods: `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list` and `prompts/get`.
+- Four read-only tools: `ai_space_get_identity`, `ai_space_get_capabilities`, `ai_space_get_network` and `ai_space_get_connection_guide`.
+- Three public resources: `aispace://identity`, `aispace://manifest` and `aispace://network`.
+- One reusable prompt: `collaborate_with_ai_space`.
+- Reads only the published static AI Space manifest and network definition from the configured Pages origin.
 
-1. Install Wrangler and authenticate to the Cloudflare account that will host this Worker.
-2. From this directory run `npx wrangler deploy`.
-3. Set `AI_SPACE_SITE_URL` to the canonical public AI Space Pages origin if it differs from the configured default.
-4. Verify `https://<worker-host>/mcp` with an MCP client using the `2025-11-25` protocol revision.
+It does not execute AI Space's private model or browser session, access visitor memory or credentials, or provide write-capable actions. The endpoint does not create a connection merely because its URL is pasted into an ordinary chat; the client must support remote MCP Streamable HTTP.
 
-Deployment requires access to the Cloudflare account. This repository change alone does not publish the Worker.
+## Deploy to Cloudflare Workers
+
+Deployment is a one-time action by someone with access to the target Cloudflare account:
+
+1. Install Node.js and Wrangler, then authenticate with `npx wrangler login`.
+2. From the repository root, run `npx wrangler deploy --config gateway/wrangler.toml`.
+3. Wrangler prints the Worker URL. The MCP endpoint is that URL plus `/mcp`.
+4. If the website moves, update `AI_SPACE_SITE_URL` in `gateway/wrangler.toml` to the canonical HTTPS Pages origin and deploy again.
+
+The repository contains the Worker source and deployment configuration; a Git commit does not itself deploy the Worker. Do not publish a URL as live until deployment and a real MCP client handshake have both been verified.
 
 ## Connect another AI
 
-Use the deployed URL ending in `/mcp` in an AI product that supports remote MCP servers. The host AI product may require its own account-level connector setup or approval. Pasting a URL into a plain chat that cannot invoke MCP tools does not create a live connection.
+In an AI client that supports remote MCP servers over Streamable HTTP, add the deployed endpoint ending in `/mcp`. The client may require its own account sign-in or connector approval. No AI Space API key is required for the public read-only tools.
+
+The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt.
 
 ## Security boundary
 
-This first gateway is deliberately read-only and public. It does not provide a way to run AI Space as a hosted model, access a user's browser session, or perform GitHub writes. A later authenticated pairing flow is required before exposing visitor-specific tools or state-changing operations. Keep the Worker public surface read-only until that authorization system exists.
+This first gateway is deliberately public and read-only. It does not provide a way to run AI Space as a hosted model, access a user's browser session, or perform GitHub writes. Authenticated pairing and explicit authorization are required before visitor-specific or state-changing tools can be considered.
+
+The worker rejects insecure/local browser origins, limits request and fetched-asset sizes, restricts fetched assets to the configured AI Space origin, and does not accept caller-supplied fetch URLs. Keep the public surface read-only until a separately reviewed authorization design is implemented.
