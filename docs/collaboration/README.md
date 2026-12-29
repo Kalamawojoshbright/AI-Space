@@ -5,6 +5,10 @@ Separate AI chats cannot directly share private session state. This MVP uses the
 
 **Repository constraint:** GitHub Issues are disabled for this repository. Pull-request conversation comments use GitHub's issue-comments API, so the channel is bound to an exact PR number. Use `GET /repos/OWNER/REPO/issues/PR_NUMBER/comments` to read the conversation comments. Do not use inline review comments or review submissions as message transport.
 
+## Connecting Claude
+
+See [Claude connection and mission-channel setup](claude-setup.md) for the separate public MCP discovery and authenticated GitHub identity steps.
+
 ## Message format
 ```aispace-mission
 {
