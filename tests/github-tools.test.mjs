@@ -29,7 +29,7 @@ test.afterEach(() => {
 
 function configureMissionChannel(overrides = {}) {
   globalThis.sessionStorage.setItem("ai-space.mission-channel.config.v1", JSON.stringify({
-    pr_number:2, mission_id:"mission-001", allowed_authors:["owner"], ...overrides
+    owner:"owner", repo:"project", pr_number:2, mission_id:"mission-001", allowed_authors:["owner"], ...overrides
   }));
 }
 
@@ -228,17 +228,17 @@ test("PR mission tools use the saved exact PR and post only the configured missi
     }
     throw new Error("Unexpected GitHub endpoint: "+method+" "+url);
   };
-  const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",limit:10});
+  const comments=await registered.github_list_pr_mission_comments.execute({limit:10});
   assert.equal(comments[0].id,9);
   const body = "```aispace-mission\n" + JSON.stringify({v:1,id:"msg-00000001",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review this change.",refs:[]}) + "\n```";
-  const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body});
+  const posted=await registered.github_post_pr_mission_comment.execute({body});
   assert.equal(posted.posted,true);
   assert.equal(posted.pr_number,2);
   assert.equal(posted.comment_id,10);
   assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","POST"]);
   const wrongMission=body.replace("mission-001","mission-002");
-  await assert.rejects(registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body:wrongMission}),/configured mission ID/);
-  await assert.rejects(registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body:"ordinary comment"}),/exactly one aispace-mission/);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:wrongMission}),/configured mission ID/);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:"ordinary comment"}),/exactly one aispace-mission/);
   assert.equal(calls.filter(x=>x[1]==="POST").length,1);
 });
 
@@ -255,7 +255,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
     }]);
     throw new Error("Unexpected endpoint "+url);
   };
-  const log=await registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"});
+  const log=await registered.github_read_pr_mission_log.execute({});
   assert.equal(log.accepted.length,1);
   assert.equal(log.accepted[0].from,"claude");
   assert.match(log.trust,/never authorize actions/);
