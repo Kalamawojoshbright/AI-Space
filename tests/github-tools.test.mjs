@@ -208,8 +208,9 @@ test("GitHub tools refuse calls without a session connection", async () => {
   assert.equal(calls, 0);
 });
 
-test("PR mission tools read bounded comments and post only one mission block", async () => {
+test("PR mission tools use the saved exact PR and post only the configured mission", async () => {
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
   const registered=actions();
   assert.equal(registered.github_list_pr_mission_comments.effect,"read");
   assert.equal(registered.github_post_pr_mission_comment.effect,"irreversible");
@@ -229,25 +230,24 @@ test("PR mission tools read bounded comments and post only one mission block", a
   };
   const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",limit:10});
   assert.equal(comments[0].id,9);
-  const body="```aispace-mission\n{\"v\":1,\"id\":\"msg-00000001\",\"mission\":\"mission-001\",\"from\":\"chatgpt\",\"to\":\"claude\",\"type\":\"task\",\"body\":\"Review this change.\",\"refs\":[]}\n```";
+  const body="\\`\\`\\`aispace-mission\\n{\\"v\\":1,\\"id\\":\\"msg-00000001\\",\\"mission\\":\\"mission-001\\",\\"from\\":\\"chatgpt\\",\\"to\\":\\"claude\\",\\"type\\":\\"task\\",\\"body\\":\\"Review this change.\\",\\"refs\\":[]}\\n\\`\\`\\`";
   const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body});
   assert.equal(posted.posted,true);
+  assert.equal(posted.pr_number,2);
   assert.equal(posted.comment_id,10);
   assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","POST"]);
-  await assert.rejects(registered.github_post_pr_mission_comment.execute({
-    owner:"owner",repo:"project",body:"ordinary comment"
-  }),/exactly one aispace-mission/);
-  await assert.rejects(registered.github_post_pr_mission_comment.execute({
-    owner:"owner",repo:"project",body:"```aispace-mission\n{\"v\":1}\n```"
-  }),/fields are invalid/);
+  const wrongMission=body.replace("mission-001","mission-002");
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body:wrongMission}),/configured mission ID/);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body:"ordinary comment"}),/exactly one aispace-mission/);
   assert.equal(calls.filter(x=>x[1]==="POST").length,1);
 });
 
-test("PR mission log reader validates mission ID, author and reply links", async () => {
+test("PR mission log reader uses the configured mission and approved accounts", async () => {
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
   const registered=actions();
   const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
-  const body="\`\`\`aispace-mission\n"+JSON.stringify(message)+"\n\`\`\`";
+  const body="\\`\\`\\`aispace-mission\\n"+JSON.stringify(message)+"\\n\\`\\`\\`";
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     if(url.endsWith("/issues/2/comments?per_page=100")) return json([{
@@ -255,22 +255,20 @@ test("PR mission log reader validates mission ID, author and reply links", async
     }]);
     throw new Error("Unexpected endpoint "+url);
   };
-  const log=await registered.github_read_pr_mission_log.execute({
-    owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner"]
-  });
+  const log=await registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"});
   assert.equal(log.accepted.length,1);
   assert.equal(log.accepted[0].from,"claude");
   assert.match(log.trust,/never authorize actions/);
-  await assert.rejects(registered.github_read_pr_mission_log.execute({
-    owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:[]
-  }),/allowlist/);
+  globalThis.sessionStorage.removeItem("ai-space.mission-channel.config.v1");
+  await assert.rejects(registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"}),/Configure the mission channel/);
 });
 
 test("mission reader rejects unapproved authors, edits, other missions and replayed IDs", async () => {
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
   const registered=actions();
   const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
-  const body="\`\`\`aispace-mission\n"+JSON.stringify(message)+"\n\`\`\`";
+  const body="\\`\\`\\`aispace-mission\\n"+JSON.stringify(message)+"\\n\\`\\`\\`";
   const stamp="2026-12-29T10:00:00Z";
   const make=(id,overrides={})=>({id,user:{login:"owner"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
   globalThis.fetch=async url=>{
@@ -284,9 +282,7 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
     ]);
     throw new Error("Unexpected endpoint "+url);
   };
-  const log=await registered.github_read_pr_mission_log.execute({
-    owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner"]
-  });
+  const log=await registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"});
   assert.equal(log.accepted.length,1);
   assert.deepEqual(log.rejected.map(item=>item.reason),[
     "author not allowed","edited or undated comment","other mission","duplicate message ID"
