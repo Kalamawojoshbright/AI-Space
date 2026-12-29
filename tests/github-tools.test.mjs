@@ -231,4 +231,8 @@ test("PR mission tools read bounded comments and post only one mission block", a
   await assert.rejects(registered.github_post_pr_mission_comment.execute({
     owner:"owner",repo:"project",pr_number:2,body:"ordinary comment"
   }),/exactly one aispace-mission/);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({
+    owner:"owner",repo:"project",pr_number:2,body:"```aispace-mission\n{\"v\":1}\n```"
+  }),/fields are invalid/);
+  assert.equal(calls.filter(x=>x[1]==="POST").length,1);
 });
