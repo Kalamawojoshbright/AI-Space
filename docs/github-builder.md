@@ -28,6 +28,8 @@ The token is validated directly against GitHub before it is stored. AI Space kee
 | `github_write_file` | Create or update one text file and commit it. | Contents write |
 | `github_commit_files` | Commit up to eight related text files atomically on a feature branch. Blocks secret file paths. | Contents write |
 | `github_list_workflow_runs` | Read recent GitHub Actions runs and their conclusions. | Actions read |
+| `github_list_pr_mission_comments` | Read bounded conversation comments from one exact pull request. | Issues read |
+| `github_post_pr_mission_comment` | Post one structured mission message to one exact pull request after visitor confirmation. | Issues write |
 
 Repository-changing tools and PR-comment posting are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
 
