@@ -261,7 +261,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   assert.equal(log.accepted[0].from,"claude");
   assert.match(log.trust,/never authorize actions/);
   globalThis.sessionStorage.removeItem("ai-space.mission-channel.config.v1");
-  await assert.rejects(registered.github_read_pr_mission_log.execute({}),/Configure the mission channel/);
+  await assert.rejects(registered.github_read_pr_mission_log.execute({}),/Configure the exact PR/);
 });
 
 test("mission reader rejects unapproved authors, edits, other missions and replayed IDs", async () => {
