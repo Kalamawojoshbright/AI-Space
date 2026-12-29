@@ -122,7 +122,15 @@ export default {
         return json(rpc(id,{contents:[{uri,mimeType:"application/json",text:JSON.stringify(data)}]}),200,headers);
       }
       if (body.method==="tools/call") {
-        const name=body.params?.name;
+        const params=body.params;
+        if (!params || typeof params!=="object" || Array.isArray(params) || typeof params.name!=="string") {
+          return json(error(id,-32602,"tools/call requires a tool name and object arguments."),400,headers);
+        }
+        const args=params.arguments ?? {};
+        if (!args || typeof args!=="object" || Array.isArray(args) || Object.keys(args).length!==0) {
+          return json(error(id,-32602,"This public discovery tool accepts no arguments."),400,headers);
+        }
+        const name=params.name;
         if (!tools.some(t=>t.name===name)) return json(error(id,-32602,"Unknown tool"),400,headers);
         let data;
         if (name==="ai_space_get_identity") {
