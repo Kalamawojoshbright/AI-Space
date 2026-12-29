@@ -128,7 +128,7 @@ function getMissionChannelConfig() {
   let config;
   try { config = JSON.parse(globalThis.sessionStorage?.getItem(MISSION_CONFIG_KEY) || "null"); }
   catch { config = null; }
-  if (!config || !Number.isInteger(config.pr_number) || config.pr_number < 1 ||
+  if (!config || !/^[A-Za-z0-9_.-]{1,100}$/.test(config.owner || "") || !/^[A-Za-z0-9_.-]{1,100}$/.test(config.repo || "") || config.owner === "." || config.owner === ".." || config.repo === "." || config.repo === ".." ||\n      !Number.isInteger(config.pr_number) || config.pr_number < 1 ||
       typeof config.mission_id !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(config.mission_id) ||
       !Array.isArray(config.allowed_authors) || !config.allowed_authors.length ||
       config.allowed_authors.length > 10 ||
@@ -465,7 +465,7 @@ export function registerGitHubActions(actions) {
     execute: async () => {
       try {
         const config = getMissionChannelConfig();
-        return {configured:true, pr_number:config.pr_number, mission_id:config.mission_id, allowed_authors:[...config.allowed_authors]};
+        return {configured:true, owner:config.owner, repo:config.repo, pr_number:config.pr_number, mission_id:config.mission_id, allowed_authors:[...config.allowed_authors]};
       } catch {
         return {configured:false, message:"The visitor must configure the exact PR, mission ID and approved GitHub logins in AI Space Tools."};
       }
