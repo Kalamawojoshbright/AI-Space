@@ -434,7 +434,7 @@ export function registerGitHubActions(actions) {
     execute: async args => {
       const root = repoPath(args.owner, args.repo);
       const pr = await githubRequest(root + "/pulls/" + args.pr_number);
-      if (!pr?.number || pr.number !== args.pr_number) throw new Error("GitHub did not confirm that exact pull request.");
+      if (!pr?.number || pr.number !== args.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm that exact open pull request.");
       const blocks = args.body.match(/\`\`\`aispace-mission[ \t]*\r?\n[\s\S]*?\r?\n\`\`\`/g) || [];
       if (blocks.length !== 1 || blocks[0].trim() !== args.body.trim()) {
         throw new Error("Post exactly one aispace-mission message block, with no surrounding text.");
