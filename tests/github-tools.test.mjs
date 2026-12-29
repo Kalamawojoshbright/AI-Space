@@ -294,7 +294,7 @@ test("mission reader rejects a claimed role that does not match the authenticate
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
   configureMissionChannel();
   const message={v:1,id:"msg-role001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Check role binding.",refs:[]};
-  const body="\x60\x60\x60aispace-mission\\n"+JSON.stringify(message)+"\\n\x60\x60\x60";
+  const body="\x60\x60\x60aispace-mission\n"+JSON.stringify(message)+"\n\x60\x60\x60";
   globalThis.fetch=async url=>url.endsWith("/pulls/2")
     ? json({number:2,state:"open"})
     : json([{body,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
