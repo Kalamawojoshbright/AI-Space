@@ -342,7 +342,7 @@ test("mission reply polling returns a clean timeout when no correlated reply arr
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
   let commentReads = 0;
   const parent = {v:1,id:"msg-parent2",mission:"mission-001",from:"chatgpt",to:"claude",type:"message",body:"Please acknowledge."};
-  const block = value => "```aispace-mission\\n" + JSON.stringify(value) + "\\n```";
+  const block = value => "```aispace-mission\n" + JSON.stringify(value) + "\n```";
   globalThis.fetch = async url => {
     if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     commentReads++;
