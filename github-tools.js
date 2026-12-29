@@ -525,6 +525,7 @@ export function registerGitHubActions(actions) {
       additionalProperties: false
     },
     execute: async args => {
+      readMissionCommentLog([], args.mission_id, args.allowed_authors);
       const root = repoPath(args.owner, args.repo);
       const pr = await githubRequest(root + "/pulls/" + args.pr_number);
       if (!pr?.number || pr.number !== args.pr_number) throw new Error("GitHub did not confirm that exact pull request.");
