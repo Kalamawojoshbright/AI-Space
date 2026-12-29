@@ -105,7 +105,11 @@ test("gateway rejects origins outside its exact allowlist",async()=>{
 
 test("gateway bounds streamed request bodies",async()=>{
   const stream=new ReadableStream({start(controller){controller.enqueue(new Uint8Array(70*1024));controller.close();}});
-  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{origin:"https://client.example"},body:stream,duplex:"half"});
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    origin:"https://client.example",
+    "content-type":"application/json",
+    accept:"application/json, text/event-stream"
+  },body:stream,duplex:"half"});
   const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
   assert.equal(response.status,413);
 });
