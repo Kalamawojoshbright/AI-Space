@@ -115,6 +115,7 @@
       "github_mission_channel_status",
       "github_list_pr_mission_comments",
       "github_read_pr_mission_log",
+      "github_wait_for_pr_mission_reply",
       "github_post_pr_mission_comment",
       "browser_connection_status",
       "browser_list_tabs",
