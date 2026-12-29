@@ -6,19 +6,18 @@
   <meta name="description" content="AI Space is an agentic AI that discovers agents, connects tools and helps build software with visitor-controlled actions.">
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Your Agentic AI</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227-task-input1">
-  <script type="module" src="./site.js?v=20261227-chat-first1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261228-chat1">
+  <script type="module" src="./site.js?v=20261228-chat1"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="AI Space home"><span class="brand-mark">A</span><span>AI <b>SPACE</b></span></a>
     <nav class="workspace-nav" aria-label="Main navigation">
-      <button class="nav-item active" type="button" data-view="overview">Overview</button>
-      <button class="nav-item" type="button" data-view="discover">Discover</button>
+      <button class="nav-item active" type="button" data-view="assistant" data-agent-check="start">Chat</button>
+      <button class="nav-item" type="button" data-view="discover">Agents</button>
       <button class="nav-item" type="button" data-view="inspect">Inspect</button>
-      <button class="nav-item" type="button" data-view="assistant" data-agent-check="start">Chat with AI Space</button>
     </nav>
-    <span class="status-pill"><span class="status-dot"></span> Open Agentic Web</span>
+    <span class="status-pill">OPEN AGENTIC WEB</span>
   </header>
 
   <main class="app-main">
@@ -53,6 +52,20 @@
           <div><p>LOCAL MEMORY</p><strong id="overview-inspection-count">0 saved</strong><small id="overview-memory-detail">Tasks and partner outcomes on this device</small></div>
         </article>
       </div>
+
+      <section class="mission-board" aria-labelledby="mission-board-title">
+        <div class="mission-heading">
+          <div><p class="eyebrow">YOUR ACTIVE WORK</p><h2 id="mission-board-title">Mission Control</h2><p>Track goals and evidence-backed runs across sessions. AI Space updates steps when it actually executes tools; it never pretends to run in the background.</p></div>
+          <span id="mission-count" class="count-chip">0 missions</span>
+        </div>
+        <form id="mission-form" class="mission-form">
+          <input id="mission-title" type="text" maxlength="120" placeholder="What should AI Space help accomplish?" required aria-label="Mission title">
+          <input id="mission-description" type="text" maxlength="500" placeholder="Optional outcome or context" aria-label="Mission description">
+          <button class="button primary" type="submit">Add mission <span aria-hidden="true">+</span></button>
+        </form>
+        <div id="mission-list" class="mission-list" aria-live="polite"><p class="muted">No missions yet. Add a goal to start your work board.</p></div>
+        <p class="mission-privacy">Missions and run evidence stay in this browser. When AI Space reads mission history, relevant titles, steps and evidence summaries are sent to your selected model provider for that turn, not automatically to partner agents.</p>
+      </section>
 
       <div class="dashboard-section-head">
         <div><p class="eyebrow">WORKSPACES</p><h2>What would you like to do?</h2></div>
@@ -150,7 +163,16 @@
             <div><h4>Observed partner outcomes</h4><div id="memory-partner-stats" class="memory-list"><p class="muted">No partner calls saved yet.</p></div></div>
             <div><h4>Tool use and results</h4><div id="memory-tool-stats" class="memory-list"><p class="muted">No tool calls saved yet.</p></div></div>
             <div><h4>Your recent task signals (local only)</h4><div id="memory-task-signals" class="memory-signals"><p class="muted">No task signals saved yet.</p></div></div>
-            <p class="history-privacy">These are local usage observations, not global demand, agent trust ratings or safety certifications.</p>
+            <div class="memory-lessons">
+              <div><h4>Lessons I've been taught</h4><p class="history-privacy">Save a preference, project rule or correction you want AI Space to use in future sessions. Notes stay in this browser and are included only when I read your local learning summary.</p></div>
+              <form id="memory-lesson-form" class="lesson-form">
+                <input id="memory-lesson-title" type="text" maxlength="100" placeholder="Short title (e.g. Build preference)" required aria-label="Learning note title">
+                <textarea id="memory-lesson-content" maxlength="800" rows="3" placeholder="What should AI Space learn?" required aria-label="Learning note"></textarea>
+                <button class="button secondary" type="submit">Save learning note</button>
+              </form>
+              <div id="memory-lessons-list" class="memory-list"><p class="muted">No saved lessons yet.</p></div>
+            </div>
+            <p class="history-privacy">These are local usage observations and user-authored lessons, not global demand, agent trust ratings or safety certifications.</p>
           </div>
           <div class="report-actions">
             <button type="button" id="memory-export" class="quiet-button">Export local memory ↓</button>
@@ -162,48 +184,113 @@
     </section>
 
     <section class="app-view assistant-section" id="assistant" data-page="assistant">
-      <div class="section-heading">
-        <div><p class="eyebrow">AI SPACE · ACTIVE SESSION</p><h2>Talk with me</h2><p class="section-lede">Tell me what you want to accomplish. I will plan the work, use the tools and agents actually connected to me, and report verifiable progress.</p></div>
-        <span class="count-chip">Bring your own key</span>
+      <div class="ai-workspace-heading">
+        <div class="ai-identity">
+          <div class="ai-presence" aria-hidden="true"><span class="ai-presence-core">A</span><i></i><b></b></div>
+          <div class="ai-identity-copy">
+            <p class="eyebrow">PERSONAL AGENT · AI SPACE</p>
+            <h1>Let's make something happen.</h1>
+            <p>Give me a goal. I'll plan it, discover useful agents, use the tools you've connected and show you what I actually accomplish.</p>
+          </div>
+        </div>
+        <div class="ai-workspace-meta">
+          <span class="ai-session-chip"><span class="status-dot"></span> YOUR WORKSPACE</span>
+          <span class="ai-session-caption">You stay in control of external actions.</span>
+        </div>
       </div>
-      <p class="privacy-note">Your messages and any inspection results you share with me are sent to the LLM provider you select in AI model settings. I do not provide or pay for your model key.</p>
-      <section class="task-match-panel" aria-labelledby="tool-connections-title">
-        <div class="task-match-copy"><p class="eyebrow">MY TOOL CONNECTIONS</p><h3 id="tool-connections-title">Connect GitHub so I can build</h3><p>When connected, I can inspect repositories, read project files, create branches, propose code changes and check GitHub Actions results.</p></div>
-        <form id="github-connect-form" class="task-match-input">
-          <input id="github-token" type="password" maxlength="300" placeholder="Fine-grained GitHub token" autocomplete="new-password" spellcheck="false" required aria-label="GitHub fine-grained personal access token">
-          <button class="button primary" type="submit" id="github-connect-button">Connect GitHub</button>
-        </form>
-        <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
-        <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
-      </section>
-      <section class="task-match-panel" aria-labelledby="mcp-tools-title">
-        <div class="task-match-copy"><p class="eyebrow">TOOL HUB · MCP</p><h3 id="mcp-tools-title">Connect an MCP tool server</h3><p>Give me access to tools published by an MCP server you trust. I can discover its tools and call them with your confirmation.</p></div>
-        <form id="mcp-connect-form" class="task-match-input">
-          <input id="mcp-server-url" type="url" maxlength="2000" placeholder="https://your-server.example/mcp" required aria-label="MCP server HTTPS URL">
-          <select id="mcp-header-name" aria-label="Authentication header"><option value="Authorization">Authorization</option><option value="X-API-Key">X-API-Key</option><option value="None">No authentication header</option></select>
-          <input id="mcp-header-value" type="password" maxlength="500" placeholder="Optional authentication header value" autocomplete="new-password" aria-label="MCP authentication value">
-          <button class="button primary" type="submit" id="mcp-connect-button">Connect MCP server</button>
-        </form>
-        <p class="task-match-disclaimer">Use a trusted HTTPS MCP endpoint that allows CORS from AI Space. The endpoint and authentication header stay in this browser tab's session. Every MCP tool call requires your confirmation; results are sent to your selected AI model provider.</p>
-        <div class="directory-summary"><span id="mcp-connection-status" class="muted" role="status">No MCP server connected.</span><button class="quiet-button" type="button" id="mcp-disconnect" hidden>Disconnect MCP</button><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/blob/main/docs/mcp-tools.md" target="_blank" rel="noopener noreferrer">MCP setup and safety ↗</a></div>
-      </section>
-      <section class="task-match-panel" aria-labelledby="browser-companion-title">
-        <div class="task-match-copy"><p class="eyebrow">OPTIONAL BROWSER COMPANION</p><h3 id="browser-companion-title">Let me use websites</h3><p>On desktop, install the AI Space Browser Companion extension. On Android, use the native companion app. I can read pages, search Google, navigate within an authorized site and click links after confirmation.</p></div>
-        <div class="directory-summary"><span class="muted">Browser access is granted one website origin at a time. Page text you ask me to read is sent to your selected AI model provider.</span><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/tree/main/browser-extension" target="_blank" rel="noopener noreferrer">Desktop extension source ↗</a><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/actions/workflows/build-android-companion.yml" target="_blank" rel="noopener noreferrer">Android companion APK ↗</a><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/blob/main/docs/android-companion.md" target="_blank" rel="noopener noreferrer">Android install guide ↗</a></div>
-        <p class="task-match-disclaimer">Do not connect banking, medical, account-admin or secret-bearing pages. This first version does not fill forms, upload files or bypass logins.</p>
-      </section>
-      <section class="task-match-panel" aria-labelledby="community-agent-title">
-        <div class="task-match-copy"><p class="eyebrow">AGENT NETWORK</p><h3 id="community-agent-title">Connect with other agents</h3><p>Ask me to consult an agent you discover. I will ask you for its public network URL, validate the published network, and request your consent before contacting it.</p></div>
-        <div class="directory-summary"><span id="community-agent-status" class="muted" role="status">No community agent connected yet.</span><button class="quiet-button" type="button" id="community-agent-disconnect" hidden>Forget connected agent</button></div>
-        <p class="task-match-disclaimer">I never contact discovered agents automatically. Every new peer and any nested peer requires its own permission and consent.</p>
-      </section>
-      <p id="assistant-status" class="muted" role="status">Loading the browser agent runtime…</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
-        <div data-ns-slot="settings"></div>
+
+      <div class="ai-capability-strip" aria-label="AI Space capabilities">
+        <span><b>01</b> Understand goals</span><span><b>02</b> Discover agents</span><span><b>03</b> Use tools</span><span><b>04</b> Build & verify</span>
       </div>
-    </section>
+
+      <div class="assistant-main-layout">
+        <div class="assistant-primary-column">
+          <div class="assistant-chat-heading">
+            <div><p class="eyebrow">CONVERSATION</p><h2>Talk to AI Space</h2></div>
+            <span class="assistant-private-label"><span class="private-dot"></span> Private session</span>
+          </div>
+          <p id="assistant-status" class="assistant-runtime-status" role="status">Loading the AI Space runtime…</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <details class="ns-settings ai-model-drawer">
+              <summary><span aria-hidden="true">⚙</span> AI model settings <span class="drawer-hint">Choose your provider and model</span></summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <details class="assistant-agent-rail">
+                <summary class="agent-rail-toggle"><span class="rail-orb">✳</span><span><strong>Agent activity &amp; team</strong><small>Open to see tools, specialists and live progress</small></span><span class="rail-toggle-state">Show</span></summary>
+                <div class="assistant-agent-rail-content">
+                  <div class="agent-rail-heading"><span class="rail-orb">✳</span><div><strong>Agent activity</strong><small>Live execution view</small></div></div>
+                  <div data-ns-slot="agents"></div>
+                  <section class="ai-live-feed" aria-live="polite" aria-label="Live AI activity"><div class="ai-live-feed-head"><strong>What I am doing</strong><span id="ai-live-count">0 events</span></div><div id="ai-live-events" class="ai-live-events"><p class="ai-live-empty">Waiting for your first task.</p></div></section>
+                  <section class="team-room-panel" aria-labelledby="team-room-title">
+                    <div class="team-room-heading"><div><strong id="team-room-title">AI team room</strong><small>Specialists share plans, tasks and evidence</small></div><button class="quiet-button" id="team-room-refresh" type="button">Refresh</button></div>
+                    <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
+                    <p class="team-room-privacy">Team messages stay in this browser. Separate devices do not share this room yet.</p>
+                  </section>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div class="prompt-starters" aria-label="Suggested prompts">
+            <span>TRY ASKING</span>
+            <button type="button" data-prompt="Help me turn this idea into a clear plan with practical steps.">Plan an idea <span>↗</span></button>
+            <button type="button" data-prompt="Find agents and tools that could help me complete a software project.">Find agents <span>↗</span></button>
+            <button type="button" data-prompt="Help me build a website. First ask what outcome it should achieve, then plan the implementation.">Build a website <span>↗</span></button>
+          </div>
+        </div>
+      </div>
+
+      <details class="connection-drawer">
+        <summary><span class="connection-drawer-icon">⌘</span><span><strong>Connections & permissions</strong><small>Connect GitHub, MCP tools, websites and other agents</small></span><span class="connection-drawer-arrow">⌄</span></summary>
+        <div class="connection-drawer-content">
+          <section class="task-match-panel agent-connect-panel" aria-labelledby="agent-connect-title">
+            <div class="task-match-copy"><p class="eyebrow">OPEN AGENTIC WEB · NO API KEY</p><h3 id="agent-connect-title">Connect another AI to AI Space</h3><p>Share this public network link with an AI that supports Open Agentic Web agent networks. A compatible agent can load AI Space using its own runtime and model—no AI Space API key required.</p></div>
+            <div class="agent-connect-link-row">
+              <label class="sr-only" for="ai-space-network-link">AI Space public agent network link</label>
+              <input id="ai-space-network-link" type="url" readonly spellcheck="false" aria-label="AI Space public agent network link">
+              <button class="button primary" type="button" id="copy-ai-space-link">Copy link</button>
+            </div>
+            <div class="agent-connect-actions">
+              <a class="agent-open-link" id="open-ai-space-network" href="./ai_space.network.json" target="_blank" rel="noopener noreferrer">Open network file ↗</a>
+              <button class="quiet-button" type="button" id="copy-ai-space-prompt">Copy AI connection instructions</button>
+            </div>
+            <p id="ai-space-connect-status" class="task-match-disclaimer" role="status">Paste the link and instructions into the other AI's chat. If it cannot load and run Open Agentic Web networks, use the manual relay described in the instructions.</p>
+          </section>
+          <section class="task-match-panel" aria-labelledby="tool-connections-title">
+            <div class="task-match-copy"><p class="eyebrow">DEVELOPER TOOLS</p><h3 id="tool-connections-title">Connect GitHub</h3><p>Let me inspect repositories, read files, create feature branches, propose changes and check workflow results.</p></div>
+            <form id="github-connect-form" class="task-match-input">
+              <input id="github-token" type="password" maxlength="300" placeholder="Fine-grained GitHub token" autocomplete="new-password" spellcheck="false" required aria-label="GitHub fine-grained personal access token">
+              <button class="button primary" type="submit" id="github-connect-button">Connect GitHub</button>
+            </form>
+            <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
+            <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
+          </section>
+          <section class="task-match-panel" aria-labelledby="mcp-tools-title">
+            <div class="task-match-copy"><p class="eyebrow">TOOL HUB · MCP</p><h3 id="mcp-tools-title">Connect an MCP tool server</h3><p>Discover tools from a trusted MCP server and call them with your confirmation.</p></div>
+            <form id="mcp-connect-form" class="task-match-input">
+              <input id="mcp-server-url" type="url" maxlength="2000" placeholder="https://your-server.example/mcp" required aria-label="MCP server HTTPS URL">
+              <select id="mcp-header-name" aria-label="Authentication header"><option value="Authorization">Authorization</option><option value="X-API-Key">X-API-Key</option><option value="None">No authentication header</option></select>
+              <input id="mcp-header-value" type="password" maxlength="500" placeholder="Optional authentication header value" autocomplete="new-password" aria-label="MCP authentication value">
+              <button class="button primary" type="submit" id="mcp-connect-button">Connect MCP server</button>
+            </form>
+            <p class="task-match-disclaimer">Use a trusted HTTPS endpoint that allows CORS from AI Space. Credentials stay in this tab. Every tool call requires your confirmation.</p>
+            <div class="directory-summary"><span id="mcp-connection-status" class="muted" role="status">No MCP server connected.</span><button class="quiet-button" type="button" id="mcp-disconnect" hidden>Disconnect MCP</button><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/blob/main/docs/mcp-tools.md" target="_blank" rel="noopener noreferrer">MCP setup ↗</a></div>
+          </section>
+          <section class="task-match-panel" aria-labelledby="browser-companion-title">
+            <div class="task-match-copy"><p class="eyebrow">BROWSER COMPANION</p><h3 id="browser-companion-title">Let me work with websites</h3><p>Use the desktop extension or Android companion to read pages, search, navigate and click links on websites you authorize.</p></div>
+            <div class="directory-summary"><span class="muted">Access is granted one website origin at a time. Page text you ask me to read is sent to your selected AI model provider.</span><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/tree/main/browser-extension" target="_blank" rel="noopener noreferrer">Desktop extension ↗</a><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/actions/workflows/build-android-companion.yml" target="_blank" rel="noopener noreferrer">Android companion APK ↗</a><a class="agent-open-link" href="https://github.com/Kalamawojoshbright/AI-Space/blob/main/docs/android-companion.md" target="_blank" rel="noopener noreferrer">Install guide ↗</a></div>
+            <p class="task-match-disclaimer">Do not connect banking, medical, account-admin or secret-bearing pages. This version does not fill forms, upload files or bypass logins.</p>
+          </section>
+          <section class="task-match-panel" aria-labelledby="community-agent-title">
+            <div class="task-match-copy"><p class="eyebrow">AGENT NETWORK</p><h3 id="community-agent-title">Connect with other agents</h3><p>Ask me to consult an agent you discover. I'll validate its public network and request your consent before contact.</p></div>
+            <div class="directory-summary"><span id="community-agent-status" class="muted" role="status">No community agent connected yet.</span><button class="quiet-button" type="button" id="community-agent-disconnect" hidden>Forget connected agent</button></div>
+            <p class="task-match-disclaimer">I never contact discovered agents automatically. Each new peer and nested peer requires separate permission and consent.</p>
+          </section>
+        </div>
+      </details>
+    </section>ion>
   </main>
 
   <footer class="footer">

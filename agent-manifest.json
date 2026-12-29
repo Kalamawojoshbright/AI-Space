@@ -5,7 +5,7 @@
       "name": "ai_space",
       "front_man": "ai_space_guide",
       "hocon": "./ai_space.network.json",
-      "description": "A goal-oriented front agent coordinates a specialist software builder, discovers external agents, browses authorized websites, uses visitor-connected tools and verifies real work.",
+      "description": "A goal-oriented front agent coordinates a specialist software builder, discovers and inspects external agents, uses visitor-authorized browser, GitHub and MCP tools, and records evidence-backed multi-step mission runs.",
       "tags": [
         "agentic-web",
         "discovery",
@@ -33,7 +33,8 @@
         "Connect an MCP server and discover which tools it provides.",
         "Build a feature in my connected GitHub repository and verify its CI result.",
         "Find a suitable agent, consult it with my permission, and combine its findings with your own work.",
-        "Connect an MCP server and use one of its tools after asking me."
+        "Connect an MCP server and use one of its tools after asking me.",
+        "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step."
       ]
     }
   ],
@@ -52,10 +53,14 @@
   },
   "agent_mcp": {
     "protocol": "ai-space-agent-mcp/v1",
+    "protocol_version": "2025-11-25",
     "network": "ai_space",
     "front_man": "ai_space_guide",
     "available": false,
-    "reason": "AI Space is initially a static browser deployment; a public MCP facade requires a separate hosted service."
+    "endpoint": null,
+    "gateway_source": "./gateway/worker.js",
+    "reason": "A read-only MCP gateway implementation exists in the repository but has not been deployed. The static website alone cannot host the MCP endpoint; deployment to a Cloudflare Worker and a live endpoint verification are still required.",
+    "transport": "MCP Streamable HTTP"
   },
   "theme": {
     "primary": "#5eead4"
@@ -113,7 +118,24 @@
       "browser_open_page",
       "browser_search_web",
       "browser_navigate_same_site",
-      "browser_click_link"
+      "browser_click_link",
+      "list_missions",
+      "create_mission",
+      "add_mission_step",
+      "update_mission_step",
+      "update_mission_status",
+      "list_mission_runs",
+      "create_mission_run",
+      "update_mission_run_step",
+      "update_mission_run_status",
+      "team_list_rooms",
+      "team_create_room",
+      "team_post_message",
+      "team_read_room",
+      "team_assign_task",
+      "team_update_task",
+      "team_submit_artifact",
+      "team_close_room"
     ]
   }
 }

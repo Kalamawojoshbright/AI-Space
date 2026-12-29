@@ -6,6 +6,7 @@ node --check site.js
 node --check site-actions.js
 node --check agent-audit.js
 node --check memory-store.js
+node --check team-store.js
 node --check github-tools.js
 node --check browser-tools.js
 node --check mcp-tools.js
@@ -29,7 +30,7 @@ node skills/agentify-website/scripts/build_network.mjs ai_space.hocon \
 
 rm -rf _site
 mkdir -p _site/runtime _site/docs
-cp index.html styles.css site.js site-actions.js agent-audit.js memory-store.js github-tools.js browser-tools.js mcp-tools.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _headers _site/
+cp index.html styles.css site.js site-actions.js agent-audit.js memory-store.js github-tools.js browser-tools.js mcp-tools.js team-store.js agent-manifest.json links.json ai_space.network.json agent-mcp.json _headers _site/
 cp -R skills/agentify-website/runtime/. _site/runtime/
 node --input-type=module -e "await import('./_site/site-actions.js'); console.log('Production action module graph resolved.');"
 cp -R bridge _site/bridge

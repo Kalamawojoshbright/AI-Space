@@ -1,0 +1,103 @@
+const KEY = "ai-space.team.v1";
+const MAX_ROOMS = 12;
+const MAX_MESSAGES = 100;
+const MAX_TASKS = 30;
+const MAX_ARTIFACTS = 30;
+const ROLES = new Set(["coordinator","architect","builder","reviewer","tester","researcher","visitor"]);
+
+function storage() {
+  try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
+}
+function clean(value, max) { return String(value ?? "").trim().slice(0, max); }
+function id(prefix) {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? prefix + "-" + crypto.randomUUID()
+    : prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+}
+function empty() { return {version:1,rooms:[]}; }
+function read() {
+  const store=storage(); if(!store) return empty();
+  try {
+    const data=JSON.parse(store.getItem(KEY)||"null");
+    if(data?.version!==1 || !Array.isArray(data.rooms)) return empty();
+    return {version:1,rooms:data.rooms.filter(r=>r&&typeof r.id==="string"&&typeof r.goal==="string").slice(0,MAX_ROOMS).map(r=>({
+      id:r.id,goal:clean(r.goal,500),status:["active","completed","blocked","cancelled"].includes(r.status)?r.status:"active",
+      createdAt:r.createdAt||null,updatedAt:r.updatedAt||null,
+      messages:Array.isArray(r.messages)?r.messages.filter(m=>m&&typeof m.id==="string").slice(-MAX_MESSAGES).map(m=>({
+        id:m.id,agent:ROLES.has(m.agent)?m.agent:"coordinator",kind:clean(m.kind||"message",24),
+        text:clean(m.text,4000),timestamp:m.timestamp||null
+      })):[],
+      tasks:Array.isArray(r.tasks)?r.tasks.filter(t=>t&&typeof t.id==="string").slice(0,MAX_TASKS).map(t=>({
+        id:t.id,title:clean(t.title,160),description:clean(t.description,1000),
+        assignedTo:ROLES.has(t.assignedTo)?t.assignedTo:"builder",
+        status:["pending","running","completed","blocked"].includes(t.status)?t.status:"pending",
+        result:clean(t.result,1000),updatedAt:t.updatedAt||null
+      })):[],
+      artifacts:Array.isArray(r.artifacts)?r.artifacts.filter(a=>a&&typeof a.id==="string").slice(0,MAX_ARTIFACTS).map(a=>({
+        id:a.id,agent:ROLES.has(a.agent)?a.agent:"builder",summary:clean(a.summary,1000),
+        files:Array.isArray(a.files)?a.files.slice(0,20).map(f=>clean(f,240)):[],
+        evidence:clean(a.evidence,1000),timestamp:a.timestamp||null
+      })):[],
+    }))};
+  } catch { return empty(); }
+}
+function write(data) {
+  const store=storage(); if(!store) return false;
+  try { store.setItem(KEY,JSON.stringify(data)); if(typeof window!=="undefined" && typeof window.dispatchEvent==="function" && typeof Event!=="undefined") window.dispatchEvent(new Event("ai-space-team-update")); return true; } catch { return false; }
+}
+function findRoom(data, roomId) { return data.rooms.find(r=>r.id===roomId); }
+
+export function createTeamRoom(goal) {
+  const cleanGoal=clean(goal,500); if(cleanGoal.length<3) return false;
+  const data=read(); if(data.rooms.length>=MAX_ROOMS) data.rooms.pop();
+  const now=new Date().toISOString();
+  const room={id:id("team"),goal:cleanGoal,status:"active",createdAt:now,updatedAt:now,messages:[],tasks:[],artifacts:[]};
+  data.rooms.unshift(room);
+  return write(data)?{id:room.id,goal:room.goal,status:room.status}:false;
+}
+export function postTeamMessage(roomId, agent, kind, message) {
+  if(!ROLES.has(agent)) return false;
+  const text=clean(message,4000); if(!text) return false;
+  const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.messages.length>=MAX_MESSAGES) return false;
+  const item={id:id("msg"),agent,kind:clean(kind||"message",24),text,timestamp:new Date().toISOString()};
+  room.messages.push(item); room.updatedAt=item.timestamp;
+  return write(data)?item:false;
+}
+export function readTeamRoom(roomId) {
+  const room=findRoom(read(),roomId); if(!room) return false;
+  return {id:room.id,goal:room.goal,status:room.status,messages:room.messages.map(m=>({...m})),tasks:room.tasks.map(t=>({...t})),artifacts:room.artifacts.map(a=>({...a,files:[...a.files]}))};
+}
+export function assignTeamTask(roomId, title, description, assignedTo) {
+  if(!ROLES.has(assignedTo)||assignedTo==="visitor"||assignedTo==="coordinator") return false;
+  const cleanTitle=clean(title,160); if(!cleanTitle) return false;
+  const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.tasks.length>=MAX_TASKS) return false;
+  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,status:"pending",result:"",updatedAt:new Date().toISOString()};
+  room.tasks.push(task); room.updatedAt=task.updatedAt;
+  return write(data)?{...task}:false;
+}
+export function updateTeamTask(roomId, taskId, status, result="") {
+  if(!["running","completed","blocked"].includes(status)) return false;
+  const data=read(),room=findRoom(data,roomId),task=room?.tasks.find(t=>t.id===taskId);
+  if(!task||room.status!=="active") return false;
+  const transitions={pending:["running","blocked"],running:["completed","blocked"],blocked:["running"],completed:[]};
+  if(!transitions[task.status]?.includes(status)) return false;
+  task.status=status; task.result=clean(result,1000); task.updatedAt=new Date().toISOString(); room.updatedAt=task.updatedAt;
+  return write(data)?{...task}:false;
+}
+export function submitTeamArtifact(roomId, agent, summary, files=[], evidence="") {
+  if(!ROLES.has(agent)) return false;
+  const cleanSummary=clean(summary,1000); if(!cleanSummary) return false;
+  const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.artifacts.length>=MAX_ARTIFACTS) return false;
+  const artifact={id:id("artifact"),agent,summary:cleanSummary,files:Array.isArray(files)?files.slice(0,20).map(f=>clean(f,240)):[],evidence:clean(evidence,1000),timestamp:new Date().toISOString()};
+  room.artifacts.push(artifact); room.updatedAt=artifact.timestamp;
+  return write(data)?{...artifact}:false;
+}
+export function closeTeamRoom(roomId,status) {
+  if(!["completed","blocked","cancelled"].includes(status)) return false;
+  const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active") return false;
+  room.status=status; room.updatedAt=new Date().toISOString();
+  return write(data)?{id:room.id,status}:false;
+}
+export function listTeamRooms() {
+  return read().rooms.map(r=>({id:r.id,goal:r.goal,status:r.status,createdAt:r.createdAt,updatedAt:r.updatedAt,messageCount:r.messages.length,taskCount:r.tasks.length,artifactCount:r.artifacts.length}));
+}

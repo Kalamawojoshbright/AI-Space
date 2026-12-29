@@ -121,6 +121,65 @@ export function providerForApiKey(apiKey) {
   return match;
 }
 
+// Translate real TraceBus events into safe, visitor-facing activity labels.
+export function activityEventView(ev = {}) {
+  const { kind, phase, status } = ev;
+  const state = phase === "start" || phase === "update"
+    ? "running" : status === "error" ? "error" : "done";
+  const ended = phase === "end";
+  const titleFor = (start, finish) => ended ? finish : start;
+  const meta = ev.tool || ev.agent || ev.peerOrigin || ev.origin || "";
+  if (kind === "agent") return {
+    title: titleFor(`Agent started: ${ev.agent || "AI agent"}`, `Agent finished: ${ev.agent || "AI agent"}`),
+    meta: ev.network || ev.origin || "", state,
+  };
+  if (kind === "model_call") return {
+    title: titleFor("Consulting AI model", "Model response received"),
+    meta: ev.respModel || ev.model || "Configured provider", state,
+  };
+  if (kind === "tool") return {
+    title: titleFor(`Using tool: ${ev.tool || "tool"}`, `Tool returned: ${ev.tool || "tool"}`),
+    meta: ev.toolKind || ev.origin || "", state,
+    detail: ended ? String(ev.resultPreview || "").slice(0, 150) : "",
+  };
+  if (kind === "remote_fetch") return {
+    title: titleFor("Loading agent network", "Agent network loaded"),
+    meta: ev.peerOrigin || ev.url || "", state,
+  };
+  if (kind === "remote_call") return {
+    title: titleFor("Consulting connected agent", "Agent response received"),
+    meta: ev.peerOrigin || ev.origin || "", state,
+  };
+  if (kind === "mcp_call") return {
+    title: titleFor("Calling connected MCP tool", "MCP tool returned"),
+    meta: ev.method || ev.peerOrigin || "", state,
+  };
+  if (kind === "rest_call") return {
+    title: titleFor("Calling connected service", "Service response received"),
+    meta: ev.method ? `${ev.method} · ${ev.url || ""}` : ev.url || "", state,
+  };
+  if (phase !== "note") return null;
+  const titles = {
+    tool_result: "Tool result received",
+    agent_result: "Agent answer received",
+    consent: "Permission decision",
+    composition_limit: "Execution limit reached",
+    composition_skip: "Agent skipped",
+    presentation_proposal: "Result prepared",
+    sly_data_accepted: "Agent context updated",
+    sly_data_written: "Local action recorded",
+  };
+  const title = titles[kind];
+  if (!title) return null;
+  const detail = ev.preview || ev.resultPreview || ev.responsePreview || ev.text || ev.reason
+    || (ev.decision ? `Decision: ${ev.decision}` : "");
+  return {
+    title, meta: ev.tool || ev.agent || ev.peerOrigin || "",
+    state: kind === "consent" && !ev.decision ? "waiting" : "done",
+    detail: String(detail).slice(0, 150),
+  };
+}
+
 // The providers shown as buttons in the settings panel.
 export function providerButtons() {
   return API_KEY_PROVIDERS.filter((provider) => provider.button !== false);
@@ -531,6 +590,56 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const activeAgents = new Set();
   let routingViolation = false;
   let count = 0;
+  // Visitor-facing activity is rendered only from real TraceBus events.
+  const liveFeed = root.querySelector("#ai-live-events");
+  const liveCount = root.querySelector("#ai-live-count");
+  let liveEventCount = 0;
+  const liveRows = new Map();
+  const addLiveActivity = (ev) => {
+    if (!liveFeed) return;
+    const item = activityEventView(ev);
+    if (!item) return;
+    const { title, meta, state, detail } = item;
+    let row = ev.id ? liveRows.get(ev.id) : null;
+    if (!row) {
+      const empty = liveFeed.querySelector(".ai-live-empty");
+      if (empty) empty.remove();
+      row = document.createElement("div");
+      row.className = "ai-live-event";
+      const dot = document.createElement("span");
+      dot.className = "ai-live-dot";
+      dot.setAttribute("aria-hidden", "true");
+      const copy = document.createElement("div");
+      copy.className = "ai-live-copy";
+      const heading = document.createElement("div");
+      heading.className = "ai-live-title";
+      const metaEl = document.createElement("div");
+      metaEl.className = "ai-live-meta";
+      const detailEl = document.createElement("div");
+      detailEl.className = "ai-live-detail";
+      copy.append(heading, metaEl, detailEl);
+      row.append(dot, copy);
+      liveFeed.appendChild(row);
+      if (ev.id) liveRows.set(ev.id, row);
+      liveEventCount++;
+      if (liveCount) liveCount.textContent = `${liveEventCount} events`;
+      while (liveFeed.children.length > 18) {
+        const removed = liveFeed.firstElementChild;
+        for (const [id, node] of liveRows) if (node === removed) liveRows.delete(id);
+        removed.remove();
+      }
+    }
+    row.dataset.state = state;
+    row.querySelector(".ai-live-title").textContent = title;
+    const metaEl = row.querySelector(".ai-live-meta");
+    metaEl.textContent = String(meta || "").slice(0, 110);
+    metaEl.hidden = !meta;
+    const detailEl = row.querySelector(".ai-live-detail");
+    detailEl.textContent = String(detail || "").slice(0, 150);
+    detailEl.hidden = !detail;
+    liveFeed.scrollTop = liveFeed.scrollHeight;
+  };
+  trace.addEventListener("event", (e) => { addLiveActivity(e.detail); });
   trace.addEventListener("event", (e) => {
     const ev = e.detail;
     count++;
