@@ -371,3 +371,29 @@ test("mission reply polling returns a clean timeout when no correlated reply arr
   assert.ok(commentReads <= 2);
   assert.match(result.trust,/never authorize/);
 });
+
+
+test("mission posting refuses a GitHub token whose account does not own the claimed role", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  let posts = 0;
+  globalThis.fetch = async (url, init={}) => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if (url === "https://api.github.com/user") return json({login:"claude-bot"});
+    if (init.method === "POST") posts++;
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  const body = "```aispace-mission\n" + JSON.stringify({
+    v:1,id:"msg-post001",mission:"mission-001",from:"chatgpt",to:"claude",
+    type:"task",body:"Review this change.",refs:[]
+  }) + "\n```";
+  await assert.rejects(actions().github_post_pr_mission_comment.execute({body}),/not the authenticated account assigned/);
+  assert.equal(posts,0);
+});
+
+test("mission channel rejects duplicate role accounts and roles outside the allowlist", async () => {
+  configureMissionChannel({role_accounts:{chatgpt:"same-bot",claude:"same-bot",owner:"owner"},allowed_authors:["owner","same-bot"]});
+  await assert.rejects(actions().github_mission_channel_status.execute({}),/three distinct role-to-account mappings/);
+  configureMissionChannel({role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"outside-owner"},allowed_authors:["owner","chatgpt-bot","claude-bot"]});
+  await assert.rejects(actions().github_mission_channel_status.execute({}),/three distinct role-to-account mappings/);
+});
