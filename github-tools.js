@@ -141,7 +141,7 @@ function validateMissionComment(body) {
       typeof message.body !== "string" || !message.body.trim() || message.body.length > 4000 ||
       (message.re !== undefined && (typeof message.re !== "string" || !id.test(message.re))) ||
       (message.refs !== undefined && (!Array.isArray(message.refs) || message.refs.length > 10 ||
-        !message.refs.every(ref => typeof ref === "string" && /^https:\/\/\S{1,300}$/.test(ref)))) {
+        !message.refs.every(ref => typeof ref === "string" && /^https:\/\/\S{1,300}$/.test(ref))))) {
     throw new Error("Mission message fields are invalid.");
   }
   if (/gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(JSON.stringify(message))) {
