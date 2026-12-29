@@ -113,6 +113,7 @@
       "github_commit_files",
       "github_list_workflow_runs",
       "github_list_pr_mission_comments",
+      "github_read_pr_mission_log",
       "github_post_pr_mission_comment",
       "browser_connection_status",
       "browser_list_tabs",
