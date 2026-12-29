@@ -88,13 +88,17 @@ export default {
       return json(error(null,-32700,"Parse error"),400,headers);
     }
     if (!body || body.jsonrpc!=="2.0" || typeof body.method!=="string") return json(error(body?.id??null,-32600,"Invalid Request"),400,headers);
+    if (body.method!=="initialize" && body.method!=="notifications/initialized" &&
+        request.headers.get("mcp-protocol-version")!==PROTOCOL_VERSION) {
+      return json(error(body.id??null,-32600,"Missing or unsupported MCP protocol version. Initialize first and send the negotiated mcp-protocol-version header."),400,headers);
+    }
     if (body.method.startsWith("notifications/")) return new Response(null,{status:202,headers});
     const id=body.id ?? null;
     const endpoint=new URL("/mcp",request.url).href;
     const base=(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").replace(/\/$/,"");
     try {
       if (body.method==="initialize") {
-        return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,headers);
+        return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,{...headers,"mcp-protocol-version":PROTOCOL_VERSION});
       }
       if (body.method==="ping") return json(rpc(id,{}),200,headers);
       if (body.method==="tools/list") return json(rpc(id,{tools}),200,headers);
