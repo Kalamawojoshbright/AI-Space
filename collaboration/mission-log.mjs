@@ -2,7 +2,7 @@
 // No network access and no writes. Everything it reads is untrusted data.
 import { pathToFileURL } from "node:url";
 
-export const LIMITS = { bodyChars: 4000, commentChars: 8000, messages: 200, refs: 10 };
+export const LIMITS = { bodyChars: 4000, commentChars: 8000, comments: 100, messages: 200, refs: 10 };
 export const TYPES = ["message", "task", "status", "evidence"];
 export const AGENTS = ["chatgpt", "claude", "owner"];
 const FIELDS = ["v", "id", "mission", "from", "to", "type", "body", "refs", "re"];
@@ -40,6 +40,7 @@ export function compose(message) {
 export function readLog(comments, { allow, mission }) {
   if (!Array.isArray(comments)) throw new Error("Expected an array of comments.");
   if (!allow?.length || !mission) throw new Error("An author allowlist and a mission are required.");
+  if (comments.length > LIMITS.comments) throw new Error("Comment batch exceeds the 100-comment safety limit.");
   const allowed = new Set(allow.map(a => a.toLowerCase()));
   const accepted = [], rejected = [], seen = new Set();
   for (const c of comments) {
@@ -67,7 +68,10 @@ export function readLog(comments, { allow, mission }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mission, ...allow] = process.argv.slice(2);
   let raw = "";
-  for await (const chunk of process.stdin) raw += chunk;
+  for await (const chunk of process.stdin) {
+    raw += chunk;
+    if (raw.length > 2_000_000) { console.error("Input exceeds the 2 MB safety limit."); process.exit(1); }
+  }
   try {
     console.log(JSON.stringify(readLog(JSON.parse(raw), { mission, allow }), null, 2));
   } catch (e) {
