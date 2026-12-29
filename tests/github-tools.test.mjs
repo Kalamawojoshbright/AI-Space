@@ -259,3 +259,30 @@ test("PR mission log reader validates mission ID, author and reply links", async
     owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:[]
   }),/allowlist/);
 });
+
+test("mission reader rejects unapproved authors, edits, other missions and replayed IDs", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered=actions();
+  const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
+  const body="\`\`\`aispace-mission\n"+JSON.stringify(message)+"\n\`\`\`";
+  const stamp="2026-12-29T10:00:00Z";
+  const make=(id,overrides={})=>({id,user:{login:"owner"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
+  globalThis.fetch=async url=>{
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.endsWith("/issues/2/comments?per_page=100")) return json([
+      make("msg-00000001",{user:{login:"stranger"}}),
+      make("msg-00000002",{updated_at:"2026-12-29T11:00:00Z"}),
+      make("msg-00000003",{body:body.replace("mission-001","mission-002")}),
+      make("msg-00000004"),
+      make("msg-00000004")
+    ]);
+    throw new Error("Unexpected endpoint "+url);
+  };
+  const log=await registered.github_read_pr_mission_log.execute({
+    owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner"]
+  });
+  assert.equal(log.accepted.length,1);
+  assert.deepEqual(log.rejected.map(item=>item.reason),[
+    "author not allowed","edited or undated comment","other mission","duplicate message ID"
+  ]);
+});
