@@ -270,6 +270,8 @@
           <section class="task-match-panel" aria-labelledby="mission-channel-title">
             <div class="task-match-copy"><p class="eyebrow">AI COLLABORATION</p><h3 id="mission-channel-title">Configure mission channel</h3><p>Bind this browser tab to one pull request, one mission and specific GitHub accounts before agents exchange messages.</p></div>
             <form id="mission-channel-form" class="task-match-input">
+              <input id="mission-repo-owner" type="text" maxlength="100" value="Kalamawojoshbright" placeholder="Repository owner" required aria-label="Mission repository owner">
+              <input id="mission-repo-name" type="text" maxlength="100" value="AI-Space" placeholder="Repository name" required aria-label="Mission repository name">
               <input id="mission-pr-number" type="number" min="1" max="2147483647" step="1" placeholder="Pull request number" required aria-label="Mission pull request number">
               <input id="mission-id" type="text" minlength="8" maxlength="64" pattern="[A-Za-z0-9_-]{8,64}" placeholder="Mission ID (e.g. mission-001)" required aria-label="Mission ID">
               <input id="mission-allowed-authors" type="text" maxlength="420" placeholder="Approved GitHub logins, comma-separated" required aria-label="Approved GitHub usernames">
