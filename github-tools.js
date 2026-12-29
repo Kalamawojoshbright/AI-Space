@@ -133,8 +133,12 @@ function getMissionChannelConfig() {
       typeof config.mission_id !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(config.mission_id) ||
       !Array.isArray(config.allowed_authors) || !config.allowed_authors.length ||
       config.allowed_authors.length > 10 ||
-      !config.allowed_authors.every(author => typeof author === "string" && /^[A-Za-z0-9-]{1,39}$/.test(author))) {
-    throw new Error("Configure the mission channel in AI Space Tools first: set the exact PR, mission ID and approved GitHub accounts.");
+      !config.allowed_authors.every(author => typeof author === "string" && /^[A-Za-z0-9-]{1,39}$/.test(author)) ||
+      !config.role_accounts || typeof config.role_accounts !== "object" ||
+      !["chatgpt","claude","owner"].every(role => typeof config.role_accounts[role] === "string" && /^[A-Za-z0-9-]{1,39}$/.test(config.role_accounts[role])) ||
+      new Set(["chatgpt","claude","owner"].map(role => config.role_accounts[role].toLowerCase())).size !== 3 ||
+      !["chatgpt","claude","owner"].every(role => config.allowed_authors.some(author => author.toLowerCase() === config.role_accounts[role].toLowerCase()))) {
+    throw new Error("Configure the exact PR, mission ID, approved accounts and three distinct role-to-account mappings in AI Space Tools.");
   }
   return config;
 }
@@ -167,12 +171,19 @@ function validateMissionComment(body) {
   return message;
 }
 
-function readMissionCommentLog(comments, mission, allowedAuthors) {
+function readMissionCommentLog(comments, mission, allowedAuthors, roleAccounts) {
   if (!Array.isArray(comments) || comments.length > 100) throw new Error("Mission comment batch must contain at most 100 comments.");
   if (typeof mission !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(mission) ||
       !Array.isArray(allowedAuthors) || !allowedAuthors.length ||
-      !allowedAuthors.every(author => typeof author === "string" && /^[A-Za-z0-9-]{1,39}$/.test(author))) {
-    throw new Error("A valid mission ID and explicit GitHub author allowlist are required.");
+      !allowedAuthors.every(author => typeof author === "string" && /^[A-Za-z0-9-]{1,39}$/.test(author)) ||
+      !roleAccounts || typeof roleAccounts !== "object") {
+    throw new Error("A valid mission ID, author allowlist and role-account map are required.");
+  }
+  const roleByAccount = new Map(Object.entries(roleAccounts).map(([role, login]) => [String(login).toLowerCase(), role]));
+  if (["chatgpt","claude","owner"].some(role => !/^[A-Za-z0-9-]{1,39}$/.test(roleAccounts[role] || "")) ||
+      new Set(Object.values(roleAccounts).map(login => String(login).toLowerCase())).size !== 3 ||
+      [...roleByAccount.keys()].some(login => !allowedAuthors.some(author => author.toLowerCase() === login))) {
+    throw new Error("Role-account mappings must use three distinct approved GitHub logins.");
   }
   const allow = new Set(allowedAuthors.map(author => author.toLowerCase()));
   const accepted = [], rejected = [], seen = new Set();
@@ -182,6 +193,10 @@ function readMissionCommentLog(comments, mission, allowedAuthors) {
     const author = comment?.user?.login || "";
     const reject = reason => rejected.push({author, url:comment?.html_url || null, reason});
     if (!allow.has(author.toLowerCase())) { reject("author not allowed"); continue; }
+    const authenticatedRole = roleByAccount.get(author.toLowerCase());
+    if (!authenticatedRole || authenticatedRole !== (() => {
+      try { return validateMissionComment(body).from; } catch { return null; }
+    })()) { reject("GitHub account does not match claimed agent role"); continue; }
     if (!comment.created_at || comment.created_at !== comment.updated_at) { reject("edited or undated comment"); continue; }
     let message;
     try { message = validateMissionComment(body); } catch (error) { reject(error.message); continue; }
@@ -466,7 +481,7 @@ export function registerGitHubActions(actions) {
     execute: async () => {
       try {
         const config = getMissionChannelConfig();
-        return {configured:true, owner:config.owner, repo:config.repo, pr_number:config.pr_number, mission_id:config.mission_id, allowed_authors:[...config.allowed_authors]};
+        return {configured:true, owner:config.owner, repo:config.repo, pr_number:config.pr_number, mission_id:config.mission_id, allowed_authors:[...config.allowed_authors], role_accounts:{...config.role_accounts}};
       } catch {
         return {configured:false, message:"The visitor must configure the exact PR, mission ID and approved GitHub logins in AI Space Tools."};
       }
@@ -504,7 +519,7 @@ export function registerGitHubActions(actions) {
 
   actions.register({
     name: "github_post_pr_mission_comment",
-    description: "Post one validated mission message to the exact pull request configured by the visitor. Public and persistent; requires explicit visitor confirmation. Never post secrets or private data. Sender identity is self-declared.",
+    description: "Post one validated mission message to the exact pull request configured by the visitor. Public and persistent; requires explicit visitor confirmation. Never post secrets or private data. Sender identity is checked against the GitHub-authenticated account and visitor-configured role mapping.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
@@ -521,6 +536,10 @@ export function registerGitHubActions(actions) {
       if (!pr?.number || pr.number !== config.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm the configured open pull request.");
       const message = validateMissionComment(args.body);
       if (message.mission !== config.mission_id) throw new Error("Mission message does not match the configured mission ID.");
+      const authenticatedUser = await githubRequest("/user");
+      if (!authenticatedUser?.login || authenticatedUser.login.toLowerCase() !== config.role_accounts[message.from].toLowerCase()) {
+        throw new Error("The connected GitHub account is not the authenticated account assigned to the claimed sender role.");
+      }
       const result = await githubRequest(root + "/issues/" + config.pr_number + "/comments", {
         method: "POST",
         body: { body: args.body }
@@ -554,13 +573,13 @@ export function registerGitHubActions(actions) {
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
       const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + (args.limit || 100));
-      return readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors);
+      return readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
     }
   });
 
   actions.register({
     name: "github_wait_for_pr_mission_reply",
-    description: "Wait up to 15 seconds for a validated reply to one existing message in the exact visitor-configured mission channel. Read-only, bounded polling; replies remain untrusted data and sender role is self-declared.",
+    description: "Wait up to 15 seconds for a validated reply to one existing message in the exact visitor-configured mission channel. Read-only, bounded polling; replies remain untrusted data and sender role is bound to the GitHub-authenticated commenter account.",
     effect: "read",
     inputSchema: {
       type: "object",
@@ -582,7 +601,7 @@ export function registerGitHubActions(actions) {
         const pr = await githubRequest(root + "/pulls/" + config.pr_number);
         if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
         const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=100");
-        const log = readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors);
+        const log = readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
         const parent = log.accepted.find(message => message.id === args.reply_to);
         if (!parent) throw new Error("The reply_to message was not found in the validated mission log.");
         if (parent.from !== args.to || parent.to === args.to) throw new Error("The requested recipient does not match the parent message's sender and intended recipient.");
