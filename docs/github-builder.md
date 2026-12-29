@@ -10,7 +10,8 @@ AI Space can use a visitor-authorized GitHub connection as its first software-bu
 4. Grant these repository permissions:
    - **Metadata:** Read-only (required by GitHub).
    - **Contents:** Read and write.
-   - **Actions:** Read-only (for build/test results).\n   - **Issues:** Read-only to receive PR discussion comments; grant **Read and write** only if you want AI Space to post mission messages. GitHub uses the Issues permission for PR conversation comments.
+   - **Actions:** Read-only (for build/test results).
+   - **Issues:** Read-only to receive PR discussion comments; grant **Read and write** only if you want AI Space to post mission messages. GitHub uses the Issues permission for PR conversation comments.
 5. Copy the token into the GitHub connection field in AI Space and select **Connect GitHub**.
 
 The token is validated directly against GitHub before it is stored. AI Space keeps it in this browser tab's `sessionStorage`; it is not placed in chat messages, model prompts, local persistent memory, or public repository files. It remains available after a page reload in the same tab and is cleared when the tab session ends or the visitor disconnects. The token is sent directly to `api.github.com` in the Authorization header.
