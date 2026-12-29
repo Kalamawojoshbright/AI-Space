@@ -29,7 +29,7 @@ test.afterEach(() => {
 
 function configureMissionChannel(overrides = {}) {
   globalThis.sessionStorage.setItem("ai-space.mission-channel.config.v1", JSON.stringify({
-    owner:"owner", repo:"project", pr_number:2, mission_id:"mission-001", allowed_authors:["owner"], ...overrides
+    owner:"owner", repo:"project", pr_number:2, mission_id:"mission-001", allowed_authors:["owner","chatgpt-bot","claude-bot"], role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"owner"}, ...overrides
   }));
 }
 
@@ -219,6 +219,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
     const method=init.method||"GET";
     calls.push([url,method]);
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url === "https://api.github.com/user") return json({login:"chatgpt-bot"});
     if(url.endsWith("/issues/2/comments?per_page=10")) return json([{
       id:9,user:{login:"owner"},body:"hello",created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
     }]);
@@ -251,7 +252,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     if(url.endsWith("/issues/2/comments?per_page=100")) return json([{
-      id:9,user:{login:"owner"},body,created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
+      id:9,user:{login:"claude-bot"},body,created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
     }]);
     throw new Error("Unexpected endpoint "+url);
   };
@@ -270,7 +271,7 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
   const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
   const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
   const stamp="2026-12-29T10:00:00Z";
-  const make=(id,overrides={})=>({id,user:{login:"owner"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
+  const make=(id,overrides={})=>({id,user:{login:"claude-bot"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
     if(url.endsWith("/issues/2/comments?per_page=100")) return json([
@@ -293,7 +294,7 @@ test("mission channel status reports only visitor-saved non-secret settings", as
   const registered=actions();
   assert.equal(registered.github_mission_channel_status.effect,"read");
   assert.equal((await registered.github_mission_channel_status.execute()).configured,false);
-  configureMissionChannel({allowed_authors:["owner","claude-bot"]});
+  configureMissionChannel({allowed_authors:["owner","chatgpt-bot","claude-bot"]});
   assert.deepEqual(await registered.github_mission_channel_status.execute(),{
     configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
   });
@@ -311,8 +312,8 @@ test("mission reply polling returns only an allowlisted, correlated reply", asyn
     if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
     assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100");
     return json([
-      {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"owner"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
-      {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"owner"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
+      {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
+      {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"claude-bot"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
     ]);
   };
   const result = await actions().github_wait_for_pr_mission_reply.execute({
