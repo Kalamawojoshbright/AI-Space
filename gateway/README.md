@@ -11,6 +11,9 @@ The gateway currently implements:
 - Three public resources: `aispace://identity`, `aispace://manifest` and `aispace://network`.
 - One reusable prompt: `collaborate_with_ai_space`.
 - Reads only the published static AI Space manifest and network definition from the configured Pages origin.
+- Requires JSON POST requests with both `application/json` and `text/event-stream` in the client's `Accept` header.
+- Negotiates the supported MCP protocol version during `initialize` and requires the negotiated `mcp-protocol-version` header on subsequent requests.
+- Rejects unexpected arguments to the fixed public discovery tools; callers cannot supply URLs or arbitrary fetch targets.
 
 It does not execute AI Space's private model or browser session, access visitor memory or credentials, or provide write-capable actions. The endpoint does not create a connection merely because its URL is pasted into an ordinary chat; the client must support remote MCP Streamable HTTP.
 
