@@ -81,7 +81,7 @@ export default {
       const raw=await request.text();
       if (new TextEncoder().encode(raw).byteLength>MAX_BODY) return json({error:"Request body too large."},413,headers);
       body=JSON.parse(raw);
-    } catch { return json(error(null,-32700,"Parse error"),400,headers); }
+    } catch (e) {\n      if (e instanceof Error && e.message.includes("size limit")) return json({error:"Request body too large."},413,headers);\n      return json(error(null,-32700,"Parse error"),400,headers);\n    }
     if (!body || body.jsonrpc!=="2.0" || typeof body.method!=="string") return json(error(body?.id??null,-32600,"Invalid Request"),400,headers);
     if (body.method.startsWith("notifications/")) return new Response(null,{status:202,headers});
     const id=body.id ?? null;
