@@ -585,7 +585,9 @@ export function registerGitHubActions(actions) {
         const log = readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors);
         const parent = log.accepted.find(message => message.id === args.reply_to);
         if (!parent) throw new Error("The reply_to message was not found in the validated mission log.");
-        const reply = log.accepted.find(message => message.re === args.reply_to && message.to === args.to);
+        if (parent.from !== args.to || parent.to === args.to) throw new Error("The requested recipient does not match the parent message's sender and intended recipient.");
+        const reply = log.accepted.find(message => message.re === args.reply_to &&
+          message.to === parent.from && message.from === parent.to);
         polls++;
         if (reply) return { found: true, polls, reply, trust: log.trust };
         if (Date.now() >= deadline) return { found: false, polls, reply_to: args.reply_to, trust: log.trust };
