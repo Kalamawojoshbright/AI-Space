@@ -45,3 +45,7 @@ test("command line reads comments from stdin", () => {
   assert.equal(run.status, 0, run.stderr);
   assert.equal(JSON.parse(run.stdout).accepted.length, 1);
 });
+
+test("rejects an oversized comment batch", () => {
+  assert.throws(() => readLog(Array.from({length: LIMITS.comments + 1}, () => comment("ordinary discussion")), opts), /100-comment safety limit/);
+});
