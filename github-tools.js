@@ -478,17 +478,15 @@ export function registerGitHubActions(actions) {
     effect: "read",
     inputSchema: {
       type: "object",
-      required: ["owner", "repo"],
+      required: [],
       properties: {
-        owner: { type: "string", minLength: 1, maxLength: 100 },
-        repo: { type: "string", minLength: 1, maxLength: 100 },
         limit: { type: "integer", minimum: 1, maximum: 100 }
       },
       additionalProperties: false
     },
     execute: async args => {
       const config = getMissionChannelConfig();
-      const root = repoPath(args.owner, args.repo);
+      const root = repoPath(config.owner, config.repo);
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
       const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + (args.limit || 50));
@@ -509,17 +507,15 @@ export function registerGitHubActions(actions) {
     effect: "irreversible",
     inputSchema: {
       type: "object",
-      required: ["owner", "repo", "body"],
+      required: ["body"],
       properties: {
-        owner: { type: "string", minLength: 1, maxLength: 100 },
-        repo: { type: "string", minLength: 1, maxLength: 100 },
         body: { type: "string", minLength: 20, maxLength: 8000 }
       },
       additionalProperties: false
     },
     execute: async args => {
       const config = getMissionChannelConfig();
-      const root = repoPath(args.owner, args.repo);
+      const root = repoPath(config.owner, config.repo);
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm the configured open pull request.");
       const message = validateMissionComment(args.body);
@@ -545,17 +541,15 @@ export function registerGitHubActions(actions) {
     effect: "read",
     inputSchema: {
       type: "object",
-      required: ["owner", "repo"],
+      required: [],
       properties: {
-        owner: { type: "string", minLength: 1, maxLength: 100 },
-        repo: { type: "string", minLength: 1, maxLength: 100 },
         limit: { type: "integer", minimum: 1, maximum: 100 }
       },
       additionalProperties: false
     },
     execute: async args => {
       const config = getMissionChannelConfig();
-      const root = repoPath(args.owner, args.repo);
+      const root = repoPath(config.owner, config.repo);
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
       const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + (args.limit || 100));
