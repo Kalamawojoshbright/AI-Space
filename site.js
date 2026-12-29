@@ -820,7 +820,9 @@ function refreshMissionChannelUI() {
   let config = null;
   try { config = JSON.parse(sessionStorage.getItem(MISSION_CHANNEL_CONFIG_KEY) || "null"); } catch {}
   if (config) {
-    $("#mission-repo-owner").value = config.owner || "";\n    $("#mission-repo-name").value = config.repo || "";\n    $("#mission-pr-number").value = String(config.pr_number || "");
+    $("#mission-repo-owner").value = config.owner || "";
+    $("#mission-repo-name").value = config.repo || "";
+    $("#mission-pr-number").value = String(config.pr_number || "");
     $("#mission-id").value = config.mission_id || "";
     $("#mission-allowed-authors").value = (config.allowed_authors || []).join(", ");
     status.textContent = "Configured: " + config.owner + "/" + config.repo + " · PR #" + config.pr_number + " · " + config.mission_id + " · approved accounts: " + config.allowed_authors.join(", ");
@@ -832,11 +834,14 @@ function refreshMissionChannelUI() {
 }
 $("#mission-channel-form").addEventListener("submit", event => {
   event.preventDefault();
-  const owner = $("#mission-repo-owner").value.trim();\n  const repo = $("#mission-repo-name").value.trim();\n  const prNumber = Number($("#mission-pr-number").value);
+  const owner = $("#mission-repo-owner").value.trim();
+  const repo = $("#mission-repo-name").value.trim();
+  const prNumber = Number($("#mission-pr-number").value);
   const missionId = $("#mission-id").value.trim();
   const allowedAuthors = [...new Set($("#mission-allowed-authors").value.split(",").map(value => value.trim()).filter(Boolean))];
   const status = $("#mission-channel-status");
-  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || owner === "." || owner === ".." || !/^[A-Za-z0-9_.-]{1,100}$/.test(repo) || repo === "." || repo === ".." ||\n      !Number.isSafeInteger(prNumber) || prNumber < 1 || !/^[A-Za-z0-9_-]{8,64}$/.test(missionId) ||
+  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || owner === "." || owner === ".." || !/^[A-Za-z0-9_.-]{1,100}$/.test(repo) || repo === "." || repo === ".." ||
+      !Number.isSafeInteger(prNumber) || prNumber < 1 || !/^[A-Za-z0-9_-]{8,64}$/.test(missionId) ||
       !allowedAuthors.length || allowedAuthors.length > 10 ||
       !allowedAuthors.every(author => /^[A-Za-z0-9-]{1,39}$/.test(author))) {
     status.textContent = "Check the PR number, mission ID and GitHub usernames (maximum 10 accounts).";
@@ -853,7 +858,9 @@ $("#mission-channel-form").addEventListener("submit", event => {
 });
 $("#mission-channel-clear").addEventListener("click", () => {
   try { sessionStorage.removeItem(MISSION_CHANNEL_CONFIG_KEY); } catch {}
-  $("#mission-repo-owner").value = "Kalamawojoshbright";\n  $("#mission-repo-name").value = "AI-Space";\n  $("#mission-pr-number").value = "";
+  $("#mission-repo-owner").value = "Kalamawojoshbright";
+  $("#mission-repo-name").value = "AI-Space";
+  $("#mission-pr-number").value = "";
   $("#mission-id").value = "";
   $("#mission-allowed-authors").value = "";
   refreshMissionChannelUI();
