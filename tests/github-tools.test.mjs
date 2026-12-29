@@ -260,7 +260,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   assert.equal(log.accepted[0].from,"claude");
   assert.match(log.trust,/never authorize actions/);
   globalThis.sessionStorage.removeItem("ai-space.mission-channel.config.v1");
-  await assert.rejects(registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"}),/Configure the mission channel/);
+  await assert.rejects(registered.github_read_pr_mission_log.execute({}),/Configure the mission channel/);
 });
 
 test("mission reader rejects unapproved authors, edits, other missions and replayed IDs", async () => {
@@ -295,6 +295,6 @@ test("mission channel status reports only visitor-saved non-secret settings", as
   assert.equal((await registered.github_mission_channel_status.execute()).configured,false);
   configureMissionChannel({allowed_authors:["owner","claude-bot"]});
   assert.deepEqual(await registered.github_mission_channel_status.execute(),{
-    configured:true,pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
+    configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","claude-bot"]
   });
 });
