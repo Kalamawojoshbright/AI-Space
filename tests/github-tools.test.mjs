@@ -27,6 +27,12 @@ test.afterEach(() => {
   else delete globalThis.sessionStorage;
 });
 
+function configureMissionChannel(overrides = {}) {
+  globalThis.sessionStorage.setItem("ai-space.mission-channel.config.v1", JSON.stringify({
+    pr_number:2, mission_id:"mission-001", allowed_authors:["owner"], ...overrides
+  }));
+}
+
 function actions() {
   const entries = [];
   registerGitHubActions({register: item => entries.push(item)});
@@ -221,18 +227,18 @@ test("PR mission tools read bounded comments and post only one mission block", a
     }
     throw new Error("Unexpected GitHub endpoint: "+method+" "+url);
   };
-  const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",pr_number:2,limit:10});
+  const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",limit:10});
   assert.equal(comments[0].id,9);
   const body="```aispace-mission\n{\"v\":1,\"id\":\"msg-00000001\",\"mission\":\"mission-001\",\"from\":\"chatgpt\",\"to\":\"claude\",\"type\":\"task\",\"body\":\"Review this change.\",\"refs\":[]}\n```";
-  const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",pr_number:2,body});
+  const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",body});
   assert.equal(posted.posted,true);
   assert.equal(posted.comment_id,10);
   assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","POST"]);
   await assert.rejects(registered.github_post_pr_mission_comment.execute({
-    owner:"owner",repo:"project",pr_number:2,body:"ordinary comment"
+    owner:"owner",repo:"project",body:"ordinary comment"
   }),/exactly one aispace-mission/);
   await assert.rejects(registered.github_post_pr_mission_comment.execute({
-    owner:"owner",repo:"project",pr_number:2,body:"```aispace-mission\n{\"v\":1}\n```"
+    owner:"owner",repo:"project",body:"```aispace-mission\n{\"v\":1}\n```"
   }),/fields are invalid/);
   assert.equal(calls.filter(x=>x[1]==="POST").length,1);
 });
