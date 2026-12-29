@@ -264,7 +264,7 @@
               <input id="github-token" type="password" maxlength="300" placeholder="Fine-grained GitHub token" autocomplete="new-password" spellcheck="false" required aria-label="GitHub fine-grained personal access token">
               <button class="button primary" type="submit" id="github-connect-button">Connect GitHub</button>
             </form>
-            <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
+            <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. Add Issues read to receive pull-request mission comments; add Issues write only if you want me to post them after your confirmation. PR comments are public. The token stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt.</p>
             <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
           </section>
           <section class="task-match-panel" aria-labelledby="mcp-tools-title">
