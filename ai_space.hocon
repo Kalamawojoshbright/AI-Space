@@ -78,6 +78,7 @@
         "website_github_write_file",
         "website_github_commit_files",
         "website_github_list_workflow_runs",
+        "website_github_mission_channel_status",
         "website_github_list_pr_mission_comments",
         "website_github_read_pr_mission_log",
         "website_github_post_pr_mission_comment",
