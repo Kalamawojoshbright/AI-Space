@@ -54,8 +54,7 @@ async function readPublicAsset(base,path,maxBytes) {
   if (url.origin!==new URL(base).origin) throw new Error("Asset URL escaped the configured AI Space origin.");
   const response=await fetch(url,{headers:{accept:"application/json"},redirect:"error"});
   if (!response.ok) throw new Error(`AI Space asset request failed (${response.status}).`);
-  const text=await response.text();
-  if (new TextEncoder().encode(text).byteLength>maxBytes) throw new Error("AI Space asset exceeded the gateway size limit.");
+  const text=await readLimited(response,maxBytes);
   return JSON.parse(text);
 }
 const tools=[
@@ -78,14 +77,17 @@ export default {
     if (length>MAX_BODY) return json({error:"Request body too large."},413,headers);
     let body;
     try {
-      const raw=await request.text();
-      if (new TextEncoder().encode(raw).byteLength>MAX_BODY) return json({error:"Request body too large."},413,headers);
+      const raw=await readLimited(request,MAX_BODY);
       body=JSON.parse(raw);
-    } catch (e) {\n      if (e instanceof Error && e.message.includes("size limit")) return json({error:"Request body too large."},413,headers);\n      return json(error(null,-32700,"Parse error"),400,headers);\n    }
+    } catch (e) {
+      if (e instanceof Error && e.message.includes("size limit")) return json({error:"Request body too large."},413,headers);
+      return json(error(null,-32700,"Parse error"),400,headers);
+    }
     if (!body || body.jsonrpc!=="2.0" || typeof body.method!=="string") return json(error(body?.id??null,-32600,"Invalid Request"),400,headers);
     if (body.method.startsWith("notifications/")) return new Response(null,{status:202,headers});
     const id=body.id ?? null;
-    const base=(env.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").replace(/\/$/,"");
+    const endpoint=new URL("/mcp",request.url).href;
+    const base=(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev").replace(/\/$/,"");
     try {
       if (body.method==="initialize") {
         return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,headers);
