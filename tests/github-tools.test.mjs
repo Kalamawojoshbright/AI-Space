@@ -223,7 +223,7 @@ test("PR mission tools read bounded comments and post only one mission block", a
   };
   const comments=await registered.github_list_pr_mission_comments.execute({owner:"owner",repo:"project",pr_number:2,limit:10});
   assert.equal(comments[0].id,9);
-  const body="```aispace-mission\n{\"v\":1,\"id\":\"msg-00000001\"}\n```";
+  const body="```aispace-mission\n{\"v\":1,\"id\":\"msg-00000001\",\"mission\":\"mission-001\",\"from\":\"chatgpt\",\"to\":\"claude\",\"type\":\"task\",\"body\":\"Review this change.\",\"refs\":[]}\n```";
   const posted=await registered.github_post_pr_mission_comment.execute({owner:"owner",repo:"project",pr_number:2,body});
   assert.equal(posted.posted,true);
   assert.equal(posted.comment_id,10);
