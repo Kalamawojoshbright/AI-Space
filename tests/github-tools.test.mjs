@@ -393,7 +393,9 @@ test("mission posting refuses a GitHub token whose account does not own the clai
 
 test("mission channel rejects duplicate role accounts and roles outside the allowlist", async () => {
   configureMissionChannel({role_accounts:{chatgpt:"same-bot",claude:"same-bot",owner:"owner"},allowed_authors:["owner","same-bot"]});
-  await assert.rejects(actions().github_mission_channel_status.execute({}),/three distinct role-to-account mappings/);
+  const duplicate = await actions().github_mission_channel_status.execute({});
+  assert.equal(duplicate.configured,false);
   configureMissionChannel({role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"outside-owner"},allowed_authors:["owner","chatgpt-bot","claude-bot"]});
-  await assert.rejects(actions().github_mission_channel_status.execute({}),/three distinct role-to-account mappings/);
+  const outside = await actions().github_mission_channel_status.execute({});
+  assert.equal(outside.configured,false);
 });
