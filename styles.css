@@ -839,3 +839,26 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 @media(min-width:900px){
   #agent-app .assistant-agent-rail-content{max-height:620px;overflow:auto}
 }
+
+
+/* Integration evidence panel — compact companion to the live activity feed */
+.integration-evidence-panel{margin-top:13px;padding:12px;border:1px solid rgba(130,168,207,.17);border-radius:12px;background:rgba(7,17,30,.72);min-width:0}
+.integration-evidence-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.integration-evidence-heading strong{display:block;font-size:11px;color:#e4efff}
+.integration-evidence-heading small{display:block;margin-top:3px;font-size:9px;color:#8399b2}
+.integration-evidence-summary{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.integration-evidence-count{padding:4px 8px;border:1px solid rgba(132,171,211,.2);border-radius:99px;font:9px ui-monospace,monospace;color:#b7c9dd}
+.integration-evidence-count[data-status="success"]{color:#8ce5bd;border-color:rgba(100,217,165,.28)}
+.integration-evidence-count[data-status="error"]{color:#ffabb0;border-color:rgba(255,146,153,.28)}
+.integration-evidence-count[data-status="blocked"]{color:#f5d18a;border-color:rgba(244,195,111,.28)}
+.integration-evidence-list{display:flex;flex-direction:column;gap:7px;max-height:190px;overflow:auto}
+.integration-evidence-item{display:grid;grid-template-columns:7px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px;border-radius:8px;background:rgba(18,34,54,.72)}
+.integration-evidence-item strong{display:block;font:10px ui-monospace,monospace;color:#dce9f8;overflow-wrap:anywhere}
+.integration-evidence-item small{display:block;margin-top:3px;font-size:9px;color:#8399b2;overflow-wrap:anywhere}
+.integration-evidence-dot{width:6px;height:6px;margin-top:4px;border-radius:50%;background:#8bb4ff}
+.integration-evidence-item[data-status="success"] .integration-evidence-dot{background:#64d9a5}
+.integration-evidence-item[data-status="error"] .integration-evidence-dot{background:#ff9299}
+.integration-evidence-item[data-status="blocked"] .integration-evidence-dot{background:#f4c36f}
+.integration-evidence-state{font-size:8px;letter-spacing:.08em;color:#9db0c5}
+.integration-evidence-note{margin:9px 0 0;font-size:9px;line-height:1.5;color:#7489a2}
+@media(max-width:520px){.integration-evidence-panel{padding:10px}.integration-evidence-item{grid-template-columns:7px minmax(0,1fr)}.integration-evidence-state{grid-column:2}}
