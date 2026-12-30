@@ -32,7 +32,7 @@ async function captureRequest(baseUrl, model) {
   }
 }
 
-test("DeepSeek tool requests explicitly disable thinking until reasoning round-trip is supported", async () => {
+test("DeepSeek tool requests use the documented non-thinking mode", async () => {
   const request = await captureRequest("https://api.deepseek.com", "deepseek-flash");
   assert.equal(request.url, "https://api.deepseek.com/chat/completions");
   assert.deepEqual(request.body.thinking, { type: "disabled" });
