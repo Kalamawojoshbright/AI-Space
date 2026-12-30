@@ -42,6 +42,9 @@ export function recordIntegrationEvidence(input, storage=globalThis.localStorage
     const entries = readEntries(storage);
     entries.push(entry);
     storage.setItem(STORAGE_KEY,JSON.stringify(entries.slice(-MAX_ENTRIES)));
+    if (typeof CustomEvent === "function" && typeof globalThis.dispatchEvent === "function") {
+      globalThis.dispatchEvent(new CustomEvent("ai-space-integration-evidence"));
+    }
     return {saved:true,entry};
   } catch { return {saved:false,reason:"storage-write-failed"}; }
 }
