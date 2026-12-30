@@ -19,7 +19,7 @@ test("DeepSeek and Kimi presets use their documented OpenAI-compatible endpoints
     {
       router: "https://api.moonshot.ai/v1",
       model: "kimi-k3.1-pro",
-      keyUrl: "https://platform.moonshot.ai/console/api-keys",
+      keyUrl: "https://platform.kimi.ai/docs/get-your-api-key",
     },
   );
 });
