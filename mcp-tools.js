@@ -71,6 +71,16 @@ export async function connectMcpServer(urlValue, headerName = "Authorization", h
   return {origin:new URL(url).origin,toolCount:tools.length};
 }
 
+export async function testMcpConnection() {
+  const config=readConfig();
+  if(!config?.url) return {connected:false,reason:"not-connected"};
+  const url=validateMcpUrl(config.url);
+  const headers={};
+  for(const [name,value] of Object.entries(config.headers || {})) Object.assign(headers,validateHeader(name,value));
+  const client=new McpClient({url,headers,timeoutMs:8000});
+  const tools=await client.listTools();
+  return {connected:true,origin:new URL(url).origin,toolCount:Array.isArray(tools)?tools.length:0};
+}
 export function disconnectMcpServer() {
   try { globalThis.sessionStorage?.removeItem(STORAGE_KEY); } catch {}
   activeClient = null;
