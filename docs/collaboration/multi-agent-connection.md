@@ -60,6 +60,7 @@ AI Space does not need to own a Gemini, DeepSeek, Kimi, Grok or Claude model key
 - [ ] Verify a real independent Claude reply through the configured mission channel.
 - [x] Add DeepSeek and Kimi direct-API presets plus Grok through OpenRouter to AI model settings.
 - [ ] Add live provider connection health checks to the settings UI.
+- [x] Preserve streamed `reasoning_content` and OpenRouter `reasoning_details` across provider tool turns.
 - [ ] Add a native xAI Responses adapter; the current shared LLM client uses Chat Completions.
 - [ ] Add a provider-neutral external-agent onboarding flow with verified-client capability flags.
 
