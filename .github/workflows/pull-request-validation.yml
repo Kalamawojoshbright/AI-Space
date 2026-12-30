@@ -1,8 +1,12 @@
 name: Validate AI Space pull requests
 
 on:
+  push:
+    branches: [feat/universal-agent-connections]
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feat/mission-channel-pr-comments
     paths:
       - "index.html"
       - "README.md"
