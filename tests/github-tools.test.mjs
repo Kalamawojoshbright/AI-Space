@@ -251,7 +251,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
-    if(url.endsWith("/issues/2/comments?per_page=100&page=1")) return json([{
+    if(url.includes("/issues/2/comments?") && url.includes("page=1")) return json([{
       id:9,user:{login:"claude-bot"},body,created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
     }]);
     throw new Error("Unexpected endpoint "+url);
@@ -274,7 +274,7 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
   const make=(id,overrides={})=>({id,user:{login:"claude-bot"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
-    if(url.endsWith("/issues/2/comments?per_page=100&page=1")) return json([
+    if(url.includes("/issues/2/comments?") && url.includes("page=1")) return json([
       make("msg-00000001",{user:{login:"stranger"}}),
       make("msg-00000002",{updated_at:"2026-12-29T11:00:00Z"}),
       make("msg-00000003",{body:body.replace("mission-001","mission-002")}),
@@ -323,7 +323,8 @@ test("mission reply polling returns only an allowlisted, correlated reply", asyn
   const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
   globalThis.fetch = async url => {
     if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
-    assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100&page=1");
+    assert.ok(url.startsWith("https://api.github.com/repos/owner/project/issues/2/comments?"));
+    assert.ok(url.includes("sort=created&direction=desc&page=1"));
     return json([
       {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
       {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"claude-bot"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
