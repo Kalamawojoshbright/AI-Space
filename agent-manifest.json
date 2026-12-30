@@ -18,7 +18,9 @@
         "software-builder",
         "open-source-discovery",
         "tool-evaluation",
-        "capability-matching"
+        "capability-matching",
+        "compatibility-assessment",
+        "integration-readiness"
       ],
       "sample_queries": [
         "Find agentic websites that can inspect or secure other agents.",
@@ -39,7 +41,8 @@
         "Connect an MCP server and use one of its tools after asking me.",
         "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step.",
         "Find open-source tools that AI Space can adapt without copying their interfaces.",
-        "Recommend reusable open-source components for a task and explain licence and integration checks."
+        "Recommend reusable open-source components for a task and explain licence and integration checks.",
+        "Assess whether a discovered tool fits my declared runtime and produce a safe compatibility test plan."
       ]
     }
   ],
@@ -147,7 +150,9 @@
       "team_submit_artifact",
       "team_close_room",
       "discover_open_tools",
-      "recommend_open_tools"
+      "recommend_open_tools",
+      "list_compatibility_profiles",
+      "assess_tool_compatibility"
     ]
   }
 }
