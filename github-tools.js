@@ -215,13 +215,14 @@ async function fetchMissionCommentHistory(root, prNumber, maxPages = 5) {
   let pagesFetched = 0;
   let mayBeTruncated = false;
   for (let page = 1; page <= maxPages; page++) {
-    const rows = await githubRequest(root + "/issues/" + prNumber + "/comments?per_page=100&page=" + page);
+    const rows = await githubRequest(root + "/issues/" + prNumber + "/comments?per_page=100&sort=created&direction=desc&page=" + page);
     if (!Array.isArray(rows)) throw new Error("GitHub returned an invalid mission comment page.");
     pagesFetched++;
     comments.push(...rows);
     if (rows.length < 100) break;
     if (page === maxPages) mayBeTruncated = true;
   }
+  comments.sort((a,b) => String(a.created_at || "").localeCompare(String(b.created_at || "")) || Number(a.id || 0) - Number(b.id || 0));
   return {comments, pagesFetched, mayBeTruncated};
 }
 
