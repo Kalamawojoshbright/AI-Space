@@ -201,6 +201,12 @@ export class LlmClient {
     let finishReason = null;
     let usage = null;
     let model = null;
+    // Keep provider reasoning metadata internal to the tool loop. Kimi and DeepSeek
+    // require reasoning_content to be replayed; OpenRouter reasoning models require
+    // the complete reasoning_details sequence. These fields are never rendered as chat text.
+    let reasoningContent = "";
+    let hasReasoningDetails = false;
+    const reasoningDetailsByKey = new Map();
 
     const handleChunk = (json) => {
       if (json.model) model = json.model;
@@ -208,6 +214,32 @@ export class LlmClient {
       const choice = json.choices?.[0];
       if (!choice) return;
       const delta = choice.delta || {};
+      if (typeof delta.reasoning_content === "string") reasoningContent += delta.reasoning_content;
+      if (Array.isArray(delta.reasoning_details)) {
+        hasReasoningDetails = true;
+        for (const detail of delta.reasoning_details) {
+          if (!detail || typeof detail !== "object") continue;
+          const key = Number.isInteger(detail.index)
+            ? `index:${detail.index}`
+            : detail.id ? `id:${detail.id}` : `anonymous:${reasoningDetailsByKey.size}`;
+          const previous = reasoningDetailsByKey.get(key);
+          if (!previous) {
+            reasoningDetailsByKey.set(key, { ...detail });
+            continue;
+          }
+          for (const [field, value] of Object.entries(detail)) {
+            if (typeof value !== "string") {
+              if (previous[field] === undefined || previous[field] === null) previous[field] = value;
+              continue;
+            }
+            if (field === "text" || field === "summary" || field === "data") {
+              previous[field] = (previous[field] || "") + value;
+            } else if (previous[field] === undefined || previous[field] === null) {
+              previous[field] = value;
+            }
+          }
+        }
+      }
       if (delta.content) {
         content += delta.content;
         if (!signal?.aborted) {
@@ -257,7 +289,17 @@ export class LlmClient {
     // A call with no arguments can arrive as ""; send it back as valid JSON.
     for (const t of toolCalls) if (t && !t.function.arguments.trim()) t.function.arguments = "{}";
 
-    return { content, toolCalls: toolCalls.filter(Boolean), finishReason, usage, model };
+    const reasoningDetails = [...reasoningDetailsByKey.values()]
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+    return {
+      content,
+      toolCalls: toolCalls.filter(Boolean),
+      finishReason,
+      usage,
+      model,
+      ...(reasoningContent ? { reasoningContent } : {}),
+      ...(hasReasoningDetails ? { reasoningDetails } : {}),
+    };
   }
 
   /**
