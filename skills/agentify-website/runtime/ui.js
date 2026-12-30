@@ -88,7 +88,7 @@ export const API_KEY_PROVIDERS = [
   },
   {
     name: "Kimi (Moonshot)",
-    keyUrl: "https://platform.moonshot.ai/console/api-keys",
+    keyUrl: "https://platform.kimi.ai/docs/get-your-api-key",
     router: "https://api.moonshot.ai/v1",
     model: "kimi-k3.1-pro",
     // Kimi keys also use a generic sk- shape, so detection by prefix is ambiguous.
