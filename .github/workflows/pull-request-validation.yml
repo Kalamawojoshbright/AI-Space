@@ -2,12 +2,13 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel]
   pull_request:
     branches:
       - main
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
+      - feat/integration-evidence-ledger
     paths:
       - "index.html"
       - "README.md"
