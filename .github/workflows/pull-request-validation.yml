@@ -1,6 +1,9 @@
 name: Validate AI Space pull requests
 
 on:
+  push:
+    branches:
+      - feat/mission-channel-pr-comments
   pull_request:
     branches:
       - main
