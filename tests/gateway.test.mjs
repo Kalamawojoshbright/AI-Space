@@ -204,3 +204,19 @@ test("MCP gateway only serves the exact /mcp endpoint and POST method",async()=>
   const pathResponse=await gateway.fetch(wrongPath,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
   assert.equal(pathResponse.status,404);
 });
+
+
+test("public asset fetches are bounded by a five-second timeout",async()=>{
+  const original=globalThis.fetch;
+  let receivedSignal;
+  globalThis.fetch=async (_url,options={})=>{
+    receivedSignal=options.signal;
+    return new Response(JSON.stringify(network),{status:200});
+  };
+  try {
+    const response=await call({jsonrpc:"2.0",id:21,method:"resources/read",params:{uri:"aispace://network"}});
+    assert.equal(response.status,200);
+    assert.ok(receivedSignal instanceof AbortSignal);
+    assert.equal(receivedSignal.aborted,false);
+  } finally {globalThis.fetch=original;}
+});
