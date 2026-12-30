@@ -76,6 +76,25 @@ export const API_KEY_PROVIDERS = [
     keyPrefixes: ["gsk_"],
     accessNote: "Free tier",
   },
+  {
+    name: "DeepSeek",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+    router: "https://api.deepseek.com",
+    model: "deepseek-flash",
+    // DeepSeek keys use a generic sk- shape shared by other providers. Do not guess
+    // the provider from the key prefix; retain this preset only when the visitor selects it.
+    keyPrefixes: [],
+    accessNote: "API key required",
+  },
+  {
+    name: "Kimi (Moonshot)",
+    keyUrl: "https://platform.moonshot.ai/console/api-keys",
+    router: "https://api.moonshot.ai/v1",
+    model: "kimi-k3.1-pro",
+    // Kimi keys also use a generic sk- shape, so detection by prefix is ambiguous.
+    keyPrefixes: [],
+    accessNote: "API key required",
+  },
   // The Connect with OpenRouter button (openrouter-connect.js) gets a key without pasting.
   // This entry is for a pasted OpenRouter key, and it lets the panel recognize either one.
   {
@@ -1506,15 +1525,23 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     if (provider && provider !== formProvider) {
       applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
     } else if (!provider && key) {
-      // Another provider's settings must not stay with this key, and a real key never goes
-      // to the mock. Then show the Provider URL and Model fields and ask for a check.
-      if (formProvider) clearProviderDefaults(formProvider);
-      if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
-      // An unknown key must not go to the router this site pays for. An empty box means
-      // "use the configured default", which with a key is byok_router.
-      if (isPublisherFundedRouter(manifest, routerEl.value.trim())) routerEl.value = "";
-      root.querySelector(".ns-settings-advanced").open = true;
-      setProfileHint(unrecognizedKeyMessage());
+      // Some providers use indistinguishable key prefixes (for example sk-). If the
+      // visitor explicitly selected one of those presets, keep its router/model instead
+      // of guessing from the key. A recognized key from another provider still replaces it.
+      if (formProvider && formProvider.keyPrefixes.length === 0) {
+        root.querySelector(".ns-settings-advanced").open = true;
+        setProfileHint(`${formProvider.name} selected. Check the provider and model, then save.`);
+      } else {
+        // Another provider's settings must not stay with this key, and a real key never goes
+        // to the mock. Then show the Provider URL and Model fields and ask for a check.
+        if (formProvider) clearProviderDefaults(formProvider);
+        if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
+        // An unknown key must not go to the router this site pays for. An empty box means
+        // "use the configured default", which with a key is byok_router.
+        if (isPublisherFundedRouter(manifest, routerEl.value.trim())) routerEl.value = "";
+        root.querySelector(".ns-settings-advanced").open = true;
+        setProfileHint(unrecognizedKeyMessage());
+      }
     } else if (!key && needsByok) {
       setProfileHint(setupMessage, "warn");
     }
