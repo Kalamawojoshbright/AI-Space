@@ -432,3 +432,29 @@ test("mission history reads multiple pages in order and reports pagination", asy
   assert.ok(requested.every(url=>url.includes("sort=created&direction=desc")));
   assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
 });
+
+
+test("mission history stops at five pages and flags possible truncation", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const requested = [];
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    requested.push(url);
+    const page = Number(new URL(url).searchParams.get("page"));
+    return json(Array.from({length:100},(_,i)=>({
+      id:String(page*1000+i),
+      body:"ordinary comment",
+      user:{login:"owner"},
+      created_at:"2026-12-30T10:00:00Z",
+      updated_at:"2026-12-30T10:00:00Z"
+    })));
+  };
+  const log = await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.pages_fetched,5);
+  assert.equal(log.comments_fetched,500);
+  assert.equal(log.may_be_truncated,true);
+  assert.equal(log.accepted.length,0);
+  assert.equal(requested.length,5);
+  assert.ok(requested.every(url=>url.includes("direction=desc")));
+});
