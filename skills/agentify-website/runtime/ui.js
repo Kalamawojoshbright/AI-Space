@@ -95,6 +95,16 @@ export const API_KEY_PROVIDERS = [
     keyPrefixes: [],
     accessNote: "API key required",
   },
+  // Grok uses OpenRouter here because xAI's native Responses API is not yet handled by
+  // this runtime's Chat Completions client. The visitor still authenticates with OpenRouter.
+  {
+    name: "Grok via OpenRouter",
+    keyUrl: "https://openrouter.ai/settings/keys",
+    router: OpenRouterConnect.ROUTER,
+    model: "x-ai/grok-4.7",
+    keyPrefixes: [],
+    accessNote: "OpenRouter key; usage may cost",
+  },
   // The Connect with OpenRouter button (openrouter-connect.js) gets a key without pasting.
   // This entry is for a pasted OpenRouter key, and it lets the panel recognize either one.
   {
@@ -1523,7 +1533,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const key = keyEl.value.trim();
     const provider = providerForApiKey(key);
     if (provider && provider !== formProvider) {
-      applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+      // Multiple model presets can share one router (for example Grok via OpenRouter).
+      // Recognizing the router's key should not erase the model the visitor just selected.
+      if (formProvider && formProvider.router === provider.router) {
+        setProfileHint(`${formProvider.name} selected. The provider key is recognized; keep the selected model and save.`);
+      } else {
+        applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+      }
     } else if (!provider && key) {
       // Some providers use indistinguishable key prefixes (for example sk-). If the
       // visitor explicitly selected one of those presets, keep its router/model instead
