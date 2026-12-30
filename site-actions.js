@@ -1,5 +1,6 @@
 import { getOpenToolCatalog, recommendOpenTools } from "./tool-atlas.js";
 import { assessToolCompatibility, listCompatibilityProfiles } from "./compatibility-lab.js";
+import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
@@ -39,6 +40,7 @@ function trackedRegistry(actions) {
             } else if (name.startsWith("inspect_")) category = "inspection";
             else if (name.startsWith("get_agent_directory") || name.startsWith("recommend_agents")) category = "discovery";
             rememberToolCall({category,toolName:name,peerOrigin,status,durationMs:Date.now()-started});
+            recordIntegrationEvidence({category,toolName:name,peerOrigin,status,durationMs:Date.now()-started});
           }
         }
       });
@@ -257,6 +259,30 @@ export function registerActions(actions) {
     execute: args => inspectAgentSite(args.url)
   });
 
+
+  actions.register({
+    name: "list_integration_evidence",
+    description: "Read recent browser-local integration attempt records, filtered by category or outcome. Records contain tool names, origins, timestamps and durations only; no request bodies, credentials or raw tool output.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: 200 },
+        category: { type: "string", enum: ["local","github","browser","mcp","inspection","discovery","integration"] },
+        status: { type: "string", enum: ["success","error","blocked"] }
+      },
+      additionalProperties: false
+    },
+    execute: args => listIntegrationEvidence(args)
+  });
+
+  actions.register({
+    name: "get_integration_summary",
+    description: "Summarize recorded integration attempts by outcome, category and tool. This is local telemetry, not an external system health check or proof of correctness.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => summarizeIntegrationEvidence()
+  });
 
   actions.register({
     name: "discover_open_tools",

@@ -21,7 +21,8 @@
       "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step.",
       "Find open-source tools that AI Space can adapt without copying their interfaces.",
       "Recommend reusable open-source components for a task and explain licence and integration checks.",
-      "Assess whether a discovered tool fits my declared runtime and produce a safe compatibility test plan."
+      "Assess whether a discovered tool fits my declared runtime and produce a safe compatibility test plan.",
+      "Show the evidence ledger for actual tool connections and recent outcomes."
     ]
   },
   "llm_config": {
@@ -119,7 +120,9 @@
         "website_discover_open_tools",
         "website_recommend_open_tools",
         "website_list_compatibility_profiles",
-        "website_assess_tool_compatibility"
+        "website_assess_tool_compatibility",
+        "website_list_integration_evidence",
+        "website_get_integration_summary"
       ]
     },
     {
