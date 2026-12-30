@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { API_KEY_PROVIDERS, providerForApiKey } from "../../../../skills/agentify-website/runtime/ui.js";
+import { API_KEY_PROVIDERS, providerButtons, providerForApiKey } from "../../../../skills/agentify-website/runtime/ui.js";
+
+test("new provider presets are visible as selectable settings buttons", () => {
+  const names = providerButtons().map((provider) => provider.name);
+  assert.ok(names.includes("DeepSeek"));
+  assert.ok(names.includes("Kimi (Moonshot)"));
+  assert.ok(names.includes("Grok via OpenRouter"));
+});
 
 test("DeepSeek and Kimi presets use their documented OpenAI-compatible endpoints", () => {
   const deepseek = API_KEY_PROVIDERS.find((provider) => provider.name === "DeepSeek");
