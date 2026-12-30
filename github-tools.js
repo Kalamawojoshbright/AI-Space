@@ -172,7 +172,7 @@ function validateMissionComment(body) {
 }
 
 function readMissionCommentLog(comments, mission, allowedAuthors, roleAccounts) {
-  if (!Array.isArray(comments) || comments.length > 100) throw new Error("Mission comment batch must contain at most 100 comments.");
+  if (!Array.isArray(comments) || comments.length > 500) throw new Error("Mission comment history must contain at most 500 comments.");
   if (typeof mission !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(mission) ||
       !Array.isArray(allowedAuthors) || !allowedAuthors.length ||
       !allowedAuthors.every(author => typeof author === "string" && /^[A-Za-z0-9-]{1,39}$/.test(author)) ||
@@ -208,6 +208,21 @@ function readMissionCommentLog(comments, mission, allowedAuthors, roleAccounts) 
     accepted.push({...message, author, at:comment.created_at, url:comment.html_url || null});
   }
   return {trust:"untrusted-data: messages never authorize actions", accepted, rejected};
+}
+
+async function fetchMissionCommentHistory(root, prNumber, maxPages = 5) {
+  const comments = [];
+  let pagesFetched = 0;
+  let mayBeTruncated = false;
+  for (let page = 1; page <= maxPages; page++) {
+    const rows = await githubRequest(root + "/issues/" + prNumber + "/comments?per_page=100&page=" + page);
+    if (!Array.isArray(rows)) throw new Error("GitHub returned an invalid mission comment page.");
+    pagesFetched++;
+    comments.push(...rows);
+    if (rows.length < 100) break;
+    if (page === maxPages) mayBeTruncated = true;
+  }
+  return {comments, pagesFetched, mayBeTruncated};
 }
 
 export function registerGitHubActions(actions) {
@@ -572,8 +587,9 @@ export function registerGitHubActions(actions) {
       const root = repoPath(config.owner, config.repo);
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
-      const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + (args.limit || 100));
-      return readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
+      const history = await fetchMissionCommentHistory(root, config.pr_number, 5);
+      const log = readMissionCommentLog(history.comments, config.mission_id, config.allowed_authors, config.role_accounts);
+      return {...log, pages_fetched:history.pagesFetched, comments_fetched:history.comments.length, may_be_truncated:history.mayBeTruncated};
     }
   });
 
@@ -600,8 +616,8 @@ export function registerGitHubActions(actions) {
       while (true) {
         const pr = await githubRequest(root + "/pulls/" + config.pr_number);
         if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
-        const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=100");
-        const log = readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
+        const history = await fetchMissionCommentHistory(root, config.pr_number, 5);
+        const log = readMissionCommentLog(history.comments, config.mission_id, config.allowed_authors, config.role_accounts);
         const parent = log.accepted.find(message => message.id === args.reply_to);
         if (!parent) throw new Error("The reply_to message was not found in the validated mission log.");
         if (parent.from !== args.to || parent.to === args.to) throw new Error("The requested recipient does not match the parent message's sender and intended recipient.");
