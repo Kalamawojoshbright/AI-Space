@@ -48,10 +48,11 @@ window.addEventListener("hashchange", () => activateView(location.hash.slice(1),
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
-import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
-import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
+import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
+import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
+import { runSafeIntegrationChecks } from "./integration-checks.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -141,6 +142,38 @@ function make(tag, className, text) {
 }
 
 
+function renderIntegrationChecks(result) {
+  const root=$("#integration-check-results");
+  if(!root) return;
+  root.replaceChildren();
+  if(!result?.checks?.length) return;
+  for(const check of result.checks) {
+    const item=make("div","integration-check-item");
+    item.dataset.status=check.status;
+    const copy=make("div","integration-check-copy");
+    copy.append(make("strong","",check.name),make("small","",check.detail));
+    item.append(copy,make("span","integration-check-state",check.status.replaceAll("-"," ").toUpperCase()));
+    root.append(item);
+  }
+  root.append(make("p","integration-check-time","Checked "+new Date(result.checkedAt).toLocaleTimeString()+" · read-only checks"));
+}
+$("#integration-run-checks")?.addEventListener("click",async event=>{
+  const button=event.currentTarget;
+  const root=$("#integration-check-results");
+  button.disabled=true;
+  button.textContent="Checking…";
+  if(root) root.replaceChildren(make("p","ai-live-empty","Checking only the connections already saved in this tab…"));
+  try {
+    const result=await runSafeIntegrationChecks({githubCheck:testGitHubConnection,mcpCheck:testMcpConnection});
+    renderIntegrationChecks(result);
+    renderIntegrationEvidence();
+  } catch(error) {
+    if(root) root.replaceChildren(make("p","ai-live-empty","Checks could not finish: "+String(error?.message||error).slice(0,180)));
+  } finally {
+    button.disabled=false;
+    button.textContent="Run safe checks";
+  }
+});
 function renderIntegrationEvidence() {
   const summaryRoot=$("#integration-evidence-summary");
   const listRoot=$("#integration-evidence-list");
