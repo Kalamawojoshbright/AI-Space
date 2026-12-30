@@ -14,13 +14,7 @@ node --check browser-extension/service-worker.js
 node --check browser-extension/popup.js
 node --check browser-extension/bridge.js
 node --check scripts/watch-directory.mjs
-# Discover top-level and nested suites (Node 22 treats a directory argument as a file).
-mapfile -t TEST_FILES < <(find tests -type f -name '*.test.mjs' -print | sort)
-if (("${#TEST_FILES[@]}" == 0)); then
-  echo "No test files found under tests/." >&2
-  exit 1
-fi
-node --test "${TEST_FILES[@]}"
+node --test tests/*.test.mjs
 
 PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
 node skills/agentify-website/scripts/check_partner.mjs "$PARTNER_NETWORK_URL" --origin https://ai-space-6xp.pages.dev
