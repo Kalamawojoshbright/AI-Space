@@ -155,7 +155,10 @@
       "list_compatibility_profiles",
       "assess_tool_compatibility",
       "list_integration_evidence",
-      "get_integration_summary"
+      "get_integration_summary",
+      "issue_agent_identity_challenge",
+      "verify_agent_identity_proof",
+      "list_agent_identity_proofs"
     ]
   }
 }
