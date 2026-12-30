@@ -826,7 +826,14 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
         answered = true;
         break;
       }
-      messages.push({ role: "assistant", content: res.content || null, tool_calls: res.toolCalls });
+      const assistantToolMessage = {
+        role: "assistant",
+        content: res.content || null,
+        tool_calls: res.toolCalls,
+      };
+      if (res.reasoningContent) assistantToolMessage.reasoning_content = res.reasoningContent;
+      if (Array.isArray(res.reasoningDetails)) assistantToolMessage.reasoning_details = res.reasoningDetails;
+      messages.push(assistantToolMessage);
       const calls = res.toolCalls.map((tc) => {
         let args = {};
         try { args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {}; }

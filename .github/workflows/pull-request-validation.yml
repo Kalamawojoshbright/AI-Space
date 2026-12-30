@@ -1,6 +1,8 @@
 name: Validate AI Space pull requests
 
 on:
+  push:
+    branches: [feat/universal-agent-connections]
   pull_request:
     branches:
       - main

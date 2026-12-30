@@ -76,6 +76,35 @@ export const API_KEY_PROVIDERS = [
     keyPrefixes: ["gsk_"],
     accessNote: "Free tier",
   },
+  {
+    name: "DeepSeek",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+    router: "https://api.deepseek.com",
+    model: "deepseek-flash",
+    // DeepSeek keys use a generic sk- shape shared by other providers. Do not guess
+    // the provider from the key prefix; retain this preset only when the visitor selects it.
+    keyPrefixes: [],
+    accessNote: "API key; usage billed",
+  },
+  {
+    name: "Kimi (Moonshot)",
+    keyUrl: "https://platform.kimi.ai/docs/get-your-api-key",
+    router: "https://api.moonshot.ai/v1",
+    model: "kimi-k3.1-pro",
+    // Kimi keys also use a generic sk- shape, so detection by prefix is ambiguous.
+    keyPrefixes: [],
+    accessNote: "API key; top-up required for K3.1 Pro",
+  },
+  // Grok uses OpenRouter here because xAI's native Responses API is not yet handled by
+  // this runtime's Chat Completions client. The visitor still authenticates with OpenRouter.
+  {
+    name: "Grok via OpenRouter",
+    keyUrl: "https://openrouter.ai/settings/keys",
+    router: OpenRouterConnect.ROUTER,
+    model: "x-ai/grok-4.7",
+    keyPrefixes: [],
+    accessNote: "OpenRouter key; paid usage",
+  },
   // The Connect with OpenRouter button (openrouter-connect.js) gets a key without pasting.
   // This entry is for a pasted OpenRouter key, and it lets the panel recognize either one.
   {
@@ -466,9 +495,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           <label>Provider URL (optional) <input id="ns-router" placeholder="Uses the configured default"></label>
           <div id="ns-router-hint" class="ns-hint"></div>
           <div class="ns-profile-actions">
+            <button id="ns-test-connection" class="ghost" type="button">Check provider connection</button>
             <button id="ns-save-profile" class="ghost">Save setup</button>
             <button id="ns-delete-profile" class="ghost">Delete setup</button>
           </div>
+          <div class="ns-hint">Connection check sends a lightweight GET request to the selected provider's /models endpoint. It does not generate a response or verify tool calling.</div>
         </div>
       </details>
       <div id="ns-profile-hint" class="ns-hint">
@@ -1504,17 +1535,31 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const key = keyEl.value.trim();
     const provider = providerForApiKey(key);
     if (provider && provider !== formProvider) {
-      applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+      // Multiple model presets can share one router (for example Grok via OpenRouter).
+      // Recognizing the router's key should not erase the model the visitor just selected.
+      if (formProvider && formProvider.router === provider.router) {
+        setProfileHint(`${formProvider.name} selected. The provider key is recognized; keep the selected model and save.`);
+      } else {
+        applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+      }
     } else if (!provider && key) {
-      // Another provider's settings must not stay with this key, and a real key never goes
-      // to the mock. Then show the Provider URL and Model fields and ask for a check.
-      if (formProvider) clearProviderDefaults(formProvider);
-      if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
-      // An unknown key must not go to the router this site pays for. An empty box means
-      // "use the configured default", which with a key is byok_router.
-      if (isPublisherFundedRouter(manifest, routerEl.value.trim())) routerEl.value = "";
-      root.querySelector(".ns-settings-advanced").open = true;
-      setProfileHint(unrecognizedKeyMessage());
+      // Some providers use indistinguishable key prefixes (for example sk-). If the
+      // visitor explicitly selected one of those presets, keep its router/model instead
+      // of guessing from the key. A recognized key from another provider still replaces it.
+      if (formProvider && formProvider.keyPrefixes.length === 0) {
+        root.querySelector(".ns-settings-advanced").open = true;
+        setProfileHint(`${formProvider.name} selected. Check the provider and model, then save.`);
+      } else {
+        // Another provider's settings must not stay with this key, and a real key never goes
+        // to the mock. Then show the Provider URL and Model fields and ask for a check.
+        if (formProvider) clearProviderDefaults(formProvider);
+        if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
+        // An unknown key must not go to the router this site pays for. An empty box means
+        // "use the configured default", which with a key is byok_router.
+        if (isPublisherFundedRouter(manifest, routerEl.value.trim())) routerEl.value = "";
+        root.querySelector(".ns-settings-advanced").open = true;
+        setProfileHint(unrecognizedKeyMessage());
+      }
     } else if (!key && needsByok) {
       setProfileHint(setupMessage, "warn");
     }
@@ -1570,6 +1615,41 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     }
     refreshProfileOptions(id);
     refreshHint();
+  });
+  root.querySelector("#ns-test-connection")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const router = routerEl.value.trim();
+    const key = keyEl.value.trim();
+    if (!key || key === "demo") {
+      setProfileHint("Enter the selected provider's API key before checking the connection.", "warn");
+      keyEl.focus();
+      return;
+    }
+    if (!router || isMockRouter(router)) {
+      setProfileHint("Choose a real Provider URL before checking the connection.", "warn");
+      root.querySelector(".ns-settings-advanced").open = true;
+      return;
+    }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Checking…";
+    setProfileHint("Checking the provider's model-list endpoint. No model generation is being requested.");
+    try {
+      const models = await fetchAvailableModels(router, key);
+      if (Array.isArray(models)) {
+        setProfileHint(
+          models.length
+            ? `Provider endpoint responded successfully and listed ${models.length} model(s). This verifies /models access only; a real reply is still needed to verify generation and tools.`
+            : "Provider endpoint responded, but returned no model IDs. Enter a model published for your account, then try Save and start.",
+          models.length ? "" : "warn",
+        );
+      } else {
+        setProfileHint("Could not verify /models. The provider may not expose that endpoint or may block browser requests; this does not prove the key is invalid. Save and start performs the real model check.", "warn");
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   });
   saveProfileBtn.addEventListener("click", () => {
     saveCurrentProfile();
