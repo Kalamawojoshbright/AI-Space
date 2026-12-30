@@ -2,11 +2,12 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab]
   pull_request:
     branches:
       - main
       - feat/mission-channel-pr-comments
+      - feat/ai-space-tool-atlas
     paths:
       - "index.html"
       - "README.md"
@@ -20,6 +21,8 @@ on:
       - "agent-audit.js"
       - "memory-store.js"
       - "team-store.js"
+      - "tool-atlas.js"
+      - "compatibility-lab.js"
       - "agent-manifest.json"
       - "_headers"
       - "bridge/**"
