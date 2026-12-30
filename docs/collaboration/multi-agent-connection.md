@@ -63,3 +63,17 @@ AI Space does not need to own a Gemini, DeepSeek, Kimi, Grok or Claude model key
 - [ ] Add a provider-neutral external-agent onboarding flow with verified-client capability flags.
 
 The unchecked items are not complete. Do not mark an agent connected until an end-to-end test proves it.
+
+## Current AI Space MCP discovery endpoint
+
+The current connection panel publishes this separately deployed remote MCP endpoint:
+
+`https://ai-space-connection-gateway.ugaecho.workers.dev/mcp`
+
+In a client that supports remote MCP over Streamable HTTP, add that exact endpoint and call:
+
+- `ai_space_get_identity`
+- `ai_space_get_capabilities`
+- `ai_space_get_connection_guide`
+
+This is a read-only discovery gateway. A successful discovery call does not prove that the external AI can use the full AI Space website toolset or exchange GitHub mission comments. Those require their own supported connection and permissions. If the endpoint is changed or redeployed, update both the connection panel in `index.html` / `site.js` and this guide.
