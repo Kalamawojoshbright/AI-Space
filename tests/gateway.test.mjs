@@ -206,9 +206,11 @@ test("MCP gateway only serves the exact /mcp endpoint and POST method",async()=>
 });
 
 
-test("public asset fetches are bounded by a five-second timeout",async()=>{
-  const original=globalThis.fetch;
-  let receivedSignal;
+test("public asset fetches use a five-second abort timeout",async()=>{
+  const originalFetch=globalThis.fetch;
+  const originalTimeout=AbortSignal.timeout;
+  let receivedSignal, timeoutMs;
+  AbortSignal.timeout=ms=>{timeoutMs=ms;return new AbortController().signal;};
   globalThis.fetch=async (_url,options={})=>{
     receivedSignal=options.signal;
     return new Response(JSON.stringify(network),{status:200});
@@ -217,6 +219,9 @@ test("public asset fetches are bounded by a five-second timeout",async()=>{
     const response=await call({jsonrpc:"2.0",id:21,method:"resources/read",params:{uri:"aispace://network"}});
     assert.equal(response.status,200);
     assert.ok(receivedSignal instanceof AbortSignal);
-    assert.equal(receivedSignal.aborted,false);
-  } finally {globalThis.fetch=original;}
+    assert.equal(timeoutMs,5000);
+  } finally {
+    globalThis.fetch=originalFetch;
+    AbortSignal.timeout=originalTimeout;
+  }
 });
