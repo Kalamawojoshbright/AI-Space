@@ -50,33 +50,37 @@ function branchName(value) {
   return value;
 }
 
-async function githubRequest(path, { method = "GET", body, token = requireToken() } = {}) {
+async function githubRequest(path, { method = "GET", body, token = requireToken(), timeoutMs = 0 } = {}) {
   if (!path.startsWith("/")) throw new Error("Invalid GitHub API path.");
-  const response = await fetch(API + path, {
-    method,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: "Bearer " + token,
-      "X-GitHub-Api-Version": API_VERSION,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" })
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    credentials: "omit",
-    redirect: "error",
-    cache: "no-store",
-    referrerPolicy: "no-referrer"
-  });
-  const raw = await response.text();
-  let data = null;
-  if (raw) {
-    try { data = JSON.parse(raw); }
-    catch { throw new Error("GitHub returned a response that was not valid JSON."); }
-  }
-  if (!response.ok) {
-    const message = typeof data?.message === "string" ? data.message : "Request failed.";
-    throw new Error("GitHub API HTTP " + response.status + ": " + message.slice(0, 240));
-  }
-  return data;
+  const controller = timeoutMs > 0 && typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const response = await fetch(API + path, {
+      method,
+      headers: {Accept: "application/vnd.github+json",Authorization: "Bearer " + token,"X-GitHub-Api-Version": API_VERSION,...(body === undefined ? {} : {"Content-Type": "application/json"})},
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}),
+      ...(controller ? {signal: controller.signal} : {}),
+      credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer"
+    });
+    const raw = await response.text();
+    let data = null;
+    if (raw) {try { data = JSON.parse(raw); } catch { throw new Error("GitHub returned a response that was not valid JSON."); }}
+    if (!response.ok) {
+      const message = typeof data?.message === "string" ? data.message : "Request failed.";
+      throw new Error("GitHub API HTTP " + response.status + ": " + message.slice(0, 240));
+    }
+    return data;
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("GitHub request timed out after " + timeoutMs + " ms.");
+    throw error;
+  } finally {if (timer !== null) clearTimeout(timer);}
+}
+
+export async function testGitHubConnection() {
+  if (!tokenFromSession()) return {connected:false,reason:"not-connected"};
+  const user=await githubRequest("/user",{timeoutMs:8000});
+  if(!user?.login) throw new Error("GitHub did not return an account name.");
+  return {connected:true,login:user.login};
 }
 
 function decodeBase64(value) {
