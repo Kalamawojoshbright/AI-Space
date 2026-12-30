@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/approved-learning-memory
       - feat/mission-channel-pr-comments
     paths:
       - "index.html"
