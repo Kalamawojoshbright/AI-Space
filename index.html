@@ -224,6 +224,15 @@
                   <div class="agent-rail-heading"><span class="rail-orb">✳</span><div><strong>Agent activity</strong><small>Live execution view</small></div></div>
                   <div data-ns-slot="agents"></div>
                   <section class="ai-live-feed" aria-live="polite" aria-label="Live AI activity"><div class="ai-live-feed-head"><strong>What I am doing</strong><span id="ai-live-count">0 events</span></div><div id="ai-live-events" class="ai-live-events"><p class="ai-live-empty">Waiting for your first task.</p></div></section>
+                  <section class="integration-evidence-panel" aria-labelledby="integration-evidence-title">
+                    <div class="integration-evidence-heading">
+                      <div><strong id="integration-evidence-title">Integration evidence</strong><small>Recent tool attempts recorded on this device</small></div>
+                      <button class="quiet-button" id="integration-evidence-refresh" type="button">Refresh</button>
+                    </div>
+                    <div id="integration-evidence-summary" class="integration-evidence-summary" aria-live="polite">No recorded tool attempts yet.</div>
+                    <div id="integration-evidence-list" class="integration-evidence-list" aria-live="polite"><p class="ai-live-empty">Tool outcomes will appear here when AI Space uses connected tools.</p></div>
+                    <p class="integration-evidence-note">Local metadata only: tool name, category, origin, outcome, time and duration. A recorded success is not an independent audit of the external service.</p>
+                  </section>
                   <section class="team-room-panel" aria-labelledby="team-room-title">
                     <div class="team-room-heading"><div><strong id="team-room-title">AI team room</strong><small>Specialists share plans, tasks and evidence</small></div><button class="quiet-button" id="team-room-refresh" type="button">Refresh</button></div>
                     <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
