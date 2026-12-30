@@ -231,8 +231,10 @@ See [DeepSeek API quickstart](https://api-docs.deepseek.com/),
 
 Use the international endpoint `https://api.moonshot.ai/v1` with a Moonshot/Kimi API
 key and a model published in that account. The mainland China platform uses a different
-endpoint and account. Kimi K3.1 Pro uses thinking mode and requires the complete assistant
-message, including `reasoning_content`, to be replayed during tool calls. AI Space now
+endpoint and account. Kimi's current K3.1 Pro API guide says flagship access is unlocked
+after a top-up (minimum US$1), so this is not a free-tier promise. Kimi K3.1 Pro uses
+thinking mode and requires the complete assistant message, including `reasoning_content`,
+to be replayed during tool calls. AI Space now
 retains streamed `reasoning_content` and reattaches it to assistant tool messages; it
 does not display that internal provider field in the chat transcript. The same runtime
 also retains OpenRouter `reasoning_details` blocks for compatible reasoning models.
