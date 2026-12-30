@@ -407,12 +407,14 @@ test("mission history reads multiple pages in order and reports pagination", asy
   const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
   const parent = {v:1,id:"msg-parent01",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review the first page."};
   const reply = {v:1,id:"msg-reply02",mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Reviewed the evidence.",re:"msg-parent01"};
-  const stamp = "2026-12-30T10:00:00Z";
+  const parentStamp = "2026-12-30T09:00:00Z";
+  const fillerStamp = "2026-12-30T09:30:00Z";
+  const replyStamp = "2026-12-30T10:00:00Z";
   const firstPage = [
-    {body:block(parent),user:{login:"chatgpt-bot"},created_at:stamp,updated_at:stamp},
-    ...Array.from({length:99},(_,i)=>({body:"ordinary comment "+i,user:{login:"owner"},created_at:stamp,updated_at:stamp}))
+    {body:block(reply),user:{login:"claude-bot"},created_at:replyStamp,updated_at:replyStamp},
+    ...Array.from({length:99},(_,i)=>({body:"ordinary comment "+i,user:{login:"owner"},created_at:fillerStamp,updated_at:fillerStamp}))
   ];
-  const secondPage = [{body:block(reply),user:{login:"claude-bot"},created_at:stamp,updated_at:stamp}];
+  const secondPage = [{body:block(parent),user:{login:"chatgpt-bot"},created_at:parentStamp,updated_at:parentStamp}];
   const requested = [];
   globalThis.fetch = async url => {
     if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
@@ -427,5 +429,5 @@ test("mission history reads multiple pages in order and reports pagination", asy
   assert.equal(log.pages_fetched,2);
   assert.equal(log.comments_fetched,101);
   assert.equal(log.may_be_truncated,false);
-  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
+  assert.ok(requested.every(url=>url.includes("sort=created&direction=desc")));\n  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
 });
