@@ -84,7 +84,7 @@ export const API_KEY_PROVIDERS = [
     // DeepSeek keys use a generic sk- shape shared by other providers. Do not guess
     // the provider from the key prefix; retain this preset only when the visitor selects it.
     keyPrefixes: [],
-    accessNote: "API key required",
+    accessNote: "API key; usage billed",
   },
   {
     name: "Kimi (Moonshot)",
@@ -93,7 +93,7 @@ export const API_KEY_PROVIDERS = [
     model: "kimi-k3.1-pro",
     // Kimi keys also use a generic sk- shape, so detection by prefix is ambiguous.
     keyPrefixes: [],
-    accessNote: "API key required",
+    accessNote: "API key; top-up required for K3.1 Pro",
   },
   // Grok uses OpenRouter here because xAI's native Responses API is not yet handled by
   // this runtime's Chat Completions client. The visitor still authenticates with OpenRouter.
@@ -103,7 +103,7 @@ export const API_KEY_PROVIDERS = [
     router: OpenRouterConnect.ROUTER,
     model: "x-ai/grok-4.7",
     keyPrefixes: [],
-    accessNote: "OpenRouter key; usage may cost",
+    accessNote: "OpenRouter key; paid usage",
   },
   // The Connect with OpenRouter button (openrouter-connect.js) gets a key without pasting.
   // This entry is for a pasted OpenRouter key, and it lets the panel recognize either one.
