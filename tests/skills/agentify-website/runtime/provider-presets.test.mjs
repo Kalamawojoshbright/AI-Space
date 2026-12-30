@@ -24,6 +24,14 @@ test("DeepSeek and Kimi presets use their documented OpenAI-compatible endpoints
   );
 });
 
+test("Grok is offered through OpenRouter without pretending its native API is Chat Completions", () => {
+  const grok = API_KEY_PROVIDERS.find((provider) => provider.name === "Grok via OpenRouter");
+  assert.equal(grok.router, "https://openrouter.ai/api/v1");
+  assert.equal(grok.model, "x-ai/grok-4.7");
+  assert.deepEqual(grok.keyPrefixes, []);
+  assert.equal(grok.keyUrl, "https://openrouter.ai/settings/keys");
+});
+
 test("ambiguous sk- keys are not guessed to be DeepSeek or Kimi", () => {
   assert.equal(providerForApiKey("sk-example-provider-key"), null);
   assert.equal(providerForApiKey("sk-or-example"), API_KEY_PROVIDERS.find((p) => p.name === "OpenRouter"));
