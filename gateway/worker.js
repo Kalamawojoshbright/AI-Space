@@ -52,7 +52,7 @@ function cors(origin) {
 async function readPublicAsset(base,path,maxBytes) {
   const url=new URL(path,base);
   if (url.origin!==new URL(base).origin) throw new Error("Asset URL escaped the configured AI Space origin.");
-  const response=await fetch(url,{headers:{accept:"application/json"},redirect:"error"});
+  const response=await fetch(url,{headers:{accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(5000)});
   if (!response.ok) throw new Error(`AI Space asset request failed (${response.status}).`);
   const text=await readLimited(response,maxBytes);
   return JSON.parse(text);
