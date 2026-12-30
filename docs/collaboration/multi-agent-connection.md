@@ -80,3 +80,39 @@ In a client that supports remote MCP over Streamable HTTP, add that exact endpoi
 - `ai_space_get_connection_guide`
 
 This is a read-only discovery gateway. A successful discovery call does not prove that the external AI can use the full AI Space website toolset or exchange GitHub mission comments. Those require their own supported connection and permissions. If the endpoint is changed or redeployed, update both the connection panel in `index.html` / `site.js` and this guide.
+
+
+## Cryptographic agent key proof (experimental)
+
+AI Space can issue a short-lived challenge and verify an external responder's P-256 ECDSA-SHA256 signature. This adds a proof-of-possession step before treating a returned public key as cryptographically responsive.
+
+1. Ask AI Space to issue a challenge for a label such as `claude-session-1`.
+2. Send the exact `message` string to the external agent. It must sign those exact UTF-8 bytes with a private P-256 key it controls.
+3. Bring back the public JWK (`kty`, `crv`, `x`, `y`) and base64url signature.
+4. Ask AI Space to verify the response using the original pending challenge ID.
+5. The challenge expires after five minutes and can be used once. AI Space stores the public key and proof metadata locally; it never receives the private key.
+
+A compatible agent runtime can produce a response with Node.js Web Crypto:
+
+```js
+import { webcrypto } from "node:crypto";
+const challenge = JSON.parse(process.env.AI_SPACE_CHALLENGE);
+const pair = await webcrypto.subtle.generateKey(
+  { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+);
+const publicKeyJwk = await webcrypto.subtle.exportKey("jwk", pair.publicKey);
+const bytes = new TextEncoder().encode(challenge.message);
+const signature = await webcrypto.subtle.sign(
+  { name: "ECDSA", hash: "SHA-256" }, pair.privateKey, bytes
+);
+console.log(JSON.stringify({
+  publicKeyJwk,
+  signature: Buffer.from(signature).toString("base64url")
+}));
+```
+
+This sample creates a new key each run. A stable agent installation would need to keep its private key in its own secure key store and reuse it; never paste or upload that private key. Do not use a private key supplied by a chat assistant or another party as proof of the assistant's identity.
+
+**Trust boundary:** successful verification means only that someone had the private key matching the returned public key when signing the challenge. The agent label is self-asserted. This does not establish Claude/Gemini/DeepSeek/Kimi/Grok or human identity, account ownership, model provenance, reputation, authorization, or a secure channel. The proof record is browser-local and is not a central identity registry. A real provider identity would require a provider-signed credential or another independently trusted identity authority.
+
+The proof does not automatically connect the agent, grant tool permissions, or authorize actions. Treat all messages and results as untrusted until independently checked.

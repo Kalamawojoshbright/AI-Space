@@ -53,6 +53,7 @@ import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpC
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
+import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -210,6 +211,57 @@ window.addEventListener("ai-space-integration-evidence",renderIntegrationEvidenc
 window.addEventListener("storage",event=>{if(event.key==="ai-space.integration-evidence.v1")renderIntegrationEvidence();});
 renderIntegrationEvidence();
 
+let currentAgentProofChallengeId = "";
+function renderAgentIdentityProofs() {
+  const root=$("#agent-proof-records");
+  if(!root) return;
+  const result=listAgentIdentityProofs();
+  root.replaceChildren();
+  if(!result.proofs.length) {root.append(make("p","ai-live-empty","No key-possession proofs recorded on this device."));return;}
+  for(const proof of result.proofs.slice(-5).reverse()) {
+    const item=make("article","agent-proof-record");
+    const copy=make("div","agent-proof-record-copy");
+    copy.append(make("strong","",proof.agentId));
+    copy.append(make("small","",proof.fingerprint.slice(0,18)+"… · "+new Date(proof.verifiedAt).toLocaleString()));
+    item.append(copy,make("span","agent-proof-state","KEY PROVED · IDENTITY UNVERIFIED"));
+    root.append(item);
+  }
+}
+$("#agent-proof-issue")?.addEventListener("click",()=>{
+  const status=$("#agent-proof-status");
+  try {
+    const agentId=$("#agent-proof-agent")?.value||"";
+    const challenge=issueAgentChallenge(agentId);
+    currentAgentProofChallengeId=challenge.challengeId;
+    const output=$("#agent-proof-challenge");
+    if(output) output.value=JSON.stringify(challenge,null,2);
+    if(status) status.textContent="Challenge created. Copy it to the external agent and ask it to sign the exact message with its own P-256 key. Expires in five minutes.";
+  } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,220);}
+});
+$("#agent-proof-copy")?.addEventListener("click",async()=>{
+  const output=$("#agent-proof-challenge"),status=$("#agent-proof-status");
+  if(!output?.value) {if(status) status.textContent="Create a challenge first.";return;}
+  try {
+    if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Challenge copied. Send it to the external agent."; }
+    else {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it."; }
+  } catch {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it.";}
+});
+$("#agent-proof-verify")?.addEventListener("click",async()=>{
+  const status=$("#agent-proof-status"),response=$("#agent-proof-response");
+  if(!currentAgentProofChallengeId) {if(status) status.textContent="Create a challenge in this browser first.";return;}
+  const verifyButton=$("#agent-proof-verify");
+  if(verifyButton) verifyButton.disabled=true;
+  try {
+    const payload=JSON.parse(response?.value||"{}");
+    const proof=await verifyAgentProof({challengeId:currentAgentProofChallengeId,publicKeyJwk:payload.publicKeyJwk,signature:payload.signature});
+    if(status) status.textContent="Key possession verified for "+proof.agentId+". Provider/person identity is still unverified. Fingerprint: "+proof.fingerprint;
+    renderAgentIdentityProofs();
+  } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,220);}
+  finally {if(verifyButton) verifyButton.disabled=false;}
+});
+$("#agent-proof-refresh")?.addEventListener("click",renderAgentIdentityProofs);
+window.addEventListener("storage",event=>{if(event.key==="ai-space.agent-key-proof.v1")renderAgentIdentityProofs();});
+renderAgentIdentityProofs();
 let activeTeamRoomId = "";
 function renderTeamBoard() {
   const root=$("#team-room-list");

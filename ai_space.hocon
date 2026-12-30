@@ -122,7 +122,10 @@
         "website_list_compatibility_profiles",
         "website_assess_tool_compatibility",
         "website_list_integration_evidence",
-        "website_get_integration_summary"
+        "website_get_integration_summary",
+        "website_issue_agent_identity_challenge",
+        "website_verify_agent_identity_proof",
+        "website_list_agent_identity_proofs"
       ]
     },
     {
