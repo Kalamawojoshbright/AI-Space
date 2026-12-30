@@ -874,3 +874,24 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .integration-check-item[data-status="error"] .integration-check-state{color:#ffabb0}
 .integration-check-time{margin:0;font-size:9px;color:#7189a3}
 @media(max-width:520px){.integration-check-item{flex-direction:column;gap:5px}}
+
+
+/* External agent key proof — compact and mobile-first */
+.agent-key-proof-panel{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding:11px;border:1px solid rgba(94,234,212,.18);border-radius:11px;background:rgba(10,25,40,.55)}
+.agent-key-proof-heading strong{display:block;font-size:11px;color:#dce9f8}
+.agent-key-proof-heading small{display:block;margin-top:3px;font-size:9px;color:#8399b2}
+.agent-key-proof-panel label{font-size:9px;color:#a9bed4;margin-top:4px}
+.agent-key-proof-panel input,.agent-key-proof-panel textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(132,171,211,.22);border-radius:7px;padding:8px;background:#0b1725;color:#e6f0fa;font:10px/1.5 ui-monospace,monospace}
+.agent-key-proof-panel textarea{resize:vertical;overflow-wrap:anywhere}
+.agent-proof-controls{display:flex;gap:7px;align-items:center}
+.agent-proof-controls input{flex:1}
+.agent-proof-status{margin:2px 0;font-size:9px;line-height:1.5;color:#9bdacb;overflow-wrap:anywhere}
+.agent-proof-records{display:flex;flex-direction:column;gap:6px}
+.agent-proof-record{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:7px;border:1px solid rgba(132,171,211,.15);border-radius:7px}
+.agent-proof-record-copy{min-width:0}
+.agent-proof-record-copy strong,.agent-proof-record-copy small{display:block;overflow-wrap:anywhere}
+.agent-proof-record-copy strong{font-size:9px;color:#dce9f8}
+.agent-proof-record-copy small{margin-top:3px;font-size:8px;color:#8298b2}
+.agent-proof-state{font-size:8px;color:#f3c36c;text-align:right}
+.agent-proof-warning{margin:2px 0 0;font-size:8px;line-height:1.5;color:#879bb2}
+@media(max-width:520px){.agent-proof-controls{flex-wrap:wrap}.agent-proof-controls input{flex-basis:100%}.agent-proof-record{flex-direction:column}.agent-proof-state{text-align:left}}
