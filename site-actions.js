@@ -4,6 +4,7 @@ import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegratio
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
+import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -49,6 +50,31 @@ function trackedRegistry(actions) {
 }
 
 export function registerActions(actions) {
+  actions.register({
+    name:"issue_agent_identity_challenge",
+    description:"Create a five-minute, single-use cryptographic challenge for an external agent to sign with its own P-256 private key. The challenge is stored in this browser. This tests key possession only; it does not authenticate a provider or person.",
+    effect:"write",
+    inputSchema:{type:"object",required:["agentId"],properties:{agentId:{type:"string",minLength:1,maxLength:100,description:"A label for the external agent, such as claude-session-1. This is a self-asserted label."}},additionalProperties:false},
+    execute:args=>issueAgentChallenge(args.agentId)
+  });
+  actions.register({
+    name:"verify_agent_identity_proof",
+    description:"Verify a one-time ECDSA-SHA256 signature over a pending AI Space challenge using a supplied public P-256 JWK. Stores only the public key and proof metadata in this browser. A successful result proves key possession, not that the key belongs to Claude, Gemini, Grok or a human.",
+    effect:"write",
+    inputSchema:{type:"object",required:["challengeId","publicKeyJwk","signature"],properties:{
+      challengeId:{type:"string",minLength:20,maxLength:64},
+      publicKeyJwk:{type:"object",required:["kty","crv","x","y"],properties:{kty:{type:"string",enum:["EC"]},crv:{type:"string",enum:["P-256"]},x:{type:"string",minLength:43,maxLength:43},y:{type:"string",minLength:43,maxLength:43},ext:{type:"boolean"},key_ops:{type:"array",items:{type:"string"},maxItems:4}},additionalProperties:false},
+      signature:{type:"string",minLength:80,maxLength:100}
+    },additionalProperties:false},
+    execute:args=>verifyAgentProof(args)
+  });
+  actions.register({
+    name:"list_agent_identity_proofs",
+    description:"List browser-local records of external public keys that successfully answered a one-time cryptographic challenge. This is key-possession evidence only, not provider identity, reputation or authorization.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>listAgentIdentityProofs()
+  });
+
   actions = trackedRegistry(actions);
   actions.register({
     name: "get_agent_directory",
