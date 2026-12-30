@@ -56,6 +56,10 @@ Things to know for every provider:
 - Base URL: `https://openrouter.ai/api/v1`.
 - Model IDs are `vendor/model`, such as `openai/gpt-4.1-mini` or
   `anthropic/claude-haiku-5.5`.
+- Grok is available through OpenRouter when listed for the visitor's account; for example,
+  the current Grok 4.7 model ID is `x-ai/grok-4.7`. AI Space includes a **Grok via
+  OpenRouter** preset. The visitor uses an OpenRouter key, not an xAI key. Model availability
+  and pricing can change; check the live [OpenRouter xAI catalog](https://openrouter.ai/x-ai/).
 - OpenRouter allows browser calls, so static bundles work. It's the easiest way to use
   Claude models from a browser-only site.
 - Tool use depends on the model, so pick one that reliably calls tools.
