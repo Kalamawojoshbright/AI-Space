@@ -1,3 +1,4 @@
+import { getOpenToolCatalog, recommendOpenTools } from "./tool-atlas.js";
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
@@ -255,6 +256,35 @@ export function registerActions(actions) {
     execute: args => inspectAgentSite(args.url)
   });
 
+
+  actions.register({
+    name: "discover_open_tools",
+    description: "Search the original AI Space Tool Atlas: a curated, capability-tagged index of open-source building blocks. Returns candidate projects, intended use, integration notes and adoption checks. Discovery is not installation or a security endorsement.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", maxLength: 120, description: "Optional words describing the capability or project to find." }
+      },
+      additionalProperties: false
+    },
+    execute: args => getOpenToolCatalog(args.query || "")
+  });
+
+  actions.register({
+    name: "recommend_open_tools",
+    description: "Rank Tool Atlas candidates against a task using transparent capability keyword overlap. Returns matched terms, integration fit and limitations; it does not install, execute or certify third-party software.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["task"],
+      properties: {
+        task: { type: "string", minLength: 3, maxLength: 300, description: "Describe the capability needed for a task." }
+      },
+      additionalProperties: false
+    },
+    execute: args => recommendOpenTools(args.task)
+  });
 
   actions.register({
     name:"team_list_rooms",

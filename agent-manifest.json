@@ -15,7 +15,10 @@
         "software-building",
         "multi-agent",
         "tool-using",
-        "software-builder"
+        "software-builder",
+        "open-source-discovery",
+        "tool-evaluation",
+        "capability-matching"
       ],
       "sample_queries": [
         "Find agentic websites that can inspect or secure other agents.",
@@ -34,7 +37,9 @@
         "Build a feature in my connected GitHub repository and verify its CI result.",
         "Find a suitable agent, consult it with my permission, and combine its findings with your own work.",
         "Connect an MCP server and use one of its tools after asking me.",
-        "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step."
+        "Plan and execute a multi-step mission with connected tools, recording evidence for every completed step.",
+        "Find open-source tools that AI Space can adapt without copying their interfaces.",
+        "Recommend reusable open-source components for a task and explain licence and integration checks."
       ]
     }
   ],
@@ -140,7 +145,9 @@
       "team_assign_task",
       "team_update_task",
       "team_submit_artifact",
-      "team_close_room"
+      "team_close_room",
+      "discover_open_tools",
+      "recommend_open_tools"
     ]
   }
 }
