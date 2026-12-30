@@ -51,6 +51,7 @@ import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMat
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
+import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -138,6 +139,43 @@ function make(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+
+function renderIntegrationEvidence() {
+  const summaryRoot=$("#integration-evidence-summary");
+  const listRoot=$("#integration-evidence-list");
+  if(!summaryRoot || !listRoot) return;
+  const summary=summarizeIntegrationEvidence();
+  const recent=listIntegrationEvidence({limit:8}).entries;
+  summaryRoot.replaceChildren();
+  for(const status of ["success","error","blocked"]) {
+    const chip=make("span","integration-evidence-count",status+" "+(summary[status]||0));
+    chip.dataset.status=status;
+    summaryRoot.append(chip);
+  }
+  const total=make("span","integration-evidence-count",summary.total+" total · local");
+  summaryRoot.append(total);
+  listRoot.replaceChildren();
+  if(!recent.length) {
+    listRoot.append(make("p","ai-live-empty","Tool outcomes will appear here when AI Space uses connected tools."));
+    return;
+  }
+  for(const entry of recent) {
+    const item=make("article","integration-evidence-item");
+    item.dataset.status=entry.status;
+    const dot=make("span","integration-evidence-dot");
+    const copy=make("div","integration-evidence-copy");
+    copy.append(make("strong","",entry.toolName));
+    const when=Number.isFinite(Date.parse(entry.at))?new Date(entry.at).toLocaleString():entry.at;
+    copy.append(make("small","",entry.category+" · "+(entry.peerOrigin||"local")+" · "+when+" · "+entry.durationMs+" ms"));
+    item.append(dot,copy,make("span","integration-evidence-state",entry.status.toUpperCase()));
+    listRoot.append(item);
+  }
+}
+$("#integration-evidence-refresh")?.addEventListener("click",renderIntegrationEvidence);
+window.addEventListener("ai-space-integration-evidence",renderIntegrationEvidence);
+window.addEventListener("storage",event=>{if(event.key==="ai-space.integration-evidence.v1")renderIntegrationEvidence();});
+renderIntegrationEvidence();
 
 let activeTeamRoomId = "";
 function renderTeamBoard() {
