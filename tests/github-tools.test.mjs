@@ -251,7 +251,7 @@ test("PR mission log reader uses the configured mission and approved accounts", 
   const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
-    if(url.endsWith("/issues/2/comments?per_page=100")) return json([{
+    if(url.endsWith("/issues/2/comments?per_page=100&page=1")) return json([{
       id:9,user:{login:"claude-bot"},body,created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
     }]);
     throw new Error("Unexpected endpoint "+url);
@@ -274,7 +274,7 @@ test("mission reader rejects unapproved authors, edits, other missions and repla
   const make=(id,overrides={})=>({id,user:{login:"claude-bot"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
   globalThis.fetch=async url=>{
     if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
-    if(url.endsWith("/issues/2/comments?per_page=100")) return json([
+    if(url.endsWith("/issues/2/comments?per_page=100&page=1")) return json([
       make("msg-00000001",{user:{login:"stranger"}}),
       make("msg-00000002",{updated_at:"2026-12-29T11:00:00Z"}),
       make("msg-00000003",{body:body.replace("mission-001","mission-002")}),
@@ -323,7 +323,7 @@ test("mission reply polling returns only an allowlisted, correlated reply", asyn
   const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
   globalThis.fetch = async url => {
     if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
-    assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100");
+    assert.equal(url, "https://api.github.com/repos/owner/project/issues/2/comments?per_page=100&page=1");
     return json([
       {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
       {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"claude-bot"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
@@ -398,4 +398,34 @@ test("mission channel rejects duplicate role accounts and roles outside the allo
   configureMissionChannel({role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"outside-owner"},allowed_authors:["owner","chatgpt-bot","claude-bot"]});
   const outside = await actions().github_mission_channel_status.execute({});
   assert.equal(outside.configured,false);
+});
+
+
+test("mission history reads multiple pages in order and reports pagination", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const block = value => "\x60\x60\x60aispace-mission\\n" + JSON.stringify(value) + "\\n\x60\x60\x60";
+  const parent = {v:1,id:"msg-parent01",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review the first page."};
+  const reply = {v:1,id:"msg-reply02",mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Reviewed the evidence.",re:"msg-parent01"};
+  const stamp = "2026-12-30T10:00:00Z";
+  const firstPage = [
+    {body:block(parent),user:{login:"chatgpt-bot"},created_at:stamp,updated_at:stamp},
+    ...Array.from({length:99},(_,i)=>({body:"ordinary comment "+i,user:{login:"owner"},created_at:stamp,updated_at:stamp}))
+  ];
+  const secondPage = [{body:block(reply),user:{login:"claude-bot"},created_at:stamp,updated_at:stamp}];
+  const requested = [];
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    requested.push(url);
+    if (url.endsWith("page=1")) return json(firstPage);
+    if (url.endsWith("page=2")) return json(secondPage);
+    throw new Error("Unexpected endpoint "+url);
+  };
+  const log = await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.accepted.length,2);
+  assert.equal(log.accepted[1].re,"msg-parent01");
+  assert.equal(log.pages_fetched,2);
+  assert.equal(log.comments_fetched,101);
+  assert.equal(log.may_be_truncated,false);
+  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
 });
