@@ -44,3 +44,62 @@ test("other OpenAI-compatible providers do not receive DeepSeek-specific paramet
   assert.equal("thinking" in request.body, false);
   assert.equal(request.body.tool_choice, "auto");
 });
+
+test("streamed reasoning metadata is preserved for provider tool-call continuation", async () => {
+  const originalFetch = globalThis.fetch;
+  const events = [
+    { choices: [{ delta: { reasoning_content: "Plan ", reasoning_details: [
+      { type: "reasoning.text", id: "r1", index: 0, text: "keep " },
+    ] } }] },
+    { choices: [{ delta: { reasoning_content: "continued", reasoning_details: [
+      { type: "reasoning.text", id: "r1", index: 0, text: "the full " },
+    ] } }] },
+    { choices: [{ delta: { reasoning_details: [
+      { type: "reasoning.text", id: "r1", index: 0, text: "history" },
+    ], tool_calls: [{
+      index: 0,
+      id: "call_noop",
+      type: "function",
+      function: { name: "noop", arguments: "{}" },
+    }] }, finish_reason: "tool_calls" }] },
+  ];
+  globalThis.fetch = async () => new Response(
+    events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") + "data: [DONE]\n\n",
+    { status: 200, headers: { "Content-Type": "text/event-stream" } },
+  );
+  try {
+    const client = new LlmClient({ baseUrl: "https://api.moonshot.ai/v1", apiKey: "test-key" });
+    const result = await client.chat({
+      model: "kimi-k3.1-pro",
+      messages: [{ role: "user", content: "Use a tool." }],
+      tools: [{
+        type: "function",
+        function: { name: "noop", description: "No-op", parameters: { type: "object", properties: {} } },
+      }],
+    });
+    assert.equal(result.reasoningContent, "Plan continued");
+    assert.equal(result.reasoningDetails[0].text, "keep the full history");
+    assert.equal(result.toolCalls[0].id, "call_noop");
+    assert.equal(result.finishReason, "tool_calls");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("an explicitly empty reasoning_details array is retained", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(
+    `data: ${JSON.stringify({ choices: [{ delta: { reasoning_details: [] }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    { status: 200, headers: { "Content-Type": "text/event-stream" } },
+  );
+  try {
+    const client = new LlmClient({ baseUrl: "https://api.deepseek.com", apiKey: "test-key" });
+    const result = await client.chat({
+      model: "deepseek-flash",
+      messages: [{ role: "user", content: "Hello." }],
+    });
+    assert.deepEqual(result.reasoningDetails, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
