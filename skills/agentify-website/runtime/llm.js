@@ -92,6 +92,13 @@ export class LlmClient {
       messages,
       stream: true,
     };
+    // DeepSeek enables thinking mode by default. Its thinking-mode tool loop requires
+    // reasoning_content to be round-tripped on every assistant turn; this runtime does
+    // not yet preserve that provider-specific field. Use documented non-thinking mode
+    // for reliable tool calls until full reasoning-content support is implemented.
+    if (hostOf(this.baseUrl) === "api.deepseek.com") {
+      body.thinking = { type: "disabled" };
+    }
     if (tools && tools.length) {
       body.tools = tools;
       body.tool_choice = "auto";
