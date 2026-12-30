@@ -21,17 +21,23 @@ test.afterEach(()=>{
 test("agents share a room, exchange messages, assign tasks and submit evidence",()=>{
   const room=createTeamRoom("Build a reliable team collaboration engine");
   assert.ok(room.id);
-  assert.equal(postTeamMessage(room.id,"architect","design","Use a shared room with bounded tasks and evidence." ).agent,"architect");
+  const message=postTeamMessage(room.id,"architect","design","Use a shared room with bounded tasks and evidence.");
+  assert.equal(message.agent,"architect");
+  assert.equal(message.attribution,"self-reported-role");
   const task=assignTeamTask(room.id,"Implement shared board","Add persistence and safe message bounds.","builder");
   assert.equal(task.status,"pending");
   assert.equal(updateTeamTask(room.id,task.id,"running").status,"running");
   assert.equal(updateTeamTask(room.id,task.id,"completed","Added bounded local room storage.").status,"completed");
   const artifact=submitTeamArtifact(room.id,"builder","Shared team storage implemented.",["team-store.js"],"Commit abc123");
   assert.equal(artifact.files[0],"team-store.js");
+  assert.equal(artifact.attribution,"self-reported-role");
+  assert.equal(artifact.evidenceStatus,"unverified");
   const state=readTeamRoom(room.id);
   assert.equal(state.messages.length,1);
+  assert.equal(state.messages[0].attribution,"self-reported-role");
   assert.equal(state.tasks[0].status,"completed");
   assert.equal(state.artifacts.length,1);
+  assert.equal(state.artifacts[0].evidenceStatus,"unverified");
   assert.equal(listTeamRooms()[0].messageCount,1);
 });
 
