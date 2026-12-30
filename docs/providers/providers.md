@@ -217,11 +217,14 @@ native Gemini API instead. See the
 ### DeepSeek
 
 Use `https://api.deepseek.com` as the base URL and a model published for your key.
-DeepSeek documents OpenAI-compatible chat requests and function tool calls. Its thinking
-mode can require provider-specific reasoning fields to be preserved across tool turns;
-test the exact model and mode before relying on it for delegation. See
-[DeepSeek API quickstart](https://api-docs.deepseek.com/) and
-[tool calls](https://api-docs.deepseek.com/guides/tool_calls/).
+DeepSeek documents OpenAI-compatible chat requests and function tool calls. AI Space
+currently sends `thinking: { type: "disabled" }` for this host because DeepSeek thinking
+mode requires `reasoning_content` to be preserved across every tool round, and the
+shared runtime does not yet round-trip that provider-specific field. This keeps the
+agentic tool loop compatible, but does not expose DeepSeek's extended thinking mode.
+See [DeepSeek API quickstart](https://api-docs.deepseek.com/),
+[tool calls](https://api-docs.deepseek.com/guides/tool_calls/) and
+[thinking mode requirements](https://api-docs.deepseek.com/guides/thinking_mode/).
 
 ### Kimi
 
