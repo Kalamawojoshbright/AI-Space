@@ -58,7 +58,8 @@ AI Space does not need to own a Gemini, DeepSeek, Kimi, Grok or Claude model key
 - [x] Remote MCP connection panel and session-scoped connection state.
 - [x] Structured GitHub PR mission protocol and scoped mission tools on the current feature branch.
 - [ ] Verify a real independent Claude reply through the configured mission channel.
-- [ ] Add provider presets and connection health checks to the main AI Space settings UI.
+- [x] Add DeepSeek and Kimi direct-API presets plus Grok through OpenRouter to AI model settings.
+- [ ] Add live provider connection health checks to the settings UI.
 - [ ] Add a native xAI Responses adapter; the current shared LLM client uses Chat Completions.
 - [ ] Add a provider-neutral external-agent onboarding flow with verified-client capability flags.
 
