@@ -495,9 +495,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           <label>Provider URL (optional) <input id="ns-router" placeholder="Uses the configured default"></label>
           <div id="ns-router-hint" class="ns-hint"></div>
           <div class="ns-profile-actions">
+            <button id="ns-test-connection" class="ghost" type="button">Check provider connection</button>
             <button id="ns-save-profile" class="ghost">Save setup</button>
             <button id="ns-delete-profile" class="ghost">Delete setup</button>
           </div>
+          <div class="ns-hint">Connection check sends a lightweight GET request to the selected provider's /models endpoint. It does not generate a response or verify tool calling.</div>
         </div>
       </details>
       <div id="ns-profile-hint" class="ns-hint">
@@ -1613,6 +1615,41 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     }
     refreshProfileOptions(id);
     refreshHint();
+  });
+  root.querySelector("#ns-test-connection")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const router = routerEl.value.trim();
+    const key = keyEl.value.trim();
+    if (!key || key === "demo") {
+      setProfileHint("Enter the selected provider's API key before checking the connection.", "warn");
+      keyEl.focus();
+      return;
+    }
+    if (!router || isMockRouter(router)) {
+      setProfileHint("Choose a real Provider URL before checking the connection.", "warn");
+      root.querySelector(".ns-settings-advanced").open = true;
+      return;
+    }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Checking…";
+    setProfileHint("Checking the provider's model-list endpoint. No model generation is being requested.");
+    try {
+      const models = await fetchAvailableModels(router, key);
+      if (Array.isArray(models)) {
+        setProfileHint(
+          models.length
+            ? `Provider endpoint responded successfully and listed ${models.length} model(s). This verifies /models access only; a real reply is still needed to verify generation and tools.`
+            : "Provider endpoint responded, but returned no model IDs. Enter a model published for your account, then try Save and start.",
+          models.length ? "" : "warn",
+        );
+      } else {
+        setProfileHint("Could not verify /models. The provider may not expose that endpoint or may block browser requests; this does not prove the key is invalid. Save and start performs the real model check.", "warn");
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
   });
   saveProfileBtn.addEventListener("click", () => {
     saveCurrentProfile();
