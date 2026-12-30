@@ -429,5 +429,6 @@ test("mission history reads multiple pages in order and reports pagination", asy
   assert.equal(log.pages_fetched,2);
   assert.equal(log.comments_fetched,101);
   assert.equal(log.may_be_truncated,false);
-  assert.ok(requested.every(url=>url.includes("sort=created&direction=desc")));\n  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
+  assert.ok(requested.every(url=>url.includes("sort=created&direction=desc")));
+  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
 });
