@@ -404,7 +404,7 @@ test("mission channel rejects duplicate role accounts and roles outside the allo
 test("mission history reads multiple pages in order and reports pagination", async () => {
   configureMissionChannel();
   globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
-  const block = value => "\x60\x60\x60aispace-mission\\n" + JSON.stringify(value) + "\\n\x60\x60\x60";
+  const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
   const parent = {v:1,id:"msg-parent01",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review the first page."};
   const reply = {v:1,id:"msg-reply02",mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Reviewed the evidence.",re:"msg-parent01"};
   const stamp = "2026-12-30T10:00:00Z";
