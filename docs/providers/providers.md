@@ -218,10 +218,11 @@ native Gemini API instead. See the
 
 Use `https://api.deepseek.com` as the base URL and a model published for your key.
 DeepSeek documents OpenAI-compatible chat requests and function tool calls. AI Space
-currently sends `thinking: { type: "disabled" }` for this host because DeepSeek thinking
-mode requires `reasoning_content` to be preserved across every tool round, and the
-shared runtime does not yet round-trip that provider-specific field. This keeps the
-agentic tool loop compatible, but does not expose DeepSeek's extended thinking mode.
+currently sends `thinking: { type: "disabled" }` for this host. This is the documented
+non-thinking tool-call mode and avoids enabling a reasoning mode that would require
+reasoning history to be replayed on every tool round. The shared runtime now preserves
+provider reasoning metadata for providers where it is returned, but DeepSeek thinking
+mode remains deliberately disabled in this preset until separately validated.
 See [DeepSeek API quickstart](https://api-docs.deepseek.com/),
 [tool calls](https://api-docs.deepseek.com/guides/tool_calls/) and
 [thinking mode requirements](https://api-docs.deepseek.com/guides/thinking_mode/).
@@ -230,8 +231,13 @@ See [DeepSeek API quickstart](https://api-docs.deepseek.com/),
 
 Use the international endpoint `https://api.moonshot.ai/v1` with a Moonshot/Kimi API
 key and a model published in that account. The mainland China platform uses a different
-endpoint and account. Kimi documents OpenAI-compatible chat completions and tool calls.
-See the [Kimi API quickstart](https://platform.kimi.ai/docs/get-your-api-key).
+endpoint and account. Kimi K3.1 Pro uses thinking mode and requires the complete assistant
+message, including `reasoning_content`, to be replayed during tool calls. AI Space now
+retains streamed `reasoning_content` and reattaches it to assistant tool messages; it
+does not display that internal provider field in the chat transcript. The same runtime
+also retains OpenRouter `reasoning_details` blocks for compatible reasoning models.
+See the [Kimi API quickstart](https://platform.kimi.ai/docs/get-your-api-key) and
+[Kimi K3.1 Pro guide](https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart).
 
 ### Grok
 
