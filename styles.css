@@ -862,3 +862,15 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .integration-evidence-state{font-size:8px;letter-spacing:.08em;color:#9db0c5}
 .integration-evidence-note{margin:9px 0 0;font-size:9px;line-height:1.5;color:#7489a2}
 @media(max-width:520px){.integration-evidence-panel{padding:10px}.integration-evidence-item{grid-template-columns:7px minmax(0,1fr)}.integration-evidence-state{grid-column:2}}
+
+/* Safe connection checks — manual, read-only and bounded */
+.integration-check-results{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.integration-check-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px;border:1px solid rgba(132,171,211,.16);border-radius:8px;background:rgba(18,34,54,.58)}
+.integration-check-copy{min-width:0}
+.integration-check-copy strong{display:block;font-size:10px;color:#dce9f8}
+.integration-check-copy small{display:block;margin-top:3px;font-size:9px;line-height:1.45;color:#91a7bf;overflow-wrap:anywhere}
+.integration-check-state{flex:0 0 auto;font-size:8px;letter-spacing:.06em;color:#f4c36f}
+.integration-check-item[data-status="success"] .integration-check-state{color:#8ce5bd}
+.integration-check-item[data-status="error"] .integration-check-state{color:#ffabb0}
+.integration-check-time{margin:0;font-size:9px;color:#7189a3}
+@media(max-width:520px){.integration-check-item{flex-direction:column;gap:5px}}

@@ -11,7 +11,7 @@
 const PROTOCOL_VERSION = "2025-06-18";
 
 export class McpClient {
-  constructor({ url, trace, headers, onProgress } = {}) {
+  constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {
     this.url = url;
     this.trace = trace;
     this.headers = headers || {};
@@ -19,12 +19,15 @@ export class McpClient {
     this.sessionId = null;
     this.initialized = null; // a promise, once
     this.rpcId = 0;
+    this.timeoutMs = Math.max(1000, Math.min(60000, Number(timeoutMs) || 30000));
   }
 
   async _rpc(method, params, { parentSpan, notification = false } = {}) {
     const span = this.trace?.start("mcp_call", {
       parent: parentSpan, peerOrigin: hostOf(this.url), url: this.url, method, args: params,
     });
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : null;
     try {
       const body = { jsonrpc: "2.0", method, params: params || {} };
       if (!notification) body.id = ++this.rpcId;
@@ -35,37 +38,33 @@ export class McpClient {
         ...this.headers,
       };
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
-
-      // The peer policy saw only this.url, so a redirect fails instead of reaching another origin.
-      const resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error" });
+      const resp = await fetch(this.url, {
+        method: "POST", headers, body: JSON.stringify(body), redirect: "error",
+        ...(controller ? {signal:controller.signal} : {})
+      });
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
       if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }
-
       if (!resp.ok) {
         const text = await resp.text();
-        throw new Error(`MCP HTTP ${resp.status}: ${text.slice(0, 200)}`);
+        throw new Error("MCP HTTP " + resp.status + ": " + text.slice(0, 200));
       }
       const json = await readJsonRpcResponse(resp, body.id, (notice) => {
         const params = notice.params || {};
         const message = params.message || params.data?.message || (typeof params.data === "string" ? params.data : "");
         const progress = params.progress ?? params.data ?? params;
-        this.trace?.note("tool_progress", {
-          parent: span,
-          peerOrigin: hostOf(this.url),
-          toolKind: "MCP",
-          method: notice.method,
-          progress,
-          message,
-        });
+        this.trace?.note("tool_progress", {parent: span,peerOrigin: hostOf(this.url),toolKind: "MCP",method: notice.method,progress,message});
         this.onProgress?.({ method: notice.method, progress, message, params });
       });
-      if (json.error) throw new Error(`MCP error ${json.error.code}: ${json.error.message}`);
+      if (json.error) throw new Error("MCP error " + json.error.code + ": " + json.error.message);
       this.trace?.end(span, { status: "ok" });
       return json.result;
     } catch (err) {
-      this.trace?.fail(span, err);
-      throw err;
+      const failure = err?.name === "AbortError" ? new Error("MCP request timed out after " + this.timeoutMs + " ms.") : err;
+      this.trace?.fail(span, failure);
+      throw failure;
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
 
