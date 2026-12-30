@@ -37,14 +37,14 @@ test("verifies a valid signature, stores only public proof metadata and blocks r
   await assert.rejects(verifyAgentProof({challengeId:challenge.challengeId,...signed,storage,now:now+2000,cryptoImpl:webcrypto}),/already been used/);
 });
 
-test("rejects tampered signatures and does not consume a valid pending challenge",async()=>{
+test("rejects tampered signatures and consumes the one-time challenge attempt",async()=>{
   const storage=fakeStorage(),now=1_800_000_000_000;
   const challenge=issueAgentChallenge("gemini-session-1",{storage,now,cryptoImpl:webcrypto});
   const signed=await signedResponse(challenge);
-  const bad=signed.signature.slice(0,-1)+(signed.signature.endsWith("A")?"B":"A");
+  const bad=(signed.signature.startsWith("A")?"B":"A")+signed.signature.slice(1);
   await assert.rejects(verifyAgentProof({challengeId:challenge.challengeId,publicKeyJwk:signed.publicKeyJwk,signature:bad,storage,now:now+100,cryptoImpl:webcrypto}),/Signature did not match|Invalid signature/);
-  const good=await verifyAgentProof({challengeId:challenge.challengeId,...signed,storage,now:now+200,cryptoImpl:webcrypto});
-  assert.equal(good.proofStatus,"key-possession-verified");
+  await assert.rejects(verifyAgentProof({challengeId:challenge.challengeId,...signed,storage,now:now+200,cryptoImpl:webcrypto}),/already been used/);
+  assert.equal(listAgentIdentityProofs({storage}).proofs.length,0);
 });
 
 test("rejects expired challenges, private JWK material and missing challenge IDs",async()=>{
