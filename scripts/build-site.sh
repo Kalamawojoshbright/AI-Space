@@ -14,7 +14,8 @@ node --check browser-extension/service-worker.js
 node --check browser-extension/popup.js
 node --check browser-extension/bridge.js
 node --check scripts/watch-directory.mjs
-node --test tests/*.test.mjs
+# Discover top-level and nested suites (including skills/runtime provider tests).
+node --test tests
 
 PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
 node skills/agentify-website/scripts/check_partner.mjs "$PARTNER_NETWORK_URL" --origin https://ai-space-6xp.pages.dev
