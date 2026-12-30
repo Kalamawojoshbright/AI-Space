@@ -249,12 +249,15 @@ $("#agent-proof-copy")?.addEventListener("click",async()=>{
 $("#agent-proof-verify")?.addEventListener("click",async()=>{
   const status=$("#agent-proof-status"),response=$("#agent-proof-response");
   if(!currentAgentProofChallengeId) {if(status) status.textContent="Create a challenge in this browser first.";return;}
+  const verifyButton=$("#agent-proof-verify");
+  if(verifyButton) verifyButton.disabled=true;
   try {
     const payload=JSON.parse(response?.value||"{}");
     const proof=await verifyAgentProof({challengeId:currentAgentProofChallengeId,publicKeyJwk:payload.publicKeyJwk,signature:payload.signature});
     if(status) status.textContent="Key possession verified for "+proof.agentId+". Provider/person identity is still unverified. Fingerprint: "+proof.fingerprint;
     renderAgentIdentityProofs();
   } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,220);}
+  finally {if(verifyButton) verifyButton.disabled=false;}
 });
 $("#agent-proof-refresh")?.addEventListener("click",renderAgentIdentityProofs);
 window.addEventListener("storage",event=>{if(event.key==="ai-space.agent-key-proof.v1")renderAgentIdentityProofs();});
