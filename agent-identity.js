@@ -72,16 +72,20 @@ export async function verifyAgentProof({challengeId,publicKeyJwk,signature,stora
   const challenge=record.challenge;
   if (challenge.protocol!==PROTOCOL || challenge.version!==1 || challenge.expiresAt<=now || challenge.issuedAt>now+30000 || challenge.expiresAt-challenge.issuedAt>MAX_TTL_MS) throw new Error("Challenge is invalid or expired. Create a fresh challenge.");
   const jwk=validatePublicJwk(publicKeyJwk);
+  const signatureBytes=base64UrlToBytes(signature);
+  // Consume before the first asynchronous crypto operation so a second attempt cannot race this one.
+  record.used=true;
+  writeStore(storage,store);
   const key=await cryptoImpl.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},true,["verify"]);
-  const valid=await cryptoImpl.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,base64UrlToBytes(signature),new TextEncoder().encode(challengeMessage(challenge)));
-  if (!valid) throw new Error("Signature did not match this challenge and public key.");
+  const valid=await cryptoImpl.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signatureBytes,new TextEncoder().encode(challengeMessage(challenge)));
+  if (!valid) throw new Error("Signature did not match this challenge and public key. The one-time challenge is now consumed.");
   const fingerprintBytes=await cryptoImpl.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y})));
   const fingerprint=bytesToBase64Url(new Uint8Array(fingerprintBytes));
-  record.used=true;
+  const updated=readStore(storage);
   const proof={agentId:challenge.agentId,fingerprint,publicKeyJwk:jwk,proofStatus:"key-possession-verified",identityStatus:"unverified",verifiedAt:new Date(now).toISOString(),challengeId};
-  store.proofs=store.proofs.filter(item=>item.fingerprint!==fingerprint);
-  store.proofs.push(proof);
-  writeStore(storage,store);
+  updated.proofs=updated.proofs.filter(item=>item.fingerprint!==fingerprint);
+  updated.proofs.push(proof);
+  writeStore(storage,updated);
   return {...proof,trustBoundary:"This proves possession of the private key matching the supplied public key at verification time. It does not prove that the key belongs to Claude, Gemini, Grok, a human, or any named provider."};
 }
 
