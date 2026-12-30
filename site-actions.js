@@ -1,4 +1,5 @@
 import { getOpenToolCatalog, recommendOpenTools } from "./tool-atlas.js";
+import { assessToolCompatibility, listCompatibilityProfiles } from "./compatibility-lab.js";
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
@@ -269,6 +270,30 @@ export function registerActions(actions) {
       additionalProperties: false
     },
     execute: args => getOpenToolCatalog(args.query || "")
+  });
+
+  actions.register({
+    name: "list_compatibility_profiles",
+    description: "List AI Space Compatibility Lab requirements for known open-source candidates. Profiles are test plans, not execution results or security certifications.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => listCompatibilityProfiles()
+  });
+
+  actions.register({
+    name: "assess_tool_compatibility",
+    description: "Assess a Tool Atlas candidate against visitor-declared environment capabilities. Returns missing requirements, risks and an isolated validation plan. This does not execute third-party code, test the environment or approve adoption.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      required: ["toolId"],
+      properties: {
+        toolId: { type: "string", minLength: 1, maxLength: 80 },
+        available: { type: "array", maxItems: 30, items: { type: "string", maxLength: 80 }, description: "Capabilities actually available in the target environment, such as server-runtime, mcp-transport, browser-runtime, compute, persistent-storage, authentication, tool-permissions, secret-vault, human-approval, connector-credentials or scheduler." }
+      },
+      additionalProperties: false
+    },
+    execute: args => assessToolCompatibility(args.toolId, args.available === undefined ? {} : { available: args.available })
   });
 
   actions.register({
