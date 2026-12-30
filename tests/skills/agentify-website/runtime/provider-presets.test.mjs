@@ -14,19 +14,21 @@ test("DeepSeek and Kimi presets use their documented OpenAI-compatible endpoints
   const kimi = API_KEY_PROVIDERS.find((provider) => provider.name === "Kimi (Moonshot)");
 
   assert.deepEqual(
-    { router: deepseek.router, model: deepseek.model, keyUrl: deepseek.keyUrl },
+    { router: deepseek.router, model: deepseek.model, keyUrl: deepseek.keyUrl, accessNote: deepseek.accessNote },
     {
       router: "https://api.deepseek.com",
       model: "deepseek-flash",
       keyUrl: "https://platform.deepseek.com/api_keys",
+      accessNote: "API key; usage billed",
     },
   );
   assert.deepEqual(
-    { router: kimi.router, model: kimi.model, keyUrl: kimi.keyUrl },
+    { router: kimi.router, model: kimi.model, keyUrl: kimi.keyUrl, accessNote: kimi.accessNote },
     {
       router: "https://api.moonshot.ai/v1",
       model: "kimi-k3.1-pro",
       keyUrl: "https://platform.kimi.ai/docs/get-your-api-key",
+      accessNote: "API key; top-up required for K3.1 Pro",
     },
   );
 });
@@ -37,6 +39,7 @@ test("Grok is offered through OpenRouter without pretending its native API is Ch
   assert.equal(grok.model, "x-ai/grok-4.7");
   assert.deepEqual(grok.keyPrefixes, []);
   assert.equal(grok.keyUrl, "https://openrouter.ai/settings/keys");
+  assert.equal(grok.accessNote, "OpenRouter key; paid usage");
 });
 
 test("ambiguous sk- keys are not guessed to be DeepSeek or Kimi", () => {
