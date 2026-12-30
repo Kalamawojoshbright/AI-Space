@@ -24,7 +24,7 @@ function read() {
       id:r.id,goal:clean(r.goal,500),status:["active","completed","blocked","cancelled"].includes(r.status)?r.status:"active",
       createdAt:r.createdAt||null,updatedAt:r.updatedAt||null,
       messages:Array.isArray(r.messages)?r.messages.filter(m=>m&&typeof m.id==="string").slice(-MAX_MESSAGES).map(m=>({
-        id:m.id,agent:ROLES.has(m.agent)?m.agent:"coordinator",kind:clean(m.kind||"message",24),
+        id:m.id,agent:ROLES.has(m.agent)?m.agent:"coordinator",attribution:"self-reported-role",kind:clean(m.kind||"message",24),
         text:clean(m.text,4000),timestamp:m.timestamp||null
       })):[],
       tasks:Array.isArray(r.tasks)?r.tasks.filter(t=>t&&typeof t.id==="string").slice(0,MAX_TASKS).map(t=>({
@@ -34,8 +34,8 @@ function read() {
         result:clean(t.result,1000),updatedAt:t.updatedAt||null
       })):[],
       artifacts:Array.isArray(r.artifacts)?r.artifacts.filter(a=>a&&typeof a.id==="string").slice(0,MAX_ARTIFACTS).map(a=>({
-        id:a.id,agent:ROLES.has(a.agent)?a.agent:"builder",summary:clean(a.summary,1000),
-        files:Array.isArray(a.files)?a.files.slice(0,20).map(f=>clean(f,240)):[],
+        id:a.id,agent:ROLES.has(a.agent)?a.agent:"builder",attribution:"self-reported-role",evidenceStatus:"unverified",
+        summary:clean(a.summary,1000),files:Array.isArray(a.files)?a.files.slice(0,20).map(f=>clean(f,240)):[],
         evidence:clean(a.evidence,1000),timestamp:a.timestamp||null
       })):[],
     }))};
@@ -59,7 +59,7 @@ export function postTeamMessage(roomId, agent, kind, message) {
   if(!ROLES.has(agent)) return false;
   const text=clean(message,4000); if(!text) return false;
   const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.messages.length>=MAX_MESSAGES) return false;
-  const item={id:id("msg"),agent,kind:clean(kind||"message",24),text,timestamp:new Date().toISOString()};
+  const item={id:id("msg"),agent,attribution:"self-reported-role",kind:clean(kind||"message",24),text,timestamp:new Date().toISOString()};
   room.messages.push(item); room.updatedAt=item.timestamp;
   return write(data)?item:false;
 }
@@ -88,7 +88,7 @@ export function submitTeamArtifact(roomId, agent, summary, files=[], evidence=""
   if(!ROLES.has(agent)) return false;
   const cleanSummary=clean(summary,1000); if(!cleanSummary) return false;
   const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.artifacts.length>=MAX_ARTIFACTS) return false;
-  const artifact={id:id("artifact"),agent,summary:cleanSummary,files:Array.isArray(files)?files.slice(0,20).map(f=>clean(f,240)):[],evidence:clean(evidence,1000),timestamp:new Date().toISOString()};
+  const artifact={id:id("artifact"),agent,attribution:"self-reported-role",evidenceStatus:"unverified",summary:cleanSummary,files:Array.isArray(files)?files.slice(0,20).map(f=>clean(f,240)):[],evidence:clean(evidence,1000),timestamp:new Date().toISOString()};
   room.artifacts.push(artifact); room.updatedAt=artifact.timestamp;
   return write(data)?{...artifact}:false;
 }
