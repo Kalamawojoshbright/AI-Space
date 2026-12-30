@@ -14,7 +14,9 @@ function base64UrlToBytes(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{80,100}$/.test(value)) throw new Error("Invalid signature encoding.");
   const base64 = value.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4-value.length%4)%4);
   const binary = atob(base64);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (bytesToBase64Url(bytes) !== value) throw new Error("Invalid non-canonical signature encoding.");
+  return bytes;
 }
 function cleanAgentId(value) {
   const id = String(value || "").trim();
