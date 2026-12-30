@@ -184,3 +184,62 @@ Things to know:
 ## Otari
 
 See [Otari](otari.md) for details.
+
+## Additional providers: Gemini, DeepSeek, Kimi and Grok
+
+The shared `LlmClient` currently sends OpenAI Chat Completions requests to
+`<base_url>/chat/completions`. These presets are starting points, not proof that a
+provider allows browser-origin requests. Check current CORS behavior and the provider's
+tool-calling support before using a direct browser connection. If browser calls are
+blocked, use OpenRouter or a properly secured server-side proxy.
+
+| Provider | Base URL for the current Chat Completions client | Example model ID | Status |
+|---|---|---|---|
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | OpenAI-compatible endpoint; API key required; compatibility is not identical to the native Gemini API |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | OpenAI-compatible Chat Completions and tool calls; API key required |
+| Moonshot Kimi | `https://api.moonshot.ai/v1` | `kimi-k3.1-pro` | OpenAI-compatible Chat Completions; API key required |
+| xAI Grok | `https://api.x.ai/v1` | `grok-4.7` | xAI documents Responses API as its primary interface; **not yet a verified drop-in route** for this Chat Completions client |
+
+### Gemini
+
+Google documents an OpenAI-compatible endpoint under
+`https://generativelanguage.googleapis.com/v1beta/openai/`. Use a Gemini API key and
+a model currently available to that key. Standard function calling is supported through
+the compatibility layer, but native Gemini-only tools and parameters may require the
+native Gemini API instead. See the
+[Gemini OpenAI compatibility guide](https://ai.google.dev/gemini-api/docs/openai) and
+[function-calling guide](https://ai.google.dev/gemini-api/docs/function-calling).
+
+### DeepSeek
+
+Use `https://api.deepseek.com` as the base URL and a model published for your key.
+DeepSeek documents OpenAI-compatible chat requests and function tool calls. Its thinking
+mode can require provider-specific reasoning fields to be preserved across tool turns;
+test the exact model and mode before relying on it for delegation. See
+[DeepSeek API quickstart](https://api-docs.deepseek.com/) and
+[tool calls](https://api-docs.deepseek.com/guides/tool_calls/).
+
+### Kimi
+
+Use the international endpoint `https://api.moonshot.ai/v1` with a Moonshot/Kimi API
+key and a model published in that account. The mainland China platform uses a different
+endpoint and account. Kimi documents OpenAI-compatible chat completions and tool calls.
+See the [Kimi API quickstart](https://platform.kimi.ai/docs/get-your-api-key).
+
+### Grok
+
+xAI's current documentation identifies the Responses API at
+`POST https://api.x.ai/v1/responses` as its primary interface for generation, reasoning
+and tools. This repository's shared `LlmClient` currently expects
+`POST <base_url>/chat/completions`, so entering the xAI base URL alone is not enough
+to claim compatibility. Use Grok through a compatible intermediary such as OpenRouter
+where available, or wait for a dedicated Responses API adapter. See the
+[xAI Responses API reference](https://docs.x.ai/developers/rest-api-reference/inference/responses).
+
+### Important cost and privacy note
+
+These direct provider routes are **not free access to the consumer chat subscription**.
+They require API credentials and may incur API charges. A free model or trial may have
+limits and can stop responding when its quota is exhausted. Keys entered into a static
+browser app are available to scripts running on that origin; use a trusted proxy for
+production deployments and never commit keys to the repository.
