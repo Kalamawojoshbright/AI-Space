@@ -234,6 +234,20 @@
                     <div id="integration-check-results" class="integration-check-results" aria-live="polite"></div>
                     <div id="integration-evidence-list" class="integration-evidence-list" aria-live="polite"><p class="ai-live-empty">Tool outcomes will appear here when AI Space uses connected tools.</p></div>
                     <p class="integration-evidence-note">Local metadata only: tool name, category, origin, outcome, time and duration. A recorded success is not an independent audit of the external service.</p>
+                  <section class="agent-key-proof-panel" aria-labelledby="agent-proof-title">
+                    <div class="agent-key-proof-heading"><div><strong id="agent-proof-title">External agent key proof</strong><small>Prove key possession before trusting a claimed agent connection</small></div></div>
+                    <label for="agent-proof-agent">Agent label (self-asserted)</label>
+                    <div class="agent-proof-controls"><input id="agent-proof-agent" type="text" maxlength="100" value="claude-session-1" placeholder="e.g. claude-session-1"><button class="quiet-button" id="agent-proof-issue" type="button">Create challenge</button></div>
+                    <label for="agent-proof-challenge">Challenge to send to the external agent</label>
+                    <textarea id="agent-proof-challenge" rows="4" readonly placeholder="Create a challenge to begin."></textarea>
+                    <button class="quiet-button" id="agent-proof-copy" type="button">Copy challenge</button>
+                    <label for="agent-proof-response">Paste the agent's public JWK and signature response (JSON)</label>
+                    <textarea id="agent-proof-response" rows="3" spellcheck="false" placeholder='{"publicKeyJwk":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"signature":"…"}'></textarea>
+                    <div class="agent-proof-controls"><button class="quiet-button" id="agent-proof-verify" type="button">Verify proof</button><button class="quiet-button" id="agent-proof-refresh" type="button">Refresh proofs</button></div>
+                    <p id="agent-proof-status" class="agent-proof-status" aria-live="polite">No external agent has proved key possession yet.</p>
+                    <div id="agent-proof-records" class="agent-proof-records" aria-live="polite"><p class="ai-live-empty">No key-possession proofs recorded on this device.</p></div>
+                    <p class="agent-proof-warning">A valid signature proves control of a key only. It does not prove the key belongs to Claude, Gemini, Grok, a person or any provider. Never paste a private key here. Proofs stay in this browser and grant no permissions.</p>
+                  </section>
                   </section>
                   <section class="team-room-panel" aria-labelledby="team-room-title">
                     <div class="team-room-heading"><div><strong id="team-room-title">AI team room</strong><small>Specialists share plans, tasks and evidence</small></div><button class="quiet-button" id="team-room-refresh" type="button">Refresh</button></div>
