@@ -47,13 +47,14 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
+import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
+import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -235,7 +236,23 @@ $("#agent-proof-issue")?.addEventListener("click",()=>{
     currentAgentProofChallengeId=challenge.challengeId;
     const output=$("#agent-proof-challenge");
     if(output) output.value=JSON.stringify(challenge,null,2);
-    if(status) status.textContent="Challenge created. Copy it to the external agent and ask it to sign the exact message with its own P-256 key. Expires in five minutes.";
+    const prompt=$("#agent-proof-prompt");
+    if(prompt) prompt.value = [
+      "AI Space external-agent key-possession test.",
+      "Please run this in a Node.js 22 environment using Web Crypto. If you cannot execute code, say so and do not invent a signature.",
+      "Run this Node.js code with top-level await. Keep pair.privateKey only in this session/runtime; do not return it or expose its JWK.",
+      "import { webcrypto } from 'node:crypto';",
+      "const challenge = " + JSON.stringify(challenge) + ";",
+      "const pair = await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);",
+      "const publicKeyJwk = await webcrypto.subtle.exportKey('jwk',pair.publicKey);",
+      "const bytes = await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(challenge.message));",
+      "const signature = Buffer.from(bytes).toString('base64url');",
+      "console.log(JSON.stringify({publicKeyJwk,signature}));",
+      "Return that JSON only. Keep pair.privateKey available in this same session for a later AI Space mission-receipt signing request.",
+      "Challenge JSON:",
+      JSON.stringify(challenge)
+    ].join("\n");
+    if(status) status.textContent="Challenge and ready-to-send agent instructions created. The challenge expires in five minutes.";
   } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,220);}
 });
 $("#agent-proof-copy")?.addEventListener("click",async()=>{
@@ -245,6 +262,14 @@ $("#agent-proof-copy")?.addEventListener("click",async()=>{
     if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Challenge copied. Send it to the external agent."; }
     else {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it."; }
   } catch {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it.";}
+});
+$("#agent-proof-copy-prompt")?.addEventListener("click",async()=>{
+  const output=$("#agent-proof-prompt"),status=$("#agent-proof-status");
+  if(!output?.value) {if(status) status.textContent="Create a challenge first.";return;}
+  try {
+    if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Agent instructions copied. Paste them into the same external agent chat."; }
+    else {output.focus();output.select();if(status) status.textContent="Instructions selected. Long-press and copy them."; }
+  } catch {output.focus();output.select();if(status) status.textContent="Instructions selected. Long-press and copy them.";}
 });
 $("#agent-proof-verify")?.addEventListener("click",async()=>{
   const status=$("#agent-proof-status"),response=$("#agent-proof-response");
@@ -260,6 +285,30 @@ $("#agent-proof-verify")?.addEventListener("click",async()=>{
   finally {if(verifyButton) verifyButton.disabled=false;}
 });
 $("#agent-proof-refresh")?.addEventListener("click",renderAgentIdentityProofs);
+
+$("#agent-receipt-copy-request")?.addEventListener("click",async()=>{
+  const output=$("#agent-receipt-request"),status=$("#agent-receipt-status");
+  if(!output?.value) {if(status) status.textContent="Prepare a receipt request from a mission step first.";return;}
+  try {
+    if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Signing request copied. Send it to the proved external agent."; }
+    else {output.focus();output.select();if(status) status.textContent="Signing request selected. Long-press and copy it."; }
+  } catch {output.focus();output.select();if(status) status.textContent="Signing request selected. Long-press and copy it.";}
+});
+$("#agent-receipt-verify")?.addEventListener("click",async()=>{
+  const status=$("#agent-receipt-status"),input=$("#agent-receipt-response"),button=$("#agent-receipt-verify");
+  if(button) button.disabled=true;
+  try {
+    const payload=JSON.parse(input?.value||"{}");
+    const result=await verifySignedMissionReceipt({receipt:payload.receipt,signature:payload.signature});
+    const link=linkVerifiedReceiptToMissionRun(result);
+    if(status) status.textContent=link.linked
+      ? "Signature valid. Linked to mission history. The agent's claim remains unverified."
+      : "Signature valid, but not linked: "+link.reason+" The agent's claim remains unverified.";
+    renderMissionBoard();
+  } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,240);}
+  finally {if(button) button.disabled=false;}
+});
+
 window.addEventListener("storage",event=>{if(event.key==="ai-space.agent-key-proof.v1")renderAgentIdentityProofs();});
 renderAgentIdentityProofs();
 let activeTeamRoomId = "";
@@ -659,6 +708,37 @@ function renderMissionBoard() {
             row.append(make("small", "mission-run-evidence", "Tool: " + runStep.toolName + " · Evidence: " + runStep.evidence));
           } else if (runStep.failureReason) {
             row.append(make("small", "mission-run-failure", runStep.failureReason));
+          }
+          const prepareReceipt = make("button", "quiet-button mission-receipt-prepare", "Prepare agent receipt");
+          prepareReceipt.type = "button";
+          prepareReceipt.addEventListener("click", () => {
+            const agentId = $("#agent-proof-agent")?.value || "";
+            const receiptStatus = runStep.status === "completed" ? "completed" : runStep.status === "blocked" ? "blocked" : runStep.status === "failed" ? "failed" : "in_progress";
+            try {
+              const draft = createMissionReceiptDraft({agentId,missionId:mission.id,taskId:runStep.id,status:receiptStatus});
+              const request = $("#agent-receipt-request");
+              if (request) request.value = JSON.stringify({receipt:draft.receipt,signingText:draft.signingText,signingInstructions:draft.signingInstructions},null,2);
+              const status = $("#agent-receipt-status");
+              if (status) status.textContent = "Signing request prepared for " + agentId + ". Copy it to that agent; the request expires in five minutes.";
+            } catch(error) {
+              const status = $("#agent-receipt-status");
+              if (status) status.textContent = String(error?.message||error).slice(0,220);
+            }
+          });
+          row.append(prepareReceipt);
+          for (const receipt of (Array.isArray(runStep.signedReceipts) ? runStep.signedReceipts : [])) {
+            const receiptCard = make("div", "mission-run-receipt");
+            receiptCard.append(make("small", "mission-run-receipt-label", "Agent-signed claim · signature valid · claim not independently verified"));
+            receiptCard.append(make("p", "mission-run-receipt-summary", receipt.summary || "No summary supplied."));
+            receiptCard.append(make("small", "mission-run-receipt-meta", (receipt.agentId || "Unknown agent") + " · reported " + String(receipt.status || "unknown").toUpperCase()));
+            for (const evidenceUrl of (Array.isArray(receipt.evidenceRefs) ? receipt.evidenceRefs : [])) {
+              const evidenceLink = make("a", "mission-run-receipt-link", "Open agent evidence");
+              evidenceLink.href = evidenceUrl;
+              evidenceLink.target = "_blank";
+              evidenceLink.rel = "noopener noreferrer";
+              receiptCard.append(evidenceLink);
+            }
+            row.append(receiptCard);
           }
           runCard.append(row);
         }

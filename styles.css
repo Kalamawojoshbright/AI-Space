@@ -895,3 +895,21 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .agent-proof-state{font-size:8px;color:#f3c36c;text-align:right}
 .agent-proof-warning{margin:2px 0 0;font-size:8px;line-height:1.5;color:#879bb2}
 @media(max-width:520px){.agent-proof-controls{flex-wrap:wrap}.agent-proof-controls input{flex-basis:100%}.agent-proof-record{flex-direction:column}.agent-proof-state{text-align:left}}
+
+
+/* Agent-signed mission claims remain visually distinct from verified execution evidence. */
+.mission-run-receipt{display:grid;gap:5px;margin-top:7px;padding:8px;border:1px solid rgba(184,162,255,.22);border-radius:8px;background:rgba(184,162,255,.055);overflow-wrap:anywhere}
+.mission-run-receipt-label{color:#c6b6ff!important;font-size:9px;line-height:1.5}
+.mission-run-receipt-summary{margin:0;color:#d7dced;font-size:9px;line-height:1.5}
+.mission-run-receipt-meta{color:var(--muted)!important;font-size:9px}
+.mission-run-receipt-link{color:var(--space-cyan);font-size:9px;text-decoration:underline;width:max-content;max-width:100%;overflow-wrap:anywhere}
+
+.agent-receipt-panel{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid rgba(115,242,220,.18);border-radius:10px;background:rgba(115,242,220,.035)}
+.agent-receipt-panel>strong{font-size:11px;color:#e8f5f7}
+.agent-receipt-panel>small{font-size:9px;color:var(--muted);line-height:1.5}
+.agent-receipt-panel textarea{width:100%;min-height:78px;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical}
+.agent-receipt-panel button{justify-self:start}
+
+.mission-receipt-prepare{justify-self:start;margin-top:4px;font-size:9px}
+
+#agent-proof-prompt{width:100%;min-height:110px;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical}

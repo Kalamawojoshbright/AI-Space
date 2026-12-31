@@ -44,6 +44,33 @@ function validateReceipt(r, now) {
   if (typeof r.nonce !== "string" || !TOKEN.test(r.nonce)) throw new Error("Invalid receipt nonce.");
   return r;
 }
+function encodeBase64Url(bytes) {
+  const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join("");
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+}
+function randomToken(cryptoImpl, byteLength = 24) {
+  const bytes = new Uint8Array(byteLength);
+  cryptoImpl.getRandomValues(bytes);
+  return encodeBase64Url(bytes);
+}
+export function createMissionReceiptDraft({agentId,missionId,taskId,status="in_progress",storage=defaultStorage(),now=Date.now(),cryptoImpl=globalThis.crypto}={}) {
+  if (!cryptoImpl?.getRandomValues) throw new Error("Secure random generation is unavailable.");
+  const proof = listAgentIdentityProofs({storage}).proofs.find(item => item.agentId === agentId && item.proofStatus === "key-possession-verified");
+  if (!proof) throw new Error("Verify this agent's key possession before preparing a receipt.");
+  const receipt = {
+    version:1,protocol:PROTOCOL,receiptId:"receipt-"+randomToken(cryptoImpl,16),
+    agentId:proof.agentId,fingerprint:proof.fingerprint,missionId,taskId,status,
+    summary:"Replace with a factual summary of the work or blocker.",
+    evidenceRefs:[],issuedAt:now,expiresAt:now+MAX_TTL_MS,nonce:randomToken(cryptoImpl,24)
+  };
+  validateReceipt(receipt,now);
+  return {
+    receipt,
+    signingText:missionReceiptSigningText(receipt),
+    signingInstructions:"Sign the exact signingText with the same P-256 private key used for Agent Key Proof. Do not reveal or return the private key. Return JSON containing only the receipt object (unchanged) and the base64url ECDSA-SHA256 signature. If you edit any receipt field, recompute signingText from the canonical 13-item array before signing. This request expires in five minutes."
+  };
+}
+
 export function missionReceiptSigningText(r) {
   // Fixed positional encoding avoids object-key ordering ambiguity across runtimes.
   return JSON.stringify([PROTOCOL,r.version,r.receiptId,r.agentId,r.fingerprint,r.missionId,r.taskId,r.status,r.summary,r.evidenceRefs,r.issuedAt,r.expiresAt,r.nonce]);

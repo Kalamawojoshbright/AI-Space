@@ -1,3 +1,4 @@
+import { listSignedMissionReceipts } from "./mission-receipts.js";
 const MEMORY_KEY = "ai-space.memory.v1";
 const MAX_TASK_MATCHES = 20;
 const MAX_PARTNER_CALLS = 50;
@@ -21,7 +22,8 @@ function emptyMemory() {
     toolCalls: [],
     lessons: [],
     missions: [],
-    missionRuns: []
+    missionRuns: [],
+    missionReceiptLinks: []
   };
 }
 
@@ -50,7 +52,8 @@ export function readMemory() {
       toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls.slice(0, MAX_TOOL_CALLS) : [],
       lessons: Array.isArray(parsed.lessons) ? parsed.lessons.filter(item => item && typeof item.title === "string" && typeof item.lesson === "string").slice(0, MAX_LESSONS) : [],
       missions: Array.isArray(parsed.missions) ? parsed.missions.filter(item => item && typeof item.id === "string" && typeof item.title === "string" && ["active", "paused", "done"].includes(item.status)).slice(0, MAX_MISSIONS).map(item => ({ ...item, steps: Array.isArray(item.steps) ? item.steps.filter(step => step && typeof step.id === "string" && typeof step.title === "string").slice(0, MAX_MISSION_STEPS).map(step => ({ id: step.id, title: step.title.slice(0, 160), done: Boolean(step.done) })) : [] })) : [],
-      missionRuns: Array.isArray(parsed.missionRuns) ? parsed.missionRuns.filter(run => run && typeof run.id === "string" && typeof run.missionId === "string" && ["queued","running","blocked","failed","completed","cancelled"].includes(run.status)).slice(0, MAX_MISSION_RUNS).map(run => ({ ...run, steps: Array.isArray(run.steps) ? run.steps.slice(0, MAX_MISSION_STEPS).filter(step => step && typeof step.id === "string" && typeof step.title === "string" && ["pending","running","blocked","failed","completed"].includes(step.status)).map(step => ({ id:step.id,title:step.title.slice(0,160),status:step.status,attempts:Math.max(0,Math.min(99,Number(step.attempts)||0)),toolName:String(step.toolName||"").slice(0,120),resultSummary:String(step.resultSummary||"").slice(0,400),evidence:String(step.evidence||"").slice(0,MAX_RUN_EVIDENCE),failureReason:String(step.failureReason||"").slice(0,300),startedAt:step.startedAt||null,completedAt:step.completedAt||null })) : [] })) : []
+      missionRuns: Array.isArray(parsed.missionRuns) ? parsed.missionRuns.filter(run => run && typeof run.id === "string" && typeof run.missionId === "string" && ["queued","running","blocked","failed","completed","cancelled"].includes(run.status)).slice(0, MAX_MISSION_RUNS).map(run => ({ ...run, steps: Array.isArray(run.steps) ? run.steps.slice(0, MAX_MISSION_STEPS).filter(step => step && typeof step.id === "string" && typeof step.title === "string" && ["pending","running","blocked","failed","completed"].includes(step.status)).map(step => ({ id:step.id,title:step.title.slice(0,160),status:step.status,attempts:Math.max(0,Math.min(99,Number(step.attempts)||0)),toolName:String(step.toolName||"").slice(0,120),resultSummary:String(step.resultSummary||"").slice(0,400),evidence:String(step.evidence||"").slice(0,MAX_RUN_EVIDENCE),failureReason:String(step.failureReason||"").slice(0,300),startedAt:step.startedAt||null,completedAt:step.completedAt||null })) : [] })) : [],
+      missionReceiptLinks: Array.isArray(parsed.missionReceiptLinks) ? parsed.missionReceiptLinks.filter(item => item && typeof item.runId === "string" && typeof item.stepId === "string" && typeof item.receiptId === "string" && item.signatureStatus === "valid").slice(-200).map(item => ({runId:item.runId,stepId:item.stepId,receiptId:item.receiptId,agentId:String(item.agentId||"").slice(0,100),fingerprint:String(item.fingerprint||"").slice(0,43),status:item.status,summary:String(item.summary||"").slice(0,500),evidenceRefs:Array.isArray(item.evidenceRefs)?item.evidenceRefs.slice(0,10).filter(url=>typeof url==="string"&&/^https:\/\/[^\s]{1,300}$/.test(url)):[],signedAt:item.signedAt||null,signatureStatus:"valid",claimStatus:"agent-signed-claim-unverified"})) : []
     };
   } catch {
     return emptyMemory();
@@ -343,18 +346,37 @@ export function getMissionControlSummary() {
   return memory.missions.map(item => ({
     ...item,
     hasOpenRun: memory.missionRuns.some(run => run.missionId === item.id && !["completed","cancelled"].includes(run.status)),
-    recentRuns: memory.missionRuns.filter(run => run.missionId === item.id).slice(0,3).map(run => ({
-      ...run, steps: run.steps.map(step => ({...step}))
-    }))
+    recentRuns: memory.missionRuns.filter(run => run.missionId === item.id).slice(0,3).map(run => missionRunWithReceiptLinks(run,memory.missionReceiptLinks))
   }));
 }
 
+// Attach a verified signed claim to a matching local mission-run step without changing its status.
+export function linkVerifiedReceiptToMissionRun(result) {
+  const receipt = result?.receipt;
+  if (result?.signatureStatus !== "valid" || result?.signerStatus !== "key-possession-verified" || result?.claimStatus !== "agent-signed-claim-unverified" || !receipt) return {linked:false,reason:"Only a verified key-signed receipt can be linked."};
+  const saved = listSignedMissionReceipts().receipts.find(item =>
+    item.receiptId === receipt.receiptId && item.signatureStatus === "valid" &&
+    item.receipt?.missionId === receipt.missionId && item.receipt?.taskId === receipt.taskId &&
+    item.receipt?.fingerprint === receipt.fingerprint
+  );
+  if (!saved) return {linked:false,reason:"This receipt is not present in the browser's verified receipt ledger."};
+  const memory = readMemory();
+  const match = memory.missionRuns.flatMap(run => run.steps.map(step => ({run,step}))).find(({run,step}) => run.missionId === receipt.missionId && step.id === receipt.taskId);
+  if (!match) return {linked:false,reason:"No local mission-run step matches this receipt missionId and taskId."};
+  const existing = memory.missionReceiptLinks.find(item => item.receiptId === receipt.receiptId);
+  if (existing) return existing.runId === match.run.id && existing.stepId === match.step.id ? {linked:true,alreadyLinked:true,runId:match.run.id,stepId:match.step.id} : {linked:false,reason:"This receipt ID is already linked to another task."};
+  memory.missionReceiptLinks.push({runId:match.run.id,stepId:match.step.id,receiptId:receipt.receiptId,agentId:String(receipt.agentId||"").slice(0,100),fingerprint:String(receipt.fingerprint||"").slice(0,43),status:receipt.status,summary:String(receipt.summary||"").slice(0,500),evidenceRefs:Array.isArray(receipt.evidenceRefs)?receipt.evidenceRefs.slice(0,10):[],signedAt:new Date().toISOString(),signatureStatus:"valid",claimStatus:"agent-signed-claim-unverified"});
+  memory.missionReceiptLinks = memory.missionReceiptLinks.slice(-200);
+  if (!writeMemory(memory)) return {linked:false,reason:"Could not save the mission-history link in this browser."};
+  return {linked:true,runId:match.run.id,stepId:match.step.id,receiptId:receipt.receiptId,claimStatus:"agent-signed-claim-unverified"};
+}
+
+function missionRunWithReceiptLinks(run, links) {
+  return {...run,steps:run.steps.map(step=>({...step,signedReceipts:links.filter(item=>item.runId===run.id&&item.stepId===step.id).map(item=>({...item,evidenceRefs:[...item.evidenceRefs]}))}))};
+}
 export function listMissionRuns(missionId = "") {
-  const runs = readMemory().missionRuns;
-  return runs.filter(run => !missionId || run.missionId === missionId).map(run => ({
-    ...run,
-    steps: run.steps.map(step => ({...step}))
-  }));
+  const memory = readMemory();
+  return memory.missionRuns.filter(run => !missionId || run.missionId === missionId).map(run => missionRunWithReceiptLinks(run,memory.missionReceiptLinks));
 }
 
 export function rememberLesson(title, lesson) {
