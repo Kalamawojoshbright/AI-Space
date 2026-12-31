@@ -25,7 +25,7 @@ function safeOrigin(origin) {
   try {
     const u=new URL(origin);
     if (u.protocol!=="https:" || u.username || u.password || u.port && !/^\d+$/.test(u.port)) return false;
-    const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+    const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
     if (!h || h==="localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
         h.endsWith(".internal") || h.endsWith(".lan") || h.endsWith(".test") ||
         privateIPv4(h)) return false;
