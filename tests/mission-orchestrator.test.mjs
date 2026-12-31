@@ -107,7 +107,7 @@ test("prepares a copyable handoff for the exact assigned task without dispatchin
     assert.equal(handoff.packet.identityStatus,"unverified");
     assert.match(handoff.prompt,/AI SPACE — SPECIALIST HANDOFF/);
     assert.match(handoff.prompt,new RegExp(first.taskId));
-    assert.ok(handoff.prompt.includes("\\nTASK PACKET"),"prompt uses readable line breaks");
+    assert.ok(handoff.prompt.includes("\nTASK PACKET"),"prompt uses readable line breaks");
     assert.equal(readTeamRoom(created.roomId).tasks[0].status,"pending","preparing a prompt must not start the task");
     assert.throws(()=>prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:first.taskId,role:"builder"}),/different specialist role/);
     assert.throws(()=>prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:"task-not-in-room",role:"researcher"}),/not found/);
