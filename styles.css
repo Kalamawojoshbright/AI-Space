@@ -968,3 +968,24 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .provider-readiness-card[data-provider="manual-handoff"] .provider-readiness-state{color:#8de5d5}
 .provider-readiness-footnote{margin:0;color:#8299b2;font-size:8px;line-height:1.5}
 @media(max-width:520px){.provider-readiness-list{grid-template-columns:1fr}.provider-readiness-heading{flex-direction:column;gap:4px}}
+
+/* Open-source engineering radar */
+.tool-atlas-panel{margin:28px 0;padding:22px;border:1px solid var(--line,rgba(148,163,184,.2));border-radius:20px;background:rgba(15,23,42,.42)}
+.tool-atlas-search{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;margin:18px 0}
+.tool-atlas-search label{grid-column:1/-1;font-size:.84rem;color:var(--muted,#94a3b8)}
+.tool-atlas-search input{width:100%;min-width:0}
+.tool-atlas-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.tool-atlas-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:17px;border:1px solid var(--line,rgba(148,163,184,.18));border-radius:15px;background:rgba(2,6,23,.38)}
+.tool-atlas-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tool-atlas-card h4{margin:0;font-size:1rem;line-height:1.35}
+.tool-atlas-adoption{flex-shrink:0;padding:4px 7px;border-radius:999px;background:rgba(94,234,212,.1);color:#5eead4;font-size:.66rem;text-transform:uppercase;letter-spacing:.04em}
+.tool-atlas-card p{margin:0;color:var(--muted,#a8b4c7);font-size:.86rem;line-height:1.55}
+.tool-atlas-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tool-atlas-tags span{padding:4px 7px;border-radius:999px;background:rgba(148,163,184,.1);color:#cbd5e1;font-size:.72rem}
+.tool-atlas-card .tool-atlas-integration{color:var(--text,#e2e8f0)}
+.tool-atlas-card .tool-atlas-licence{padding:9px;border-left:2px solid #5eead4;background:rgba(94,234,212,.06);font-size:.78rem}
+.tool-atlas-constraints{margin:0;padding-left:18px;color:var(--muted,#94a3b8);font-size:.78rem;line-height:1.5}
+.tool-atlas-card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--line,rgba(148,163,184,.15));font-size:.72rem}
+.tool-atlas-card-footer a{color:#5eead4;text-decoration:none}
+.tool-atlas-card-footer span{color:var(--muted,#94a3b8)}
+@media(max-width:560px){.tool-atlas-panel{padding:15px}.tool-atlas-search{grid-template-columns:1fr}.tool-atlas-card-heading{flex-direction:column}}
