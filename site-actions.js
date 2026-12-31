@@ -11,7 +11,7 @@ import { buildMissionTeamPlan, createMissionTeamRoom } from "./mission-orchestra
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
-import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
+import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms, recordTeamSpecialistCall } from "./team-store.js";
 
 function trackedRegistry(actions) {
   return {
@@ -495,6 +495,19 @@ export function registerActions(actions) {
     description:"Update a team assignment after the assigned agent has actually attempted it. Completed tasks require a concise result summary.",
     effect:"write", inputSchema:{type:"object",required:["roomId","taskId","status"],properties:{roomId:{type:"string",minLength:1,maxLength:100},taskId:{type:"string",minLength:1,maxLength:100},status:{type:"string",enum:["running","completed","blocked"]},result:{type:"string",maxLength:1000}},additionalProperties:false},
     execute:args=>updateTeamTask(args.roomId,args.taskId,args.status,args.result||"")
+  });
+  actions.register({
+    name:"team_record_specialist_call",
+    description:"Record the coordinator's concise report after it actually invokes one of AI Space's specialist agent tools. The record is browser-local and coordinator-reported; it is not a runtime-signed call trace, provider identity proof, or verification that the specialist's claims are true.",
+    effect:"write",
+    inputSchema:{type:"object",required:["roomId","taskId","specialistTool","outcome","summary"],properties:{
+      roomId:{type:"string",minLength:1,maxLength:100},
+      taskId:{type:"string",minLength:1,maxLength:100},
+      specialistTool:{type:"string",enum:["ai_space_architect","ai_space_builder","ai_space_reviewer","ai_space_tester","ai_space_researcher"]},
+      outcome:{type:"string",enum:["returned","runtime-error"]},
+      summary:{type:"string",minLength:1,maxLength:500}
+    },additionalProperties:false},
+    execute:args=>recordTeamSpecialistCall(args.roomId,args.taskId,args.specialistTool,args.outcome,args.summary)
   });
   actions.register({
     name:"team_submit_artifact",
