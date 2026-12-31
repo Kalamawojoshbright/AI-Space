@@ -118,3 +118,43 @@ test("session list reports progress without claiming a capability score",()=>{
  assert.equal(row.reviewedCount,0);
  assert.equal(row.status,"collecting");
 });
+
+
+test("evaluation backups export and restore completed sessions without losing blind reviews",()=>{
+ const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:["Provider A","Provider B"]});
+ const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="structured-extraction-v1").criteria;
+ const a=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"A complete response from candidate A."});
+ const b=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"A complete response from candidate B."});
+ for(const sub of [a,b]) reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:criteria.map(x=>({criterion_id:x.id,score:2})),rationale:"All required fields and values are correct."});
+ const exported=exportEvaluationBackup();
+ assert.equal(exported.format,"ai-space-evaluation-backup");
+ assert.equal(exported.sessionCount,1);
+ assert.match(exported.backup,/Provider A/);
+ globalThis.localStorage.setItem("ai-space.agent-evaluation.v1","[]");
+ const restored=importEvaluationBackup({backup:exported.backup});
+ assert.equal(restored.imported,1);
+ assert.equal(restored.skipped,0);
+ const restoredSession=getEvaluationSession(session.sessionId);
+ assert.equal(restoredSession.status,"reviewed");
+ assert.equal(restoredSession.submissions.length,2);
+ assert.equal(restoredSession.submissions[0].review.percent,100);
+ assert.equal(restoredSession.candidates[0].submittedLabel,undefined);
+ const revealed=revealEvaluationResults(session.sessionId);
+ assert.equal(revealed.results.length,2);
+ assert.equal(revealed.results[0].submittedLabel,"Provider A");
+});
+
+test("evaluation backup import merges idempotently, supports replace and rejects malformed input safely",()=>{
+ const session=startEvaluationSession({task_id:"source-check-v1",candidates:["One","Two"]});
+ const backup=exportEvaluationBackup().backup;
+ const duplicate=importEvaluationBackup({backup});
+ assert.equal(duplicate.imported,0);
+ assert.equal(duplicate.duplicates,1);
+ assert.throws(()=>importEvaluationBackup({backup:"not-json"}),/valid JSON/);
+ assert.throws(()=>importEvaluationBackup({backup:JSON.stringify({format:"other",version:1,sessions:[]})}),/Unsupported/);
+ const invalid={format:"ai-space-evaluation-backup",version:1,sessions:[{id:"bad",taskId:"source-check-v1"}]};
+ assert.throws(()=>importEvaluationBackup({backup:JSON.stringify(invalid)}),/No valid evaluation sessions/);
+ const replaced=importEvaluationBackup({backup:JSON.stringify({format:"ai-space-evaluation-backup",version:1,sessions:[]}),mode:"replace"});
+ assert.equal(replaced.totalSessions,0);
+ assert.equal(listEvaluationSessions().length,0);
+});
