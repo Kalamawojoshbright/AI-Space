@@ -51,6 +51,7 @@ The separate **AI Space public conformance** workflow runs the official Open Age
 
 - [90-second demo script](docs/demo-script.md)
 - [Architecture and trust boundaries](docs/architecture.md)
+- [AI client connection guide](docs/ai-client-connections.md)
 
 ## Evidence boundaries
 
