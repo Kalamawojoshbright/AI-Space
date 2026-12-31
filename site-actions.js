@@ -2,7 +2,7 @@ import { getOpenToolCatalog, recommendOpenTools } from "./tool-atlas.js";
 import { assessToolCompatibility, listCompatibilityProfiles } from "./compatibility-lab.js";
 import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
+import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts } from "./mission-receipts.js";
@@ -67,7 +67,7 @@ export function registerActions(actions) {
       },additionalProperties:false},
       signature:{type:"string",minLength:86,maxLength:86}
     },additionalProperties:false},
-    execute:args=>verifySignedMissionReceipt(args)
+    execute:async args=>{ const result=await verifySignedMissionReceipt(args); return {...result,missionHistoryLink:linkVerifiedReceiptToMissionRun(result)}; }
   });
   actions.register({
     name:"list_signed_mission_receipts",
