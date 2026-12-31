@@ -16,9 +16,9 @@ export async function verifyAiSpaceGateway(endpointValue){
   let url;
   try{url=new URL(String(endpointValue||"").trim());}
   catch{throw new Error("The AI Space MCP endpoint is not a valid URL.");}
-  const host=url.hostname.replace(/^\[|\]$/g,"").toLowerCase();
+  const host=url.hostname.replace(/^\[|\]$/g,"").replace(/\.$/,"").toLowerCase();
   const local=host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||
-    host.endsWith(".internal")||host.endsWith(".test")||host.includes(":")||
+    host.endsWith(".internal")||host.endsWith(".test")||host.endsWith(".lan")||host.endsWith(".home")||host.includes(":")||
     /^\d+(?:\.\d+){3}$/.test(host)||!host.includes(".");
   if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||
       url.pathname!=="/mcp"||local){
