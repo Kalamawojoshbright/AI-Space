@@ -6,6 +6,7 @@ import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, u
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
+import { assessMissionExecutionPlan } from "./mission-preflight.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -111,6 +112,13 @@ export function registerActions(actions) {
   });
 
   actions = trackedRegistry(actions);
+  actions.register({
+    name:"assess_mission_execution_plan",
+    description:"Run a deterministic, read-only preflight over proposed mission steps. Classifies known tools by risk, flags human approval requirements and blocks unrecognized tools. This does not authorize or execute any action; runtime confirmations remain mandatory.",
+    effect:"read",
+    inputSchema:{type:"object",required:["steps"],properties:{steps:{type:"array",minItems:1,maxItems:20,items:{type:"object",required:["title","toolName"],properties:{title:{type:"string",minLength:1,maxLength:160},toolName:{type:"string",minLength:1,maxLength:120}},additionalProperties:false}}},additionalProperties:false},
+    execute:args=>assessMissionExecutionPlan(args)
+  });
   actions.register({
     name: "get_agent_directory",
     description: "Read the current public Open Agentic Web contributed-agent directory. Use this when the visitor asks to find or compare agentic websites. Returns names, descriptions, site URLs and published network URLs; a listing is not an endorsement.",
