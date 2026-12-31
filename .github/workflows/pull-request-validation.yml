@@ -12,6 +12,7 @@ on:
       - feat/mission-control-handoff-ui
       - feat/mcp-specialist-execution
       - feat/universal-agent-adapter-discovery
+      - feat/mcp-tool-schema-guard
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
       - feat/integration-evidence-ledger
@@ -36,6 +37,7 @@ on:
       - "tool-atlas.js"
       - "compatibility-lab.js"
       - "integration-ledger.js"
+      - "capability-evidence.js"
       - "agent-manifest.json"
       - "agent-identity.js"
       - "mission-receipts.js"
