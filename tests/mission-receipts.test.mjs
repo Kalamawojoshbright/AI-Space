@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { issueAgentChallenge, verifyAgentProof } from "../agent-identity.js";
-import { missionReceiptSigningText, verifySignedMissionReceipt, listSignedMissionReceipts } from "../mission-receipts.js";
+import { missionReceiptSigningText, verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "../mission-receipts.js";
 import { createMission, addMissionStep, createMissionRun, listMissionRuns, getMissionControlSummary } from "../memory-store.js";
 
 function fakeStorage() {
@@ -152,4 +152,17 @@ test("mission history refuses a receipt-shaped object absent from the verified r
   const result=linkVerifiedReceiptToMissionRun(fake);
   assert.equal(result.linked,false);
   assert.match(result.reason,/not present in the browser's verified receipt ledger/);
+});
+
+
+test("receipt draft requires a key-proven agent and returns exact canonical signing text", async()=>{
+  const storage=fakeStorage(),now=Date.now();
+  const {proof}=await registerProof(storage,now);
+  const draft=createMissionReceiptDraft({agentId:"claude-session-1",missionId:"mission-001",taskId:"task-01",storage,now:now+2,cryptoImpl:webcrypto});
+  assert.equal(draft.receipt.fingerprint,proof.fingerprint);
+  assert.equal(draft.receipt.expiresAt-draft.receipt.issuedAt,300000);
+  assert.equal(draft.signingText,missionReceiptSigningText(draft.receipt));
+  assert.match(draft.signingInstructions,/Do not reveal or return the private key/);
+  assert.notEqual(draft.receipt.nonce,"");
+  assert.throws(()=>createMissionReceiptDraft({agentId:"unproved-agent",missionId:"mission-001",taskId:"task-01",storage,now,cryptoImpl:webcrypto}),/Verify this agent/);
 });
