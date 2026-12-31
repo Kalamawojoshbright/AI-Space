@@ -571,7 +571,7 @@ export function registerActions(actions) {
     description:"Record a visitor-entered human review for one candidate response. Score every published rubric criterion 0, 1 or 2 and provide a rationale. The score applies only to this task/session and is not an authenticated provider capability rating.",
     effect:"write",inputSchema:{type:"object",required:["session_id","submission_id","scores","rationale"],properties:{
       session_id:{type:"string",minLength:1,maxLength:100},submission_id:{type:"string",minLength:1,maxLength:100},
-      scores:{type:"object",additionalProperties:{type:"integer",minimum:0,maximum:2}},
+      scores:{type:"array",minItems:4,maxItems:4,items:{type:"object",required:["criterion_id","score"],properties:{criterion_id:{type:"string",enum:["coverage","reasoning","sources","calibration","valid-json","keys","values","no-invention","boundary","protocol","mitigation","tests"]},score:{type:"integer",minimum:0,maximum:2}},additionalProperties:false}},
       rationale:{type:"string",minLength:10,maxLength:1600},evidence_refs:{type:"array",maxItems:5,items:{type:"string",maxLength:500}}
     },additionalProperties:false},
     execute:reviewEvaluationResponse
