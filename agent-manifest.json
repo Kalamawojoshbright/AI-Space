@@ -177,7 +177,8 @@
       "evaluation_submit_response",
       "evaluation_review_response",
       "evaluation_get_session",
-      "evaluation_list_sessions"
+      "evaluation_list_sessions",
+      "evaluation_reveal_results"
     ]
   }
 }
