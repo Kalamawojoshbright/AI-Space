@@ -7,7 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
-import { buildMissionTeamPlan } from "./mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -128,6 +128,24 @@ export function registerActions(actions) {
       },additionalProperties:false}}
     },additionalProperties:false},
     execute:args=>buildMissionTeamPlan(args)
+  });
+  actions.register({
+    name:"create_team_from_mission_plan",
+    description:"Create a browser-local team room and pending specialist tasks from an AI Space mission plan. This creates a work board only; it does not dispatch agents, contact providers, start tasks or approve external actions.",
+    effect:"write",
+    inputSchema:{type:"object",required:["plan"],properties:{plan:{type:"object",required:["protocol","goal","status","executionStarted","steps"],properties:{
+      protocol:{type:"string",enum:["ai-space-team-plan/v1"]},goal:{type:"string",minLength:3,maxLength:500},
+      status:{type:"string",enum:["proposal-only"]},executionStarted:{type:"boolean",enum:[false]},
+      steps:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["id","title","role","expectedOutput","dependsOn"],properties:{
+        id:{type:"string",minLength:1,maxLength:80},title:{type:"string",minLength:1,maxLength:160},
+        role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},
+        providerPreset:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
+        providerConnection:{type:"string",enum:["not-selected","not-verified"]},
+        expectedOutput:{type:"string",minLength:1,maxLength:240},
+        dependsOn:{type:"array",maxItems:11,items:{type:"string",minLength:1,maxLength:80}}
+      },additionalProperties:false}}
+    },additionalProperties:false}},additionalProperties:false},
+    execute:({plan})=>createMissionTeamRoom(plan)
   });
   actions.register({
     name:"assess_mission_execution_plan",
