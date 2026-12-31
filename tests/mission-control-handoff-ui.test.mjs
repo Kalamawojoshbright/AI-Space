@@ -15,14 +15,17 @@ test("Mission Control renders task-specific manual handoff controls", () => {
   assert.match(site, /Record unverified result/);
 });
 
-test("Mission Control records external results as unverified claims", () => {
-  assert.match(site, /Self-reported external result \(unverified\)/);
-  assert.match(site, /evidenceStatus/);
-  assert.match(site, /Claims are still UNVERIFIED/);
+test("Mission Control imports external results as blocked claims and requires operator review", () => {
+  assert.match(site, /importSpecialistHandoffResponse/);
+  assert.match(site, /UNVERIFIED EXTERNAL RESPONSE/);
+  assert.match(site, /Operator evidence review/);
+  assert.match(site, /reviewImportedSpecialistResponse/);
+  assert.match(site, /operatorAcknowledged:true/);
+  assert.match(site, /Evidence inspected and reason for decision/);
+  assert.match(site, /Reject and keep blocked/);
+  assert.match(site, /does not authenticate the reviewer or prove the external claims/);
   assert.match(site, /does not connect that AI or grant access to this team room/);
-  assert.match(site, /visitor/);
 });
-
 test("handoff UI has responsive, readable copy and response fields", () => {
   assert.match(styles, /\.mission-handoff-prompt/);
   assert.match(styles, /\.mission-handoff-response/);
