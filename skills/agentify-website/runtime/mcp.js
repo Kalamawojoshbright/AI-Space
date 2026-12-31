@@ -8,7 +8,8 @@
 // the hosted server (or a proxy) must allow the browser origin. Per-server auth
 // headers can be supplied via sly_data.http_headers[serverUrl].
 
-const PROTOCOL_VERSION = "2025-06-18";
+const PROTOCOL_VERSION = "2025-11-25";
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18"]);
 
 export class McpClient {
   constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {
@@ -17,6 +18,7 @@ export class McpClient {
     this.headers = headers || {};
     this.onProgress = onProgress;
     this.sessionId = null;
+    this.protocolVersion = null;
     this.initialized = null; // a promise, once
     this.rpcId = 0;
     this.timeoutMs = Math.max(1000, Math.min(60000, Number(timeoutMs) || 30000));
@@ -34,17 +36,21 @@ export class McpClient {
       const headers = {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
-        "MCP-Protocol-Version": PROTOCOL_VERSION,
         ...this.headers,
       };
+      if (method !== "initialize") headers["MCP-Protocol-Version"] = this.protocolVersion || PROTOCOL_VERSION;
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
       const resp = await fetch(this.url, {
-        method: "POST", headers, body: JSON.stringify(body), redirect: "error",
+        method: "POST", headers, body: JSON.stringify(body), redirect: "error", credentials: "omit",
         ...(controller ? {signal:controller.signal} : {})
       });
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
-      if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }
+      if (notification) {
+        if (!resp.ok) throw new Error("MCP HTTP " + resp.status + " while sending initialized notification.");
+        this.trace?.end(span, { status: "ok", notification: true });
+        return null;
+      }
       if (!resp.ok) {
         const text = await resp.text();
         throw new Error("MCP HTTP " + resp.status + ": " + text.slice(0, 200));
@@ -71,11 +77,18 @@ export class McpClient {
   async ensureInit(parentSpan) {
     if (this.initialized) return this.initialized;
     this.initialized = (async () => {
-      await this._rpc("initialize", {
+      const initialized = await this._rpc("initialize", {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
         clientInfo: { name: "neuro-san-web", title: "neuro-san-web MCP client", version: "0.1.0" },
       }, { parentSpan });
+      if (typeof initialized?.protocolVersion !== "string" || !initialized.protocolVersion) {
+        throw new Error("MCP server did not return a negotiated protocol version.");
+      }
+      if (!SUPPORTED_PROTOCOL_VERSIONS.has(initialized.protocolVersion)) {
+        throw new Error("MCP server negotiated an unsupported protocol version: " + initialized.protocolVersion);
+      }
+      this.protocolVersion = initialized.protocolVersion;
       await this._rpc("notifications/initialized", {}, { parentSpan, notification: true });
     })();
     return this.initialized;
