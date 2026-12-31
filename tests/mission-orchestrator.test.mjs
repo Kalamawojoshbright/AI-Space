@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "../mission-orchestrator.js";
 import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
@@ -114,6 +114,23 @@ test("prepares a copyable handoff for the exact assigned task without dispatchin
   } finally {
     if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
     else delete globalThis.localStorage;
+  }
+});
+
+test("response template is bound to the exact task and defaults to blocked", () => {
+  const hadStorage=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous=globalThis.localStorage;
+  const values=new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))}});
+  try {
+    const created=createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const task=created.tasks[0];
+    const template=createSpecialistResponseTemplate({roomId:created.roomId,taskId:task.taskId,role:"researcher"});
+    assert.deepEqual(template,{protocol:"ai-space-specialist-result/v1",roomId:created.roomId,taskId:task.taskId,role:"researcher",status:"blocked",summary:"Replace this with the factual result or explain the blocker.",files:[],evidence:"Add verifiable evidence, or state what could not be verified."});
+    assert.throws(()=>createSpecialistResponseTemplate({roomId:created.roomId,taskId:task.taskId,role:"builder"}),/different specialist role/);
+    assert.equal(readTeamRoom(created.roomId).tasks[0].status,"pending","template creation must not update task state");
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous}); else delete globalThis.localStorage;
   }
 });
 
