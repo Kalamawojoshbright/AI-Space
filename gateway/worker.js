@@ -188,6 +188,7 @@ export default {
             authentication:"No AI Space API key is required for this public read-only discovery gateway.",
             setup:"Add the endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. The AI client may require its own sign-in or connector approval.",
             exposedTools:tools.map(t=>t.name),
+            providerGuide:base+"/docs/ai-client-connections.md",
             limitations:["This endpoint is public and read-only.","It does not connect to or control the caller's model.","It does not expose private AI Space sessions, browser data, local memory, GitHub credentials or user accounts.","A pasted URL in a chat app without MCP or website-tool support is not a live connection.","Authenticated pairing is required before private or state-changing collaboration can be offered."]
           };
         } else {
