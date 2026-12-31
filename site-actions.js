@@ -12,7 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
-import { listEvaluationBenchmarks, startEvaluationSession, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions } from "./agent-evaluation.js";
+import { listEvaluationBenchmarks, startEvaluationSession, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {
@@ -581,6 +581,12 @@ export function registerActions(actions) {
     description:"Read one browser-local evaluation session, including blind candidate aliases, submitted responses and manual reviews. Candidate labels are self-reported and reviews are visitor-entered.",
     effect:"read",inputSchema:{type:"object",required:["session_id"],properties:{session_id:{type:"string",minLength:1,maxLength:100}},additionalProperties:false},
     execute:args=>getEvaluationSession(args.session_id)
+  });
+  actions.register({
+    name:"evaluation_reveal_results",
+    description:"Reveal candidate labels and a within-session comparison only after every candidate response has been submitted and reviewed. This is not a general capability leaderboard or authenticated provider ranking.",
+    effect:"read",inputSchema:{type:"object",required:["session_id"],properties:{session_id:{type:"string",minLength:1,maxLength:100}},additionalProperties:false},
+    execute:args=>revealEvaluationResults(args.session_id)
   });
   actions.register({
     name:"evaluation_list_sessions",
