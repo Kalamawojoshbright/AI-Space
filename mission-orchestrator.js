@@ -271,7 +271,7 @@ export function importSpecialistHandoffResponse({ roomId, taskId, role, response
   ].join("\n");
   const updated = updateTeamTask(checked.roomId,checked.taskId,"blocked",recordedResult);
   if (!updated) throw new Error("The task could not be moved to blocked review status.");
-  postTeamMessage(checked.roomId,checked.role,"external-response-imported",
+  postTeamMessage(checked.roomId,checked.role,"external-response-import",
     "A manual external-AI response was imported for task " + checked.taskId + ". Its structure and routing were checked, but its claims and evidence remain unverified. Human review is required before marking the task completed.");
   return {...checked,boardUpdated:true,taskStatus:"blocked",claimStatus:"unverified",downstreamHandoffAllowed:false,nextRequiredAction:"Independently inspect the supplied work and evidence, then explicitly update the task after review.",trustBoundary:"Importing a response records an unverified claim. It never marks the task complete or unlocks dependent tasks."};
 }
