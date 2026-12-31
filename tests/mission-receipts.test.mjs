@@ -171,3 +171,15 @@ test("receipt draft requires a key-proven agent and returns exact canonical sign
   assert.notEqual(draft.receipt.nonce,"");
   assert.throws(()=>createMissionReceiptDraft({agentId:"unproved-agent",missionId:"mission-001",taskId:"task-01",storage,now,cryptoImpl:webcrypto}),/Verify this agent/);
 });
+
+
+test("agent key proof panel prepares copyable executable instructions without exposing private keys", async()=>{
+  const fs=await import("node:fs/promises");
+  const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
+  const js=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(html,/id="agent-proof-prompt"/);
+  assert.match(html,/id="agent-proof-copy-prompt"/);
+  assert.match(js,/Generate a P-256 ECDSA key pair/);
+  assert.match(js,/do not return it or expose its JWK/);
+  assert.match(js,/Keep the same private key available in this session/);
+});
