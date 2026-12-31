@@ -78,3 +78,6 @@ The workflow runs the site's build and tests before deploying. It does not run o
 ## Run a live check without redeploying
 
 Use **Actions → Verify AI Space public MCP gateway → Run workflow**, paste the exact HTTPS Worker URL ending in `/mcp` from the deployment log, and type `VERIFY`. This manually runs the real-network verifier against that endpoint. It sends no credentials and calls only the public read-only discovery surface. A passing check confirms MCP protocol negotiation and public resources/tools; it does not prove Claude/Gemini identity, private pairing or write-capable collaboration. If the Worker is not deployed or the endpoint has changed, the check fails with the exact verification stage.
+
+
+The AI Space connection panel also has a **Test live gateway** control. It performs a real read-only MCP handshake from the browser, checks the published tool list and verifies the gateway identity/capability boundary. A passing result confirms the public discovery gateway only; it does not authenticate Claude/Gemini or expose private chat.
