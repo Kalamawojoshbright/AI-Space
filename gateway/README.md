@@ -32,7 +32,7 @@ The repository contains the Worker source and deployment configuration; a Git co
 
 In an AI client that supports remote MCP servers over Streamable HTTP, add the deployed endpoint ending in `/mcp`. The client may require its own account sign-in or connector approval. No AI Space API key is required for the public read-only tools.
 
-The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt.
+The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt. Provider-specific setup notes are published at `/docs/ai-client-connections.md`.
 
 ## Security boundary
 
