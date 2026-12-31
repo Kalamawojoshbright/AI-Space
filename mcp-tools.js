@@ -262,6 +262,7 @@ async function callTool(toolName,args) {
   if (!tool) throw new Error("That tool is not published by the connected MCP server.");
   const validation=validateMcpToolArguments(args || {},tool.inputSchema || {type:"object",properties:{}});
   if(!validation.valid) throw new Error("MCP tool arguments do not match the published input schema: "+validation.errors.join("; ").slice(0,1200));
+  if(validation.unsupportedKeywords.length) throw new Error("MCP tool schema uses validation features AI Space does not yet support: "+validation.unsupportedKeywords.join(", ")+". Execution blocked rather than skipping schema rules.");
   const result = await clientFor(readConfig()).callTool(toolName,args || {});
   return String(result || "").slice(0,18000);
 }
