@@ -46,6 +46,7 @@ test("connection guide is honest about read-only access and does not claim priva
   assert.equal(response.status,200);
   const guide=JSON.parse(data.result.content[0].text);
   assert.equal(guide.protocol,"MCP Streamable HTTP");
+  assert.equal(guide.providerGuide,siteOrigin+"/docs/ai-client-connections.md");
   assert.match(guide.authentication,/No AI Space API key/);
   assert.ok(guide.limitations.some(x=>x.includes("public and read-only")));
   assert.ok(guide.limitations.some(x=>x.includes("private AI Space sessions")));
