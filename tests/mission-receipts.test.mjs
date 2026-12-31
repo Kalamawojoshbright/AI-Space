@@ -133,3 +133,14 @@ test("mission board visibly separates signed claims from execution evidence", as
   assert.match(js,/evidenceLink\.rel = "noopener noreferrer"/);
   assert.match(css,/\.mission-run-receipt-label/);
 });
+
+ 
+test("external agent panel supports pasting and verifying signed mission receipts", async()=>{
+  const fs=await import("node:fs/promises");
+  const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
+  const js=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(html,/id="agent-receipt-response"/);
+  assert.match(html,/id="agent-receipt-verify"/);
+  assert.match(js,/verifySignedMissionReceipt\(\{receipt:payload\.receipt,signature:payload\.signature\}\)/);
+  assert.match(js,/linkVerifiedReceiptToMissionRun\(result\)/);
+});
