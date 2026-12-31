@@ -54,7 +54,7 @@ export function reviewEvaluationResponse({session_id,submission_id,scores,ration
  const task=taskFor(s.taskId);if(!task||!scores||typeof scores!=="object")throw new Error("Invalid review scores.");
  const scoreMap=Array.isArray(scores)?Object.fromEntries(scores.map(item=>[item?.criterion_id,item?.score])):scores;
  if(!scoreMap||Array.isArray(scoreMap))throw new Error("Invalid review scores.");
- const keys=Object.keys(scoreMap);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scores,c.id)))throw new Error("Score every rubric criterion exactly once.");
+ const keys=Object.keys(scoreMap);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scoreMap,c.id)))throw new Error("Score every rubric criterion exactly once.");
  const normalized={};for(const c of task.criteria){const n=scoreMap[c.id];if(!Number.isInteger(n)||n<0||n>2)throw new Error("Each criterion score must be 0, 1 or 2.");normalized[c.id]=n;}
  const note=clean(rationale,1600);if(note.length<10)throw new Error("Provide a review rationale of at least 10 characters.");
  const total=Object.values(normalized).reduce((a,b)=>a+b,0),max=task.criteria.length*2;
