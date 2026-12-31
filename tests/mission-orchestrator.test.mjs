@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom } from "../mission-orchestrator.js";
+import { readTeamRoom } from "../team-store.js";
 
 const assignments = [
   { title:"Research the problem", role:"researcher", provider:"gemini", expectedOutput:"Source-backed findings" },
@@ -44,4 +45,36 @@ test("requires unique titles and bounded assignment count", () => {
     { title:"Same", role:"builder", expectedOutput:"Code" }
   ]}), /unique/);
   assert.throws(() => buildMissionTeamPlan({ goal:"Build a safe feature", assignments:[assignments[0]] }), /between 2 and 12/);
+});
+
+test("materializes a validated plan as pending tasks with dependency handoff rules", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const plan = buildMissionTeamPlan({goal:"Build a safe feature",assignments});
+    const result = createMissionTeamRoom(plan);
+    assert.equal(result.status,"room-created-tasks-pending");
+    assert.equal(result.dispatchStarted,false);
+    assert.equal(result.externalProvidersContacted,0);
+    assert.equal(result.tasks.length,4);
+    const room = readTeamRoom(result.roomId);
+    assert.equal(room.tasks.length,4);
+    assert.ok(room.tasks.every(task=>task.status==="pending"));
+    assert.match(room.tasks[2].description,/Dependencies: team-step-2/);
+    assert.match(room.tasks[2].description,/do not begin until all dependency tasks are completed/);
+    assert.equal(room.tasks[2].assignedTo,"builder");
+    assert.equal(room.messages[0].kind,"plan-created");
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+test("refuses malformed or already-started plans before creating a room", () => {
+  assert.throws(()=>createMissionTeamRoom({protocol:"ai-space-team-plan/v1",goal:"Bad",status:"proposal-only",executionStarted:true,steps:[]}),/valid, unstarted/);
 });
