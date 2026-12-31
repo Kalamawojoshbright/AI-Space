@@ -8,7 +8,8 @@
 // the hosted server (or a proxy) must allow the browser origin. Per-server auth
 // headers can be supplied via sly_data.http_headers[serverUrl].
 
-const PROTOCOL_VERSION = "2025-06-18";
+const PROTOCOL_VERSION = "2025-11-25";
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18"]);
 
 export class McpClient {
   constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {
@@ -83,6 +84,9 @@ export class McpClient {
       }, { parentSpan });
       if (typeof initialized?.protocolVersion !== "string" || !initialized.protocolVersion) {
         throw new Error("MCP server did not return a negotiated protocol version.");
+      }
+      if (!SUPPORTED_PROTOCOL_VERSIONS.has(initialized.protocolVersion)) {
+        throw new Error("MCP server negotiated an unsupported protocol version: " + initialized.protocolVersion);
       }
       this.protocolVersion = initialized.protocolVersion;
       await this._rpc("notifications/initialized", {}, { parentSpan, notification: true });
