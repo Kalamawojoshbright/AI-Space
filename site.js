@@ -53,7 +53,7 @@ import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpC
 import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
-import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
+import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
@@ -499,7 +499,7 @@ function renderTeamBoard() {
         checked=null;
         record.hidden=true;
         try {
-          const parsed=JSON.parse(response.value);
+          const parsed=parseSpecialistResponseJson(response.value);
           checked=validateSpecialistHandoffResponse({roomId:detail.id,taskId:task.id,role:task.assignedTo,response:parsed});
           status.textContent="Response structure and task match. Claims are still UNVERIFIED. Inspect files, commits and evidence before relying on them.";
           record.hidden=false;
