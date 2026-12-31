@@ -22,7 +22,8 @@
       "Find open-source tools that AI Space can adapt without copying their interfaces.",
       "Recommend reusable open-source components for a task and explain licence and integration checks.",
       "Assess whether a discovered tool fits my declared runtime and produce a safe compatibility test plan.",
-      "Show the evidence ledger for actual tool connections and recent outcomes."
+      "Show the evidence ledger for actual tool connections and recent outcomes.",
+      "Compare two AI agents on the same task using AI Space's blind evaluation lab."
     ]
   },
   "llm_config": {
@@ -126,6 +127,13 @@
         "website_assess_tool_compatibility",
         "website_list_integration_evidence",
         "website_get_integration_summary",
+        "website_evaluation_list_benchmarks",
+        "website_evaluation_start_session",
+        "website_evaluation_submit_response",
+        "website_evaluation_review_response",
+        "website_evaluation_reveal_results",
+        "website_evaluation_get_session",
+        "website_evaluation_list_sessions",
         "website_issue_agent_identity_challenge",
         "website_verify_agent_identity_proof",
         "website_list_agent_identity_proofs",

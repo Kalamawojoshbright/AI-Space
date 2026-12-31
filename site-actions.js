@@ -12,6 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
+import { listEvaluationBenchmarks, startEvaluationSession, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {
@@ -539,6 +540,59 @@ export function registerActions(actions) {
     description:"Close a team room only after the coordinator has reviewed all tasks and evidence, or mark it blocked/cancelled with an honest status.",
     effect:"write", inputSchema:{type:"object",required:["roomId","status"],properties:{roomId:{type:"string",minLength:1,maxLength:100},status:{type:"string",enum:["completed","blocked","cancelled"]}},additionalProperties:false},
     execute:args=>closeTeamRoom(args.roomId,args.status)
+  });
+
+  actions.register({
+    name:"evaluation_list_benchmarks",
+    description:"List AI Space's fixed starter evaluation tasks and transparent scoring rubrics. Benchmarks are small practical probes, not a scientifically validated ranking.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>listEvaluationBenchmarks()
+  });
+  actions.register({
+    name:"evaluation_start_session",
+    description:"Start a blind, browser-local comparison session for two to four candidate agents. Returns one fixed prompt and candidate aliases. AI Space does not contact providers; the visitor must give every candidate the same task and conditions.",
+    effect:"write",inputSchema:{type:"object",required:["task_id","candidates"],properties:{
+      task_id:{type:"string",enum:["source-check-v1","structured-extraction-v1","code-review-v1"]},
+      candidates:{type:"array",minItems:2,maxItems:4,items:{type:"string",minLength:1,maxLength:80}}
+    },additionalProperties:false},
+    execute:startEvaluationSession
+  });
+  actions.register({
+    name:"evaluation_submit_response",
+    description:"Save one candidate's pasted response for a specific blind evaluation session. Stores the response locally for human review; it does not score, verify or contact the candidate.",
+    effect:"write",inputSchema:{type:"object",required:["session_id","candidate_id","response"],properties:{
+      session_id:{type:"string",minLength:1,maxLength:100},candidate_id:{type:"string",enum:["candidate-1","candidate-2","candidate-3","candidate-4"]},
+      response:{type:"string",minLength:1,maxLength:12000},evidence_refs:{type:"array",maxItems:5,items:{type:"string",maxLength:500}}
+    },additionalProperties:false},
+    execute:submitEvaluationResponse
+  });
+  actions.register({
+    name:"evaluation_review_response",
+    description:"Record a visitor-entered human review for one candidate response. Score every published rubric criterion 0, 1 or 2 and provide a rationale. The score applies only to this task/session and is not an authenticated provider capability rating.",
+    effect:"write",inputSchema:{type:"object",required:["session_id","submission_id","scores","rationale"],properties:{
+      session_id:{type:"string",minLength:1,maxLength:100},submission_id:{type:"string",minLength:1,maxLength:100},
+      scores:{type:"array",minItems:4,maxItems:4,items:{type:"object",required:["criterion_id","score"],properties:{criterion_id:{type:"string",enum:["coverage","reasoning","sources","calibration","valid-json","keys","values","no-invention","boundary","protocol","mitigation","tests"]},score:{type:"integer",minimum:0,maximum:2}},additionalProperties:false}},
+      rationale:{type:"string",minLength:10,maxLength:1600},evidence_refs:{type:"array",maxItems:5,items:{type:"string",maxLength:500}}
+    },additionalProperties:false},
+    execute:reviewEvaluationResponse
+  });
+  actions.register({
+    name:"evaluation_get_session",
+    description:"Read one browser-local evaluation session, including blind candidate aliases, submitted responses and manual reviews. Candidate labels are self-reported and reviews are visitor-entered.",
+    effect:"read",inputSchema:{type:"object",required:["session_id"],properties:{session_id:{type:"string",minLength:1,maxLength:100}},additionalProperties:false},
+    execute:args=>getEvaluationSession(args.session_id)
+  });
+  actions.register({
+    name:"evaluation_reveal_results",
+    description:"Reveal candidate labels and a within-session comparison only after every candidate response has been submitted and reviewed. This is not a general capability leaderboard or authenticated provider ranking.",
+    effect:"read",inputSchema:{type:"object",required:["session_id"],properties:{session_id:{type:"string",minLength:1,maxLength:100}},additionalProperties:false},
+    execute:args=>revealEvaluationResults(args.session_id)
+  });
+  actions.register({
+    name:"evaluation_list_sessions",
+    description:"List recent browser-local blind evaluation sessions and their submission/review progress. This does not create a cross-provider leaderboard.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>({sessions:listEvaluationSessions(),storage:"This browser only."})
   });
 
   registerGitHubActions(actions);

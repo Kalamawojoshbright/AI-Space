@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults} from "../agent-evaluation.js";
+class MemoryStorage{constructor(){this.data=new Map();}getItem(k){return this.data.get(k)||null;}setItem(k,v){this.data.set(k,String(v));}}
+let old,had;
+test.beforeEach(()=>{had=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");old=globalThis.localStorage;Object.defineProperty(globalThis,"localStorage",{value:new MemoryStorage(),writable:true,configurable:true});});
+test.afterEach(()=>{if(had)Object.defineProperty(globalThis,"localStorage",{value:old,writable:true,configurable:true});else delete globalThis.localStorage;});
+
+test("benchmark catalogue exposes fixed prompts and transparent rubrics",()=>{
+ const result=listEvaluationBenchmarks();
+ assert.equal(result.benchmarks.length,3);
+ assert.ok(result.benchmarks.every(x=>x.prompt.length>30&&x.criteria.length>=4));
+ assert.match(result.scoring,/reviewer scores/);
+});
+
+test("evaluation session gives each candidate the same task and blind aliases",()=>{
+ const session=startEvaluationSession({task_id:"source-check-v1",candidates:["provider one","provider two"]});
+ assert.equal(session.candidates[0].blindLabel,"Candidate A");
+ assert.equal(session.candidates[1].blindLabel,"Candidate B");
+ assert.ok(session.task.prompt.length>30);
+ assert.equal(session.instruction.includes("does not contact"),true);
+ assert.equal(getEvaluationSession(session.sessionId).submissions.length,0);
+ assert.equal("submittedLabel" in getEvaluationSession(session.sessionId).candidates[0],false);
+});
+
+test("submissions are bounded, one per candidate, and remain unreviewed",()=>{
+ const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:["A","B"]});
+ const first=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:'{"project":"AI Space"}',evidence_refs:["https://example.org/data?secret=1"]});
+ assert.equal(first.reviewStatus,"unreviewed");
+ assert.throws(()=>submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"duplicate"}),/already submitted/);
+ assert.equal(getEvaluationSession(session.sessionId).submissions[0].evidenceRefs[0],"https://example.org/data");
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:'{"project":"AI Space"}'});
+ assert.equal(getEvaluationSession(session.sessionId).status,"ready-for-review");
+});
+
+test("human rubric review requires every criterion, bounded scores and rationale",()=>{
+ const session=startEvaluationSession({task_id:"code-review-v1",candidates:["Agent A","Agent B"]});
+ const sub=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"Review response"});
+ assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Collect every candidate response/);
+ const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="code-review-v1").criteria;
+ const second=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second review response"});
+ assert.throws(()=>revealEvaluationResults(session.sessionId),/every response has been reviewed/);
+ const scores=Object.fromEntries(criteria.map(x=>[x.id,2]));
+ assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Score every rubric/);
+ assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{...scores,boundary:3},rationale:"A detailed review rationale."}),/0, 1 or 2/);
+ const result=reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores,rationale:"All criteria were met with clear evidence.",evidence_refs:["https://example.org/review?token=x"]});
+ assert.equal(result.review.percent,100);
+ assert.equal(result.review.reviewer,"visitor-entered-review");
+ assert.equal(result.review.evidenceRefs[0],"https://example.org/review");
+ assert.match(result.trustBoundary,/not independently authenticated/);
+ assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores,rationale:"Trying to review twice."}),/already has a review/);
+ const partial=Object.fromEntries(criteria.map(x=>[x.id,1]));
+ reviewEvaluationResponse({session_id:session.sessionId,submission_id:second.submissionId,scores:partial,rationale:"Partly meets the review criteria."});
+ const revealed=revealEvaluationResults(session.sessionId);
+ assert.equal(revealed.results[0].submittedLabel,"Agent A");
+ assert.equal(revealed.results[0].blindLabel,"Candidate A");
+ assert.equal(revealed.results[0].review.percent,100);
+ assert.match(revealed.rankingScope,/this benchmark only/);
+});
+
+test("session list reports progress without claiming a capability score",()=>{
+ const session=startEvaluationSession({task_id:"source-check-v1",candidates:["One","Two"]});
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"Answer one"});
+ const row=listEvaluationSessions()[0];
+ assert.equal(row.submissionCount,1);
+ assert.equal(row.reviewedCount,0);
+ assert.equal(row.status,"collecting");
+});
