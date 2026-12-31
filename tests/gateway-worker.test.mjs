@@ -179,6 +179,7 @@ test("live MCP verifier rejects an identity tool that advertises a different end
   const {verifyGateway}=await import("../scripts/check-mcp-gateway.mjs");
   const tamperedFetch=async(url,init)=>{
     const response=await gateway.fetch(new Request(url,init),env);
+    if(response.status===202||response.status===204) return response;
     const payload=await response.json();
     const request=JSON.parse(init.body||"{}");
     if(request.method==="tools/call"&&request.params?.name==="ai_space_get_identity"){
