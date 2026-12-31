@@ -91,6 +91,9 @@ jobs:
       - name: Run official Open Agentic Web conformance check
         env:
           TARGET_URL: ${{ inputs.site_url || 'https://ai-space-6xp.pages.dev/' }}
+          # Optional repository Actions secrets. Never expose these in PR workflows or logs.
+          CONFORMANCE_OTARI_API_KEY: ${{ secrets.CONFORMANCE_OTARI_API_KEY }}
+          CONFORMANCE_OTARI_EU_API_KEY: ${{ secrets.CONFORMANCE_OTARI_EU_API_KEY }}
         run: |
           set -o pipefail
           node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-report.json
