@@ -11,6 +11,7 @@ on:
       - feat/copyable-specialist-handoffs
       - feat/mission-control-handoff-ui
       - feat/mcp-specialist-execution
+      - feat/universal-agent-adapter-discovery
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
       - feat/integration-evidence-ledger
