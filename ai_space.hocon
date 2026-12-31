@@ -125,7 +125,9 @@
         "website_get_integration_summary",
         "website_issue_agent_identity_challenge",
         "website_verify_agent_identity_proof",
-        "website_list_agent_identity_proofs"
+        "website_list_agent_identity_proofs",
+        "website_verify_signed_mission_receipt",
+        "website_list_signed_mission_receipts"
       ]
     },
     {
@@ -175,7 +177,9 @@
         "website_team_post_message",
         "website_team_update_task",
         "website_team_submit_artifact",
-        "website_team_assign_task"
+        "website_team_assign_task",
+        "website_verify_signed_mission_receipt",
+        "website_list_signed_mission_receipts"
       ]
     },
     {
@@ -245,7 +249,9 @@
         "website_github_list_repositories",
         "website_github_list_files",
         "website_github_get_file",
-        "website_inspect_agent_site"
+        "website_inspect_agent_site",
+        "website_verify_signed_mission_receipt",
+        "website_list_signed_mission_receipts"
       ]
     },
     {
@@ -285,7 +291,9 @@
         "website_github_read_pr_mission_log",
         "website_github_wait_for_pr_mission_reply",
         "website_github_post_pr_mission_comment",
-        "website_inspect_agent_site"
+        "website_inspect_agent_site",
+        "website_verify_signed_mission_receipt",
+        "website_list_signed_mission_receipts"
       ]
     },
     {

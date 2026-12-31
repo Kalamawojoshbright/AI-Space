@@ -5,6 +5,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
+import { verifySignedMissionReceipt, listSignedMissionReceipts } from "./mission-receipts.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -50,6 +51,30 @@ function trackedRegistry(actions) {
 }
 
 export function registerActions(actions) {
+
+  actions.register({
+    name:"verify_signed_mission_receipt",
+    description:"Verify an agent-signed mission receipt against a browser-local public key that has already passed Agent Key Proof. A valid signature proves the key signed the receipt fields; it does not prove the task was completed or that evidence is truthful.",
+    effect:"write",
+    inputSchema:{type:"object",required:["receipt","signature"],properties:{
+      receipt:{type:"object",required:["version","protocol","receiptId","agentId","fingerprint","missionId","taskId","status","summary","evidenceRefs","issuedAt","expiresAt","nonce"],properties:{
+        version:{type:"integer",enum:[1]},protocol:{type:"string",enum:["ai-space-mission-receipt/v1"]},
+        receiptId:{type:"string",minLength:1,maxLength:100},agentId:{type:"string",minLength:1,maxLength:100},
+        fingerprint:{type:"string",minLength:43,maxLength:43},missionId:{type:"string",minLength:1,maxLength:100},taskId:{type:"string",minLength:1,maxLength:100},
+        status:{type:"string",enum:["completed","blocked","failed","in_progress"]},summary:{type:"string",minLength:1,maxLength:500},
+        evidenceRefs:{type:"array",maxItems:10,items:{type:"string",maxLength:320}},
+        issuedAt:{type:"integer"},expiresAt:{type:"integer"},nonce:{type:"string",minLength:20,maxLength:100}
+      },additionalProperties:false},
+      signature:{type:"string",minLength:86,maxLength:86}
+    },additionalProperties:false},
+    execute:args=>verifySignedMissionReceipt(args)
+  });
+  actions.register({
+    name:"list_signed_mission_receipts",
+    description:"List browser-local signed mission receipt verification records. Signature validity is not an independent verification of task completion or evidence truth.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>listSignedMissionReceipts()
+  });
   actions.register({
     name:"issue_agent_identity_challenge",
     description:"Create a five-minute, single-use cryptographic challenge for an external agent to sign with its own P-256 private key. The challenge is stored in this browser. This tests key possession only; it does not authenticate a provider or person.",
