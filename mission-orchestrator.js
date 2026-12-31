@@ -275,3 +275,28 @@ export function importSpecialistHandoffResponse({ roomId, taskId, role, response
     "A manual external-AI response was imported for task " + checked.taskId + ". Its structure and routing were checked, but its claims and evidence remain unverified. Human review is required before marking the task completed.");
   return {...checked,boardUpdated:true,taskStatus:"blocked",claimStatus:"unverified",downstreamHandoffAllowed:false,nextRequiredAction:"Independently inspect the supplied work and evidence, then explicitly update the task after review.",trustBoundary:"Importing a response records an unverified claim. It never marks the task complete or unlocks dependent tasks."};
 }
+
+export function reviewImportedSpecialistResponse({roomId,taskId,decision,reviewNotes,operatorAcknowledged}={}) {
+  const cleanRoomId=clean(roomId,100),cleanTaskId=clean(taskId,100),notes=clean(reviewNotes,1000);
+  if(!cleanRoomId||!cleanTaskId) throw new Error("A valid room ID and task ID are required.");
+  if(!["approve","reject"].includes(decision)) throw new Error("Review decision must be approve or reject.");
+  if(operatorAcknowledged!==true) throw new Error("Explicit operator acknowledgement is required.");
+  if(!notes) throw new Error("Record what evidence was inspected and why the response was approved or rejected.");
+  const room=readTeamRoom(cleanRoomId);
+  if(!room||room.status!=="active") throw new Error("The matching active team room was not found.");
+  const task=room.tasks.find(item=>item.id===cleanTaskId);
+  if(!task||task.status!=="blocked"||!task.result.startsWith("UNVERIFIED EXTERNAL RESPONSE")) throw new Error("Only a blocked task containing an imported external response can be reviewed here.");
+  if(decision==="reject") {
+    const message=postTeamMessage(cleanRoomId,"coordinator","operator-review-rejected","Operator rejected imported response for task "+cleanTaskId+". Review notes: "+notes);
+    if(!message) throw new Error("The review decision could not be recorded.");
+    return {roomId:cleanRoomId,taskId:cleanTaskId,decision:"reject",taskStatus:"blocked",downstreamHandoffAllowed:false,reviewerIdentity:"self-attested-unverified",notesRecorded:true};
+  }
+  if(task.dependsOn.some(id=>room.tasks.find(item=>item.id===id)?.status!=="completed")) throw new Error("The task still has incomplete dependencies and cannot be approved.");
+  const completedResult=("OPERATOR-REVIEWED EXTERNAL RESPONSE. Approval is a local operator attestation, not independent proof of the claims. Review notes: "+notes).slice(0,1000);
+  const started=updateTeamTask(cleanRoomId,cleanTaskId,"running");
+  if(!started) throw new Error("The blocked task could not enter the review-approved state.");
+  const completed=updateTeamTask(cleanRoomId,cleanTaskId,"completed",completedResult);
+  if(!completed) { updateTeamTask(cleanRoomId,cleanTaskId,"blocked","Operator approval could not be committed; manual review is still required."); throw new Error("Approval could not be committed. The task was returned to blocked review."); }
+  const message=postTeamMessage(cleanRoomId,"coordinator","operator-review-approved","Operator approved imported response for task "+cleanTaskId+". Review notes: "+notes);
+  return {roomId:cleanRoomId,taskId:cleanTaskId,decision:"approve",taskStatus:"completed",downstreamHandoffAllowed:true,reviewerIdentity:"self-attested-unverified",notesRecorded:true,reviewMessageRecorded:Boolean(message),trustBoundary:"Approval records a local operator attestation. It does not authenticate the operator or independently prove external claims."};
+}
