@@ -98,6 +98,9 @@ test("gateway bounds request bodies and handles CORS preflight",async()=>{
 test("origin guard blocks loopback, private, link-local, shared and local IPv6 ranges",async()=>{
   const origins=[
     "https://127.0.0.2",
+    "https://127.1",
+    "https://localhost.",
+    "https://service.internal.",
     "https://169.254.169.254",
     "https://172.31.4.5",
     "https://100.64.0.1",
