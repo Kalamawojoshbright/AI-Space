@@ -242,17 +242,36 @@ export function createMissionRun(missionId, stepTitles) {
   const mission = memory.missions.find(item => item.id === missionId);
   if (!mission || mission.status !== "active" || !Array.isArray(stepTitles) || !stepTitles.length || stepTitles.length > MAX_MISSION_STEPS) return false;
   if (memory.missionRuns.length >= MAX_MISSION_RUNS) return false;
-  const titles = stepTitles.map(value => String(value || "").trim().slice(0,160));
-  if (titles.some(value => !value)) return false;
+  const plannedSteps = stepTitles.map(value => {
+    if (typeof value === "string") return {title:value,toolName:"",risk:"",approval:""};
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    return {
+      title:String(value.title || ""),
+      toolName:String(value.toolName || ""),
+      risk:String(value.risk || ""),
+      approval:String(value.approval || "")
+    };
+  });
+  if (plannedSteps.some(step => {
+    if (!step || !step.title.trim() || step.title.trim().length > 160) return true;
+    if (!step.toolName) return Boolean(step.risk || step.approval);
+    return step.toolName.length > 120 ||
+      !["local-read","external-read","local-write","external-write","irreversible"].includes(step.risk) ||
+      !["not-required","human-approval-required"].includes(step.approval);
+  })) return false;
   const now = new Date().toISOString();
   const makeId = prefix => typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2,9);
+  const hasPreflight = plannedSteps.every(step => step.toolName && step.risk && step.approval);
   const run = {
     id: makeId("run"), missionId, missionTitle: mission.title,
     status: "queued",
-    steps: titles.map(title => ({
-      id: makeId("run-step"), title, status:"pending", attempts:0,
+    planProtocol:hasPreflight ? "ai-space-mission-preflight/v1" : "",
+    steps: plannedSteps.map(step => ({
+      id: makeId("run-step"), title:step.title.trim(), plannedToolName:step.toolName,
+      plannedRisk:step.risk, approval:step.approval,
+      status:"pending", attempts:0,
       toolName:"", resultSummary:"", evidence:"", failureReason:"",
       startedAt:null, completedAt:null
     })),
