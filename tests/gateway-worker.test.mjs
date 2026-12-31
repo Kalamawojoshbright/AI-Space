@@ -147,7 +147,7 @@ test("live MCP verifier completes initialize, notification, tools and resource c
     assert.equal(result.protocol,"2025-11-25");
     assert.equal(result.tools.length,4);
     assert.equal(result.guide,"public read-only boundary confirmed");
-    assert.equal(result.manifest,"read successfully");
+    assert.equal(result.manifest,"live MCP endpoint verified");
   }finally{globalThis.fetch=originalFetch;}
 });
 
