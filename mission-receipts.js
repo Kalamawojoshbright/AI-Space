@@ -75,7 +75,11 @@ export async function verifySignedMissionReceipt({receipt,signature,storage=defa
     writeStore(storage,updated);
     throw new Error("Receipt signature is invalid. This receipt ID is consumed and cannot be retried.");
   }
-  if (row) row.signatureStatus = "valid";
+  if (row) {
+    row.signatureStatus = "valid";
+    row.receipt = {...receipt,evidenceRefs:[...receipt.evidenceRefs]};
+    row.signature = signature;
+  }
   writeStore(storage,updated);
   return {
     receipt:{...receipt,evidenceRefs:[...receipt.evidenceRefs]},
@@ -87,7 +91,7 @@ export async function verifySignedMissionReceipt({receipt,signature,storage=defa
 }
 export function listSignedMissionReceipts({storage=defaultStorage()}={}) {
   return {
-    receipts:readStore(storage).receipts.map(item=>({...item})),
+    receipts:readStore(storage).receipts.map(item=>({...item,receipt:item.receipt?{...item.receipt,evidenceRefs:[...item.receipt.evidenceRefs]}:undefined})),
     storage:"browser-local",
     trustBoundary:"Records show signature checks only. They do not certify task completion or evidence truth."
   };
