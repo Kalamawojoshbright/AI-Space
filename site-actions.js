@@ -4,6 +4,7 @@ import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegratio
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
+import { getProviderConnectionReadiness } from "./provider-connection-readiness.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
@@ -111,6 +112,14 @@ export function registerActions(actions) {
     description:"List browser-local records of external public keys that successfully answered a one-time cryptographic challenge. This is key-possession evidence only, not provider identity, reputation or authorization.",
     effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
     execute:()=>listAgentIdentityProofs()
+  });
+
+  actions.register({
+    name:"get_provider_connection_readiness",
+    description:"Show evidence-labelled connection methods and limitations for Claude, Gemini, DeepSeek, Kimi and Grok. This is a compatibility guide, not a live connection check; every provider starts as not connected.",
+    effect:"read",
+    inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>getProviderConnectionReadiness()
   });
 
   actions = trackedRegistry(actions);
