@@ -168,11 +168,15 @@ export function importTeamBackup({backup,mode="merge"}={}){
   const valid=parsed.rooms.map(normalizeImportedRoom).filter(Boolean);
   if(!valid.length&&parsed.rooms.length) throw new Error("No valid team rooms were found; nothing was changed.");
   if(mode==="replace"&&valid.length!==parsed.rooms.length) throw new Error("Replace requires every team room to be valid; existing rooms were left unchanged.");
+  if(mode==="replace"&&valid.length>MAX_ROOMS) throw new Error("Replace supports at most "+MAX_ROOMS+" rooms; existing rooms were left unchanged.");
   const existing=mode==="replace"?[]:read().rooms;
   const seen=new Set(existing.map(room=>room.id));
-  let imported=0,duplicates=0;
-  for(const room of valid){if(seen.has(room.id)){duplicates++;continue;}existing.unshift(room);seen.add(room.id);imported++;}
-  const result=existing.slice(0,MAX_ROOMS);
-  if(!write({version:1,rooms:result})) throw new Error("Could not save imported team rooms in this browser.");
-  return {imported,duplicates,skipped:parsed.rooms.length-valid.length,totalRooms:result.length,mode,storage:"browser-local",note:"Imported messages remain self-reported and artifacts remain unverified. This is manual portability, not shared cloud storage or authenticated agent identity."};
+  let imported=0,duplicates=0,capacitySkipped=0;
+  for(const room of valid){
+    if(seen.has(room.id)){duplicates++;continue;}
+    if(existing.length>=MAX_ROOMS){capacitySkipped++;continue;}
+    existing.unshift(room);seen.add(room.id);imported++;
+  }
+  if(!write({version:1,rooms:existing})) throw new Error("Could not save imported team rooms in this browser.");
+  return {imported,duplicates,skipped:parsed.rooms.length-valid.length,capacitySkipped,totalRooms:existing.length,mode,storage:"browser-local",note:"Imported messages remain self-reported and artifacts remain unverified. This is manual portability, not shared cloud storage or authenticated agent identity."};
 }
