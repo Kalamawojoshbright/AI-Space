@@ -144,3 +144,12 @@ test("external agent panel supports pasting and verifying signed mission receipt
   assert.match(js,/verifySignedMissionReceipt\(\{receipt:payload\.receipt,signature:payload\.signature\}\)/);
   assert.match(js,/linkVerifiedReceiptToMissionRun\(result\)/);
 });
+
+
+test("mission history refuses a receipt-shaped object absent from the verified receipt ledger", async()=>{
+  const {linkVerifiedReceiptToMissionRun}=await import("../memory-store.js");
+  const fake={signatureStatus:"valid",signerStatus:"key-possession-verified",claimStatus:"agent-signed-claim-unverified",receipt:{receiptId:"forged-receipt",missionId:"mission-001",taskId:"task-01",fingerprint:"A".repeat(43)}};
+  const result=linkVerifiedReceiptToMissionRun(fake);
+  assert.equal(result.linked,false);
+  assert.match(result.reason,/not present in the browser's verified receipt ledger/);
+});
