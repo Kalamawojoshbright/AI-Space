@@ -4,6 +4,14 @@ const MAX_MESSAGES = 100;
 const MAX_TASKS = 30;
 const MAX_ARTIFACTS = 30;
 const ROLES = new Set(["coordinator","architect","builder","reviewer","tester","researcher","visitor"]);
+const SPECIALIST_TO_ROLE = Object.freeze({
+  ai_space_architect:"architect",
+  ai_space_builder:"builder",
+  ai_space_reviewer:"reviewer",
+  ai_space_tester:"tester",
+  ai_space_researcher:"researcher"
+});
+const MAX_SPECIALIST_CALLS_PER_TASK = 5;
 
 function storage() {
   try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
@@ -31,7 +39,13 @@ function read() {
         id:t.id,title:clean(t.title,160),description:clean(t.description,1000),dependsOn:Array.isArray(t.dependsOn)?t.dependsOn.filter(dep=>typeof dep==="string").slice(0,11):[],
         assignedTo:ROLES.has(t.assignedTo)?t.assignedTo:"builder",
         status:["pending","running","completed","blocked"].includes(t.status)?t.status:"pending",
-        result:clean(t.result,1000),updatedAt:t.updatedAt||null
+        result:clean(t.result,1000),
+        specialistCalls:Array.isArray(t.specialistCalls)?t.specialistCalls.filter(call=>call&&typeof call.id==="string").slice(-MAX_SPECIALIST_CALLS_PER_TASK).map(call=>({
+          id:call.id,specialistTool:Object.keys(SPECIALIST_TO_ROLE).includes(call.specialistTool)?call.specialistTool:"",
+          outcome:["returned","runtime-error"].includes(call.outcome)?call.outcome:"runtime-error",
+          summary:clean(call.summary,500),attribution:"coordinator-reported",identityStatus:"unverified",
+          evidenceStatus:"unverified",timestamp:call.timestamp||null
+        })).filter(call=>call.specialistTool):[],updatedAt:t.updatedAt||null
       })):[],
       artifacts:Array.isArray(r.artifacts)?r.artifacts.filter(a=>a&&typeof a.id==="string").slice(0,MAX_ARTIFACTS).map(a=>({
         id:a.id,agent:ROLES.has(a.agent)?a.agent:"builder",attribution:"self-reported-role",evidenceStatus:"unverified",
@@ -72,7 +86,7 @@ export function assignTeamTask(roomId, title, description, assignedTo, dependsOn
   const cleanTitle=clean(title,160); if(!cleanTitle) return false;
   const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.tasks.length>=MAX_TASKS) return false;
   if(!Array.isArray(dependsOn)||dependsOn.length>11||new Set(dependsOn).size!==dependsOn.length||dependsOn.some(dep=>typeof dep!=="string"||!room.tasks.some(existing=>existing.id===dep))) return false;
-  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,dependsOn:[...dependsOn],status:"pending",result:"",updatedAt:new Date().toISOString()};
+  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,dependsOn:[...dependsOn],status:"pending",result:"",specialistCalls:[],updatedAt:new Date().toISOString()};
   room.tasks.push(task); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }
@@ -87,6 +101,31 @@ export function updateTeamTask(roomId, taskId, status, result="") {
   task.status=status; task.result=clean(result,1000); task.updatedAt=new Date().toISOString(); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }
+/**
+ * Record the coordinator's report of a specialist tool invocation.
+ * This is an auditable local note, not runtime-signed proof of a call or identity.
+ */
+export function recordTeamSpecialistCall(roomId, taskId, specialistTool, outcome, summary) {
+  const expectedRole = SPECIALIST_TO_ROLE[specialistTool];
+  const cleanSummary = clean(summary, 500);
+  if (!expectedRole || !["returned","runtime-error"].includes(outcome) || !cleanSummary) return false;
+  const data=read(),room=findRoom(data,roomId),task=room?.tasks.find(item=>item.id===taskId);
+  if (!task || room.status!=="active" || task.assignedTo!==expectedRole ||
+      !["running","completed","blocked"].includes(task.status)) return false;
+  const calls=Array.isArray(task.specialistCalls)?task.specialistCalls:[];
+  if (calls.length>=MAX_SPECIALIST_CALLS_PER_TASK) return false;
+  const item={
+    id:id("specialist-call"),specialistTool,outcome,summary:cleanSummary,
+    attribution:"coordinator-reported",identityStatus:"unverified",evidenceStatus:"unverified",
+    timestamp:new Date().toISOString()
+  };
+  calls.push(item);
+  task.specialistCalls=calls;
+  task.updatedAt=item.timestamp;
+  room.updatedAt=item.timestamp;
+  return write(data)?{...item}:false;
+}
+
 export function submitTeamArtifact(roomId, agent, summary, files=[], evidence="") {
   if(!ROLES.has(agent)) return false;
   const cleanSummary=clean(summary,1000); if(!cleanSummary) return false;
