@@ -126,6 +126,7 @@
         "website_issue_agent_identity_challenge",
         "website_verify_agent_identity_proof",
         "website_list_agent_identity_proofs",
+        "website_create_mission_receipt_draft",
         "website_verify_signed_mission_receipt",
         "website_list_signed_mission_receipts"
       ]
