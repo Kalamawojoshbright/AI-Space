@@ -7,6 +7,7 @@ import {
   registerMcpActions
 } from "../mcp-tools.js";
 import { createTeamRoom, assignTeamTask, readTeamRoom } from "../team-store.js";
+import { validateMcpToolArguments } from "../mcp-tools.js";
 
 class SessionStorage {
   constructor(){this.values=new Map();}
@@ -38,7 +39,7 @@ function mockMcp({toolError=false}={}){
     if(body.method==="initialize")return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-06-18"}});
     if(body.method==="notifications/initialized")return new Response("",{status:202});
     if(body.method==="tools/list")return json({jsonrpc:"2.0",id:body.id,result:{tools:[
-      {name:"lookup",description:"Read a public record",inputSchema:{type:"object",properties:{id:{type:"string"}}},annotations:{readOnlyHint:true}},
+      {name:"lookup",description:"Read a public record",inputSchema:{type:"object",properties:{id:{type:"string",minLength:1}},required:["id"],additionalProperties:false},annotations:{readOnlyHint:true}},
       {name:"create_record",description:"Create a record",inputSchema:{type:"object",properties:{name:{type:"string"}}},annotations:{readOnlyHint:false}}
     ]}});
     if(body.method==="tools/call")return json({jsonrpc:"2.0",id:body.id,result:{isError:toolError,content:[{type:"text",text:toolError?"permission denied":"MCP tool result"}]}});
@@ -153,11 +154,36 @@ test("MCP tool isError response blocks task instead of recording false completio
   const room=createTeamRoom("Check error handling");
   const task=assignTeamTask(room.id,"Run lookup","Read public record","researcher");
   await assert.rejects(actions().mcp_dispatch_specialist_task.execute({
-    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup",arguments_json:"{}"
+    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup",arguments_json:'{"id":"valid"}'
   }),/reported an execution error/);
   const updated=readTeamRoom(room.id);
   assert.equal(updated.tasks[0].status,"blocked");
   assert.equal(updated.artifacts.length,0);
   assert.equal(calls.some(call=>call.body.method==="tools/call"),true);
+  disconnectMcpServer();
+});
+
+test("MCP argument schema validation blocks missing, mistyped and extra fields",()=>{
+  const schema={type:"object",properties:{id:{type:"string",minLength:2},count:{type:"integer",minimum:1}},required:["id"],additionalProperties:false};
+  assert.equal(validateMcpToolArguments({id:"ok",count:2},schema).valid,true);
+  assert.match(validateMcpToolArguments({},schema).errors.join(" "),/required property/);
+  assert.match(validateMcpToolArguments({id:"x"},schema).errors.join(" "),/minLength/);
+  assert.match(validateMcpToolArguments({id:"ok",count:"2"},schema).errors.join(" "),/expected integer/);
+  assert.match(validateMcpToolArguments({id:"ok",unexpected:true},schema).errors.join(" "),/additional property/);
+});
+
+test("MCP execution fails closed when a tool schema uses unsupported validation keywords",async()=>{
+  const calls=mockMcp();
+  await connectMcpServer("https://mcp.example.com/mcp");
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    if(body.method==="tools/list") return json({jsonrpc:"2.0",id:body.id,result:{tools:[
+      {name:"complex",description:"Complex schema",inputSchema:{type:"object",properties:{value:{anyOf:[{type:"string"},{type:"number"}]}}}}
+    ]}});
+    return originalFetch(url,init);
+  };
+  await assert.rejects(actions().mcp_call_tool.execute({tool_name:"complex",arguments_json:'{"value":"ok"}'}),/does not yet support/);
+  assert.equal(calls.some(call=>call.body.method==="tools/call"),false);
   disconnectMcpServer();
 });
