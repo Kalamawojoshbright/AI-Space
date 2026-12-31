@@ -4,7 +4,7 @@ const ROLES = new Set(["architect","researcher","builder","reviewer","tester"]);
 const STATUSES = new Set(["returned","failed","blocked"]);
 
 function clean(value,max=160) {
-  return String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g," ").trim().slice(0,max);
+  return String(value ?? "").replace(/[\x00-\x1F\x7F]/g," ").trim().slice(0,max);
 }
 function safeEvidenceRefs(value) {
   if (!Array.isArray(value)) return [];
@@ -16,7 +16,7 @@ function safeEvidenceRefs(value) {
       url.search=""; url.hash="";
       return url.href;
     } catch {
-      return /^(?:[a-f0-9]{7,40}|[A-Z]{2,10}-\\d+)$/i.test(raw) ? raw : "";
+      return /^(?:[a-f0-9]{7,40}|[A-Z]{2,10}-\d+)$/i.test(raw) ? raw : "";
     }
   }).filter(Boolean);
 }
