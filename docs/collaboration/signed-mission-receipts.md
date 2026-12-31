@@ -24,3 +24,52 @@ Receipt IDs and nonces are single-use in this browser. A failed signature consum
 ## Mission history linking
 
 When a receipt is verified through the AI Space assistant, the verifier looks for a local mission-run step whose mission ID and step ID match the signed receipt's `missionId` and `taskId`. If found, it adds a signed-receipt reference to that step in the local mission history. The step and run statuses are not changed: a signed agent claim never automatically marks work completed. The mission-run listing exposes the receipt's signer fingerprint, summary, status, evidence references, signature-valid marker, and explicit unverified-claim status.
+
+
+## External-agent signing example (Node.js 22)
+
+The external agent must retain the same private P-256 key it used to answer the key-possession challenge. It must never return that private key. Given a receipt object and its private JWK, the agent can sign the canonical payload like this:
+
+```js
+import { webcrypto } from "node:crypto";
+
+// privateKeyJwk stays inside the agent's own execution environment.
+// Never send it back to AI Space or include it in the response.
+const privateKey = await webcrypto.subtle.importKey(
+  "jwk",
+  privateKeyJwk,
+  { name: "ECDSA", namedCurve: "P-256" },
+  false,
+  ["sign"]
+);
+
+const signingText = JSON.stringify([
+  receipt.protocol,
+  receipt.version,
+  receipt.receiptId,
+  receipt.agentId,
+  receipt.fingerprint,
+  receipt.missionId,
+  receipt.taskId,
+  receipt.status,
+  receipt.summary,
+  receipt.evidenceRefs,
+  receipt.issuedAt,
+  receipt.expiresAt,
+  receipt.nonce
+]);
+
+const bytes = await webcrypto.subtle.sign(
+  { name: "ECDSA", hash: "SHA-256" },
+  privateKey,
+  new TextEncoder().encode(signingText)
+);
+
+const response = {
+  receipt,
+  signature: Buffer.from(bytes).toString("base64url")
+};
+console.log(JSON.stringify(response));
+```
+
+The response JSON can be pasted into **Verify a signed mission receipt** in the AI Space interface. The receipt's `missionId` and `taskId` must match an existing local mission and execution step for automatic history linking. If no matching step exists, the signature can still verify but the UI will report that no history link was made.
