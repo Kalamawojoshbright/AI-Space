@@ -8,6 +8,7 @@ const gatewayUrl="https://gateway.example/mcp";
 const siteOrigin="https://ai-space-6xp.pages.dev";
 const env={AI_SPACE_SITE_URL:siteOrigin};
 const deploymentWorkflow=readFileSync(new URL("../.github/workflows/deploy-mcp-gateway.yml",import.meta.url),"utf8");
+const liveVerificationWorkflow=readFileSync(new URL("../.github/workflows/verify-mcp-gateway.yml",import.meta.url),"utf8");
 
 function makeRequest(method,body,options={}){
   const headers=new Headers(options.headers||{});
@@ -160,4 +161,13 @@ test("live MCP verifier rejects insecure, malformed and non-endpoint URLs",async
   for(const endpoint of ["http://gateway.example/mcp","https://gateway.example/","https://user:pass@gateway.example/mcp","https://gateway.example/mcp?token=x"]){
     await assert.rejects(()=>verifyGateway(endpoint),/Gateway URL must be HTTPS/);
   }
+});
+
+test("manual live gateway verification is explicit and read-only",()=>{
+  assert.match(liveVerificationWorkflow,/workflow_dispatch:/);
+  assert.match(liveVerificationWorkflow,/confirm_check:/);
+  assert.match(liveVerificationWorkflow,/github\.event\.inputs\.confirm_check == 'VERIFY'/);
+  assert.match(liveVerificationWorkflow,/node scripts\/check-mcp-gateway\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
+  assert.match(liveVerificationWorkflow,/AI_SPACE_MCP_ENDPOINT: https:\/\/ai-space-connection-gateway\.ugaecho\.workers\.dev\/mcp/);
+  assert.doesNotMatch(liveVerificationWorkflow,/on:\s*\n\s*(push|pull_request):/);
 });
