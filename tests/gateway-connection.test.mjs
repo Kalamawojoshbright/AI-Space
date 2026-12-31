@@ -1,4 +1,5 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {verifyAiSpaceGateway} from "../skills/agentify-website/runtime/gateway-connection.js";
 import gateway from "../gateway/worker.js";
@@ -53,4 +54,15 @@ test("in-app gateway check rejects insecure and local endpoints before network a
     await assert.rejects(()=>verifyAiSpaceGateway(endpoint),/must use HTTPS, a public DNS hostname and the exact \/mcp path/);
   }
   assert.equal(calls,0);
+});
+
+test("connection panel uses the editable endpoint for copy and live verification",()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const site=readFileSync(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(html,/id="test-ai-space-mcp"/);
+  assert.match(html,/id="ai-space-mcp-link" type="url"/);
+  assert.doesNotMatch(html,/id="ai-space-mcp-link"[^>]*readonly/);
+  assert.match(site,/verifyAiSpaceGateway\(mcpField\?\.value\.trim\(\) \|\| aiSpaceMcpUrl\)/);
+  assert.match(site,/sessionStorage\.setItem\("ai-space\.mcp-endpoint\.session\.v1"/);
+  assert.match(site,/aiSpaceConnectionPrompt\.replaceAll\(aiSpaceMcpUrl, mcpField\?\.value\.trim\(\) \|\| aiSpaceMcpUrl\)/);
 });
