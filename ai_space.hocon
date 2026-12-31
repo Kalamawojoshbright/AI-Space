@@ -138,6 +138,8 @@
         "website_evaluation_reveal_results",
         "website_evaluation_get_session",
         "website_evaluation_list_sessions",
+"website_evaluation_export_backup",
+        "website_evaluation_import_backup",
         "website_issue_agent_identity_challenge",
         "website_verify_agent_identity_proof",
         "website_list_agent_identity_proofs",
