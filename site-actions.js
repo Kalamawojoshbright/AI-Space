@@ -7,7 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse } from "./mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -515,6 +515,16 @@ export function registerActions(actions) {
       },additionalProperties:false}
     },additionalProperties:false},
     execute:args=>validateSpecialistHandoffResponse(args)
+  });
+  actions.register({
+    name:"review_imported_specialist_response",
+    description:"Record an explicit local operator decision on an imported external-AI response. Approval may complete the blocked task and unlock dependents only after acknowledgement and review notes are supplied. The operator identity is self-attested, not authenticated; this action does not independently prove external claims.",
+    effect:"write",
+    inputSchema:{type:"object",required:["roomId","taskId","decision","reviewNotes","operatorAcknowledged"],properties:{
+      roomId:{type:"string",minLength:1,maxLength:100},taskId:{type:"string",minLength:1,maxLength:100},
+      decision:{type:"string",enum:["approve","reject"]},reviewNotes:{type:"string",minLength:1,maxLength:1000},operatorAcknowledged:{type:"boolean",enum:[true]}
+    },additionalProperties:false},
+    execute:args=>reviewImportedSpecialistResponse(args)
   });
   actions.register({
     name:"import_specialist_handoff_response",
