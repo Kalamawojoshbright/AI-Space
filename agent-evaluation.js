@@ -129,3 +129,64 @@ export function summarizeEvaluationTaskFit({task_id=""}={}) {
  return {benchmarkId:task_id||null,results:summaries,completedSessionsIncluded:sessions.length,storage:"browser-local",recommendationScope:"Compare only candidates evaluated on the same benchmark. This is not a universal agent ranking.",trustBoundary:"Candidate labels are visitor-supplied and unauthenticated. Scores are visitor-entered human reviews. Results are descriptive evidence from this browser, not proof of provider identity, general capability or future performance. Tool access, model versions and evaluation conditions may differ."};
 }
 export function listEvaluationSessions(){return read().map(s=>({id:s.id,taskId:s.taskId,taskTitle:s.taskTitle,status:s.status,candidateCount:s.candidates.length,submissionCount:s.submissions.length,reviewedCount:s.submissions.filter(x=>x.review).length,createdAt:s.createdAt}));}
+
+const BACKUP_FORMAT="ai-space-evaluation-backup";
+const BACKUP_VERSION=1;
+const MAX_BACKUP_CHARS=1_000_000;
+function normalizeImportedSession(raw) {
+ if(!raw||typeof raw!=="object"||Array.isArray(raw)) return null;
+ const task=taskFor(raw.taskId);
+ if(!task||typeof raw.id!=="string"||!/^eval-[a-z0-9-]{8,80}$/i.test(raw.id)) return null;
+ if(!Array.isArray(raw.candidates)||raw.candidates.length<2||raw.candidates.length>4||!Array.isArray(raw.submissions)||raw.submissions.length>4||!Array.isArray(raw.reviews)||raw.reviews.length>4) return null;
+ const labels=raw.candidates.map(c=>clean(c?.submittedLabel,80));
+ if(labels.some(x=>!x)||new Set(labels.map(x=>x.toLowerCase())).size!==labels.length) return null;
+ const candidates=raw.candidates.map((c,i)=>({id:"candidate-"+(i+1),blindLabel:"Candidate "+String.fromCharCode(65+i),submittedLabel:labels[i]}));
+ const seen=new Set();
+ const submissionIds=new Set();
+ const submissions=[];
+ for(const sub of raw.submissions){
+  const index=Number(String(sub?.candidateId||"").replace("candidate-",""))-1;
+  if(!Number.isInteger(index)||index<0||index>=candidates.length||seen.has(index)||typeof sub.response!=="string"||!sub.response.trim()||sub.response.length>12000||typeof sub.id!=="string"||!/^eval-[a-z0-9-]{8,80}$/i.test(sub.id)||submissionIds.has(sub.id)) return null;
+  seen.add(index);
+  submissionIds.add(sub.id);
+  const evidenceRefs=refs(sub.evidenceRefs);
+  let review=null;
+  if(sub.review!==null&&sub.review!==undefined){
+   const scores=sub.review.scores;
+   if(!scores||typeof scores!=="object"||Array.isArray(scores)||Object.keys(scores).length!==task.criteria.length||task.criteria.some(c=>!Number.isInteger(scores[c.id])||scores[c.id]<0||scores[c.id]>2)) return null;
+   const normalized=Object.fromEntries(task.criteria.map(c=>[c.id,scores[c.id]]));
+   const total=Object.values(normalized).reduce((a,b)=>a+b,0),max=task.criteria.length*2;
+   const rationale=clean(sub.review.rationale,1600);
+   if(rationale.length<10) return null;
+   review={scores:normalized,total,max,percent:Math.round(total/max*100),rationale,evidenceRefs:refs(sub.review.evidenceRefs),reviewedAt:clean(sub.review.reviewedAt,40),reviewer:"visitor-entered-review"};
+  }
+  submissions.push({id:sub.id,candidateId:candidates[index].id,response:sub.response, evidenceRefs,submittedAt:clean(sub.submittedAt,40)||new Date().toISOString(),review});
+ }
+ const sessionReviews=submissions.filter(x=>x.review).length;
+ const status=submissions.length===candidates.length?(sessionReviews===candidates.length?"reviewed":"ready-for-review"):"collecting";
+ return {id:raw.id,taskId:task.id,taskTitle:task.title,category:task.category,createdAt:clean(raw.createdAt,40)||new Date().toISOString(),status,candidates,submissions,reviews:[]};
+}
+export function exportEvaluationBackup() {
+ const sessions=read();
+ const payload={format:BACKUP_FORMAT,version:BACKUP_VERSION,exportedAt:new Date().toISOString(),sessions};
+ const json=JSON.stringify(payload);
+ if(json.length>MAX_BACKUP_CHARS) throw new Error("Evaluation backup is too large to export in one file.");
+ return {format:BACKUP_FORMAT,version:BACKUP_VERSION,exportedAt:payload.exportedAt,sessionCount:sessions.length,backup:json,privacyNote:"This file contains candidate labels, pasted AI responses, human review notes and evidence URLs. Store it privately; it contains no provider credentials."};
+}
+export function importEvaluationBackup({backup,mode="merge"}={}) {
+ if(typeof backup!=="string"||!backup.trim()||backup.length>MAX_BACKUP_CHARS) throw new Error("Provide a non-empty backup JSON string under 1 MB.");
+ if(!["merge","replace"].includes(mode)) throw new Error("Choose merge or replace mode.");
+ let parsed;try{parsed=JSON.parse(backup);}catch{throw new Error("Backup is not valid JSON.");}
+ if(!parsed||parsed.format!==BACKUP_FORMAT||parsed.version!==BACKUP_VERSION||!Array.isArray(parsed.sessions)) throw new Error("Unsupported AI Space evaluation backup format or version.");
+ if(parsed.sessions.length>MAX_SESSIONS*2) throw new Error("Backup contains too many sessions to import safely.");
+ const valid=parsed.sessions.map(normalizeImportedSession).filter(Boolean);
+ if(!valid.length&&parsed.sessions.length) throw new Error("No valid evaluation sessions were found; nothing was changed.");
+ if(mode==="replace"&&valid.length!==parsed.sessions.length) throw new Error("Replace requires every backup session to be valid; existing evaluations were left unchanged.");
+ const existing=mode==="replace"?[]:read();
+ const seen=new Set(existing.map(s=>s.id));
+ let imported=0,duplicates=0;
+ for(const session of valid){if(seen.has(session.id)){duplicates++;continue;}existing.push(session);seen.add(session.id);imported++;}
+ const result=existing.slice(-MAX_SESSIONS);
+ if(!write(result)) throw new Error("Could not save imported evaluations in this browser.");
+ return {imported,duplicates,skipped:parsed.sessions.length-valid.length,totalSessions:result.length,mode,storage:"browser-local",note:"Imported records remain visitor-supplied evidence. Provider identity and reviewer identity are not authenticated."};
+}

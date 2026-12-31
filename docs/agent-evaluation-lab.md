@@ -34,3 +34,12 @@ When asked to select a candidate for a task, compare only fully reviewed session
 ## Deterministic structured-extraction checks
 
 For `structured-extraction-v1`, `evaluation_check_objective_response` checks whether a pasted answer is a JSON object, contains the required keys, uses the exact supplied values and adds no extra fields. It reports against the blind candidate alias and does not reveal provider labels. These narrow checks are not a general reasoning score and do not replace human rubric review. Other starter benchmarks still require human review.
+
+
+## Portable backups
+
+- Call `evaluation_export_backup` to create a versioned JSON backup of the local evaluation collection.
+- Store the returned backup privately: it includes candidate labels, pasted responses, review rationales and evidence URLs. It does not include provider credentials.
+- On another browser/device, pass the backup string to `evaluation_import_backup`. The default `merge` mode adds sessions without duplicating matching session IDs. Use `replace` only when intentionally replacing the current local evaluation collection.
+- Imports are size-bounded and validate benchmark IDs, candidate counts, response lengths and rubric scores before saving. Merge skips invalid records and reports the count; replace is all-or-nothing and refuses a backup containing any invalid record, preserving existing data. Malformed or unsupported backups do not modify existing data.
+- Imported labels and reviews remain visitor-supplied and unauthenticated. A backup is a portability mechanism, not a cloud sync service or proof of provider identity.

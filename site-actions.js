@@ -12,7 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
-import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, checkObjectiveEvaluationResponse, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit } from "./agent-evaluation.js";
+import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, checkObjectiveEvaluationResponse, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit, exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {
@@ -607,6 +607,22 @@ export function registerActions(actions) {
     description:"List recent browser-local blind evaluation sessions and their submission/review progress. This does not create a cross-provider leaderboard.",
     effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
     execute:()=>({sessions:listEvaluationSessions(),storage:"This browser only."})
+  });
+
+  actions.register({
+    name:"evaluation_export_backup",
+    description:"Export all browser-local evaluation sessions as a portable JSON backup. The backup includes pasted candidate responses and visitor-entered review notes; warn the visitor to store it privately.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>exportEvaluationBackup()
+  });
+  actions.register({
+    name:"evaluation_import_backup",
+    description:"Import an AI Space evaluation backup JSON string into this browser. Merge preserves existing sessions; replace overwrites the local evaluation collection. Imported provider labels and human reviews remain unauthenticated visitor-supplied evidence.",
+    effect:"write",inputSchema:{type:"object",required:["backup"],properties:{
+      backup:{type:"string",minLength:2,maxLength:1000000},
+      mode:{type:"string",enum:["merge","replace"]}
+    },additionalProperties:false},
+    execute:importEvaluationBackup
   });
 
   registerGitHubActions(actions);

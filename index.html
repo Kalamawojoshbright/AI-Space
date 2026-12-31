@@ -268,6 +268,20 @@
                     <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
                     <p class="team-room-privacy">Team messages stay in this browser. Separate devices do not share this room yet.</p>
                   </section>
+                  <section class="team-room-panel evaluation-backup-panel" aria-labelledby="evaluation-backup-title">
+                    <div class="team-room-heading"><div><strong id="evaluation-backup-title">Agent evaluation backups</strong><small>Move your blind comparisons and review evidence between devices</small></div></div>
+                    <div class="agent-proof-controls">
+                      <button class="quiet-button" id="evaluation-backup-export" type="button">Download evaluation backup ↓</button>
+                      <label class="quiet-button" for="evaluation-backup-file">Restore from JSON ↑</label>
+                      <input id="evaluation-backup-file" type="file" accept="application/json,.json" hidden>
+                    </div>
+                    <label for="evaluation-backup-mode">When restoring</label>
+                    <select id="evaluation-backup-mode" aria-label="Evaluation backup restore mode">
+                      <option value="merge">Merge with current evaluations</option>
+                      <option value="replace">Replace current evaluations</option>
+                    </select>
+                    <p id="evaluation-backup-status" class="team-room-privacy" role="status">Backups contain pasted AI responses and your review notes. Keep downloaded files private.</p>
+                  </section>
                 </div>
               </details>
             </div>

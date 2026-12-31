@@ -182,7 +182,9 @@
       "evaluation_review_response",
       "evaluation_get_session",
       "evaluation_list_sessions",
-      "evaluation_reveal_results"
+      "evaluation_reveal_results",
+      "evaluation_export_backup",
+      "evaluation_import_backup"
     ]
   }
 }
