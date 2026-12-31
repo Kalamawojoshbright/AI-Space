@@ -1,9 +1,10 @@
-import { isIP } from "node:net";
 #!/usr/bin/env node
 /**
  * Verify a deployed AI Space public MCP gateway using real HTTP requests.
  * Usage: node scripts/check-mcp-gateway.mjs https://<worker-host>/mcp
  */
+import { isIP } from "node:net";
+
 const EXPECTED_VERSION = "2025-11-25";
 const EXPECTED_TOOLS = [
   "ai_space_get_identity",
@@ -15,7 +16,7 @@ const EXPECTED_TOOLS = [
 function validateEndpoint(value) {
   let url;
   try { url = new URL(value); } catch { throw new Error("Provide a valid absolute gateway URL."); }
-  const hostname = url.hostname.replace(/^\\[|\\]$/g, "").replace(/\\.$/, "").toLowerCase();
+  const hostname = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
   const localHost = hostname === "localhost" || hostname.endsWith(".localhost") ||
     hostname.endsWith(".local") || hostname.endsWith(".internal") ||
     hostname.endsWith(".test") || !hostname.includes(".");
