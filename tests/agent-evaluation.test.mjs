@@ -172,8 +172,9 @@ test("evaluation backup import rejects duplicate submission identifiers without 
 
 test("replace import is atomic and preserves existing sessions when any backup record is invalid",()=>{
  const existing=startEvaluationSession({task_id:"source-check-v1",candidates:["Local A","Local B"]});
+ const validSession=JSON.parse(exportEvaluationBackup().backup).sessions[0];
  const backup={format:"ai-space-evaluation-backup",version:1,sessions:[
-  {id:"invalid-record",taskId:"source-check-v1"},
+  validSession,
   {id:"also-invalid",taskId:"unknown-benchmark",candidates:[],submissions:[],reviews:[]}
  ]};
  assert.throws(()=>importEvaluationBackup({backup:JSON.stringify(backup),mode:"replace"}),/existing evaluations were left unchanged/);
