@@ -87,7 +87,7 @@ test("site action registry exposes receipt verification and read-only receipt li
 test("verified receipt is linked into the matching mission run without marking work complete", async()=>{
   const original = globalThis.localStorage;
   const had = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
-  const storage=fakeStorage(),now=1_800_000_000_000;
+  const storage=fakeStorage(),now=Date.now();
   Object.defineProperty(globalThis,"localStorage",{value:storage,writable:true,configurable:true});
   try {
     const {pair,proof}=await registerProof(storage,now);
