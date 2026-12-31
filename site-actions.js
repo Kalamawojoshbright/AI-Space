@@ -7,6 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
+import { buildMissionTeamPlan } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -112,6 +113,22 @@ export function registerActions(actions) {
   });
 
   actions = trackedRegistry(actions);
+  actions.register({
+    name:"plan_mission_collaboration",
+    description:"Create a dependency-aware proposal assigning mission work to specialist roles and optional provider presets. Does not contact providers, dispatch tasks, or verify agent identities.",
+    effect:"read",
+    inputSchema:{type:"object",required:["goal","assignments"],properties:{
+      goal:{type:"string",minLength:3,maxLength:500},
+      assignments:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["title","role","expectedOutput"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
+        role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},
+        provider:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
+        dependsOn:{type:"array",maxItems:11,items:{type:"integer",minimum:0,maximum:11}},
+        expectedOutput:{type:"string",minLength:1,maxLength:240}
+      },additionalProperties:false}}
+    },additionalProperties:false},
+    execute:args=>buildMissionTeamPlan(args)
+  });
   actions.register({
     name:"assess_mission_execution_plan",
     description:"Run a deterministic, read-only preflight over proposed mission steps. Classifies known tools by risk, flags human approval requirements and blocks unrecognized tools. This does not authorize or execute any action; runtime confirmations remain mandatory.",
