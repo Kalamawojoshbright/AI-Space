@@ -238,9 +238,12 @@
                     <div class="agent-key-proof-heading"><div><strong id="agent-proof-title">External agent key proof</strong><small>Prove key possession before trusting a claimed agent connection</small></div></div>
                     <label for="agent-proof-agent">Agent label (self-asserted)</label>
                     <div class="agent-proof-controls"><input id="agent-proof-agent" type="text" maxlength="100" value="claude-session-1" placeholder="e.g. claude-session-1"><button class="quiet-button" id="agent-proof-issue" type="button">Create challenge</button></div>
-                    <label for="agent-proof-challenge">Challenge to send to the external agent</label>
-                    <textarea id="agent-proof-challenge" rows="4" readonly placeholder="Create a challenge to begin."></textarea>
-                    <button class="quiet-button" id="agent-proof-copy" type="button">Copy challenge</button>
+                    <label for="agent-proof-challenge">Challenge created in this browser</label>
+                    <textarea id="agent-proof-challenge" rows="3" readonly placeholder="Create a challenge to begin."></textarea>
+                    <button class="quiet-button" id="agent-proof-copy" type="button">Copy challenge JSON</button>
+                    <label for="agent-proof-prompt">Ready-to-send instructions for Claude or another agent</label>
+                    <textarea id="agent-proof-prompt" rows="7" readonly placeholder="Create a challenge to prepare the signing instructions."></textarea>
+                    <button class="quiet-button" id="agent-proof-copy-prompt" type="button">Copy agent instructions</button>
                     <label for="agent-proof-response">Paste the agent's public JWK and signature response (JSON)</label>
                     <textarea id="agent-proof-response" rows="3" spellcheck="false" placeholder='{"publicKeyJwk":{"kty":"EC","crv":"P-256","x":"…","y":"…"},"signature":"…"}'></textarea>
                     <div class="agent-proof-controls"><button class="quiet-button" id="agent-proof-verify" type="button">Verify proof</button><button class="quiet-button" id="agent-proof-refresh" type="button">Refresh proofs</button></div>
