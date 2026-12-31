@@ -17,6 +17,7 @@ export class McpClient {
     this.headers = headers || {};
     this.onProgress = onProgress;
     this.sessionId = null;
+    this.protocolVersion = null;
     this.initialized = null; // a promise, once
     this.rpcId = 0;
     this.timeoutMs = Math.max(1000, Math.min(60000, Number(timeoutMs) || 30000));
@@ -34,7 +35,7 @@ export class McpClient {
       const headers = {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
-        "MCP-Protocol-Version": PROTOCOL_VERSION,
+        "MCP-Protocol-Version": this.protocolVersion || PROTOCOL_VERSION,
         ...this.headers,
       };
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
@@ -71,11 +72,15 @@ export class McpClient {
   async ensureInit(parentSpan) {
     if (this.initialized) return this.initialized;
     this.initialized = (async () => {
-      await this._rpc("initialize", {
+      const initialized = await this._rpc("initialize", {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
         clientInfo: { name: "neuro-san-web", title: "neuro-san-web MCP client", version: "0.1.0" },
       }, { parentSpan });
+      if (typeof initialized?.protocolVersion !== "string" || !initialized.protocolVersion) {
+        throw new Error("MCP server did not return a negotiated protocol version.");
+      }
+      this.protocolVersion = initialized.protocolVersion;
       await this._rpc("notifications/initialized", {}, { parentSpan, notification: true });
     })();
     return this.initialized;
