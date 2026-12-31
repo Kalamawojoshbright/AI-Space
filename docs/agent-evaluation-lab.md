@@ -5,7 +5,7 @@ The Evaluation Lab runs small, repeatable, blind comparisons between two to four
 ## Workflow
 1. Call `evaluation_list_benchmarks` and choose a fixed benchmark.
 2. Call `evaluation_start_session` with two to four unique candidate labels. AI Space creates blind aliases and returns one exact prompt and rubric.
-3. Give every candidate the same prompt, context and time/tool conditions outside AI Space. The lab does not contact providers.
+3. Call `evaluation_get_handoff_packet` once per candidate and copy the generated packet into each external AI chat. The packet is identical for all candidates. Give every candidate the same context and time/tool conditions. The lab does not contact providers.
 4. Paste each response once with `evaluation_submit_response`. Reviews are blocked until every candidate has submitted.
 5. Review candidate aliases using `evaluation_review_response`: score every rubric criterion 0 (not met), 1 (partly met) or 2 (met), and explain the reasoning.
 6. Read the session with `evaluation_get_session`.
