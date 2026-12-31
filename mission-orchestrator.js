@@ -212,6 +212,22 @@ export function createSpecialistResponseTemplate({roomId,taskId,role}={}) {
 
 
 /**
+ * Parse strict JSON replies, including a single full-message Markdown code fence.
+ * Deliberately does not scrape JSON from surrounding prose.
+ */
+export function parseSpecialistResponseJson(raw) {
+  if(typeof raw!=="string"||!raw.trim()) throw new Error("Paste the specialist JSON response first.");
+  let source=raw.trim();
+  const fenced=source.match(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i);
+  if(fenced) source=fenced[1].trim();
+  let parsed;
+  try { parsed=JSON.parse(source); }
+  catch { throw new Error("Response must be valid JSON, optionally inside one Markdown JSON code block."); }
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)) throw new Error("The specialist response must be a JSON object.");
+  return parsed;
+}
+
+/**
  * Validate a manually returned specialist result against its exact task.
  * Validation checks shape and routing only; it does not verify the truth of claims.
  */
