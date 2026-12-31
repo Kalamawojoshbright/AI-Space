@@ -176,7 +176,7 @@ export function prepareSpecialistHandoffPacket({ roomId, taskId, role } = {}) {
     "",
     "REQUIRED RESPONSE SCHEMA",
     JSON.stringify(packet.requiredResponseSchema, null, 2)
-  ].join("\\n");
+  ].join("\n");
   return {
     protocol: packet.protocol,
     roomId: room.id,
