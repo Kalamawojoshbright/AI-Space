@@ -193,6 +193,25 @@ export function prepareSpecialistHandoffPacket({ roomId, taskId, role } = {}) {
 
 
 /**
+ * Create a task-bound JSON response starter for mobile copy/paste workflows.
+ * The default status is blocked so filling in a template cannot imply completion.
+ */
+export function createSpecialistResponseTemplate({roomId,taskId,role}={}) {
+  const handoff=prepareSpecialistHandoffPacket({roomId,taskId,role});
+  return {
+    protocol:"ai-space-specialist-result/v1",
+    roomId:handoff.roomId,
+    taskId:handoff.taskId,
+    role:handoff.role,
+    status:"blocked",
+    summary:"Replace this with the factual result or explain the blocker.",
+    files:[],
+    evidence:"Add verifiable evidence, or state what could not be verified."
+  };
+}
+
+
+/**
  * Validate a manually returned specialist result against its exact task.
  * Validation checks shape and routing only; it does not verify the truth of claims.
  */
