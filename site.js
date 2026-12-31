@@ -703,6 +703,10 @@ function renderMissionBoard() {
           const row = make("div", "mission-run-step " + runStep.status);
           row.append(make("strong", "", runStep.title));
           row.append(make("small", "", runStep.status.toUpperCase() + " · " + runStep.attempts + " attempt(s)"));
+          if (runStep.plannedToolName) {
+            const approvalLabel = runStep.approval === "human-approval-required" ? "approval required" : "no approval flagged";
+            row.append(make("small", "mission-run-plan-meta", "Planned: " + runStep.plannedToolName + " · " + runStep.plannedRisk + " · " + approvalLabel));
+          }
           if (runStep.status === "completed") {
             row.append(make("p", "mission-run-result", runStep.resultSummary));
             row.append(make("small", "mission-run-evidence", "Tool: " + runStep.toolName + " · Evidence: " + runStep.evidence));
