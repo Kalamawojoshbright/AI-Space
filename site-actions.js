@@ -120,6 +120,27 @@ export function registerActions(actions) {
     execute:args=>assessMissionExecutionPlan(args)
   });
   actions.register({
+    name:"create_preflighted_mission_run",
+    description:"Create a queued mission run from a preflighted list of exact tool names. Blocks unrecognized tools and stores each step's planned risk and approval requirement. This only saves a plan; it never executes steps or grants permission.",
+    effect:"write",
+    inputSchema:{type:"object",required:["missionId","steps"],properties:{
+      missionId:{type:"string",minLength:1,maxLength:100},
+      steps:{type:"array",minItems:1,maxItems:20,items:{type:"object",required:["title","toolName"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
+        toolName:{type:"string",minLength:1,maxLength:120}
+      },additionalProperties:false}}
+    },additionalProperties:false},
+    execute:args=>{
+      const preflight=assessMissionExecutionPlan({steps:args.steps});
+      if(preflight.status==="blocked-unknown-tools") return {created:false,preflight,message:"Plan blocked: at least one tool is unrecognized. No mission run was saved."};
+      const created=createMissionRun(args.missionId,preflight.steps.map(step=>({
+        title:step.title,toolName:step.toolName,risk:step.risk,approval:step.approval
+      })));
+      return {created,preflight,run:created?listMissionRuns(args.missionId)[0]:null,
+        message:created?"Preflighted plan saved as queued. No step has run; required approvals still apply at execution time.":"Could not save the plan. Check that the mission exists, is active, and has capacity."};
+    }
+  });
+  actions.register({
     name: "get_agent_directory",
     description: "Read the current public Open Agentic Web contributed-agent directory. Use this when the visitor asks to find or compare agentic websites. Returns names, descriptions, site URLs and published network URLs; a listing is not an endorsement.",
     effect: "read",
