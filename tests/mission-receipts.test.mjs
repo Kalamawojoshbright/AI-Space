@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { issueAgentChallenge, verifyAgentProof } from "../agent-identity.js";
 import { missionReceiptSigningText, verifySignedMissionReceipt, listSignedMissionReceipts } from "../mission-receipts.js";
-import { createMission, addMissionStep, createMissionRun, listMissionRuns } from "../memory-store.js";
+import { createMission, addMissionStep, createMissionRun, listMissionRuns, getMissionControlSummary } from "../memory-store.js";
 
 function fakeStorage() {
   const values = new Map();
@@ -116,6 +116,8 @@ test("verified receipt is linked into the matching mission run without marking w
     assert.equal(updated.steps[0].signedReceipts[0].claimStatus,"agent-signed-claim-unverified");
     assert.equal(updated.steps[0].status,"pending");
     assert.equal(updated.status,"queued");
+    const overview=getMissionControlSummary().find(item=>item.id===mission.id);
+    assert.equal(overview.recentRuns[0].steps[0].signedReceipts[0].receiptId,receipt.receiptId);
   } finally {
     if(had) Object.defineProperty(globalThis,"localStorage",{value:original,writable:true,configurable:true});
     else delete globalThis.localStorage;
