@@ -24,13 +24,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out AI Space
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Restore previous directory snapshot
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .cache/directory-snapshot.json
           key: directory-snapshot-main-${{ github.run_id }}
@@ -39,7 +39,7 @@ jobs:
       - name: Compare the live directory and capability coverage
         run: node scripts/watch-directory.mjs
       - name: Save change report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ai-space-directory-watch
           path: directory-watch-report.json
