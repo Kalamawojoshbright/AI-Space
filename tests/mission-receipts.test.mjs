@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { issueAgentChallenge, verifyAgentProof } from "../agent-identity.js";
+import { missionReceiptSigningText, verifySignedMissionReceipt, listSignedMissionReceipts } from "../mission-receipts.js";
+
+function fakeStorage() {
+  const values = new Map();
+  return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
+}
+async function registerProof(storage, now) {
+  const challenge = issueAgentChallenge("claude-session-1",{storage,now,cryptoImpl:webcrypto});
+  const pair = await webcrypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const publicKeyJwk = await webcrypto.subtle.exportKey("jwk",pair.publicKey);
+  const proofSignature = await webcrypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},pair.privateKey,new TextEncoder().encode(challenge.message));
+  const proof = await verifyAgentProof({challengeId:challenge.challengeId,publicKeyJwk,signature:Buffer.from(proofSignature).toString("base64url"),storage,now:now+1,cryptoImpl:webcrypto});
+  return {pair,proof};
+}
+function makeReceipt(proof, now) {
+  return {version:1,protocol:"ai-space-mission-receipt/v1",receiptId:"receipt-2026-001",agentId:"claude-session-1",fingerprint:proof.fingerprint,missionId:"mission-001",taskId:"task-01",status:"completed",summary:"Prepared a source-linked analysis draft.",evidenceRefs:["https://example.org/report"],issuedAt:now,expiresAt:now+300000,nonce:"abcdefghijklmnopqrstuvwx1234567890"};
+}
+async function sign(pair, receipt) {
+  const bytes = await webcrypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},pair.privateKey,new TextEncoder().encode(missionReceiptSigningText(receipt)));
+  return Buffer.from(bytes).toString("base64url");
+}
+
+test("verifies an agent-signed receipt only against a previously verified local key", async()=>{
+  const storage=fakeStorage(),now=1_800_000_000_000;
+  const {pair,proof}=await registerProof(storage,now);
+  const receipt=makeReceipt(proof,now+100);
+  const signature=await sign(pair,receipt);
+  const result=await verifySignedMissionReceipt({receipt,signature,storage,now:now+200,cryptoImpl:webcrypto});
+  assert.equal(result.signatureStatus,"valid");
+  assert.equal(result.claimStatus,"agent-signed-claim-unverified");
+  assert.match(result.trustBoundary,/not independently confirmed/);
+  assert.equal(listSignedMissionReceipts({storage}).receipts[0].signatureStatus,"valid");
+});
+
+test("rejects replayed receipt IDs and nonces", async()=>{
+  const storage=fakeStorage(),now=1_800_000_000_000;
+  const {pair,proof}=await registerProof(storage,now);
+  const receipt=makeReceipt(proof,now+100),signature=await sign(pair,receipt);
+  await verifySignedMissionReceipt({receipt,signature,storage,now:now+200,cryptoImpl:webcrypto});
+  await assert.rejects(verifySignedMissionReceipt({receipt,signature,storage,now:now+300,cryptoImpl:webcrypto}),/replay/);
+});
+
+test("rejects tampering, expired receipts, and unregistered agent keys", async()=>{
+  const storage=fakeStorage(),now=1_800_000_000_000;
+  const {pair,proof}=await registerProof(storage,now);
+  const receipt=makeReceipt(proof,now+100),signature=await sign(pair,receipt);
+  const tampered={...receipt,summary:"Changed after signing"};
+  await assert.rejects(verifySignedMissionReceipt({receipt:tampered,signature,storage,now:now+200,cryptoImpl:webcrypto}),/signature is invalid/);
+  const expired={...receipt,receiptId:"receipt-2026-002",nonce:"zyxwvutsrqponmlkjihgfedcba0987654321"};
+  await assert.rejects(verifySignedMissionReceipt({receipt:expired,signature,storage,now:expired.expiresAt,cryptoImpl:webcrypto}),/expired/);
+  const unknown={...receipt,receiptId:"receipt-2026-003",nonce:"123456789012345678901234567890123456",fingerprint:"A".repeat(43)};
+  await assert.rejects(verifySignedMissionReceipt({receipt:unknown,signature,storage,now:now+200,cryptoImpl:webcrypto}),/No matching/);
+});
+
+test("rejects unsafe evidence references and oversized/unknown fields", async()=>{
+  const storage=fakeStorage(),now=1_800_000_000_000;
+  const {proof}=await registerProof(storage,now);
+  const bad=makeReceipt(proof,now+100);
+  bad.evidenceRefs=["javascript:alert(1)"];
+  await assert.rejects(verifySignedMissionReceipt({receipt:bad,signature:"A".repeat(86),storage,now:now+200,cryptoImpl:webcrypto}),/Evidence references/);
+  const extra={...makeReceipt(proof,now+100),approved:true};
+  await assert.rejects(verifySignedMissionReceipt({receipt:extra,signature:"A".repeat(86),storage,now:now+200,cryptoImpl:webcrypto}),/unknown fields/);
+});
