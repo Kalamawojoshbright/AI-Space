@@ -3,6 +3,10 @@ name: Verify AI Space public MCP gateway
 on:
   workflow_dispatch:
     inputs:
+      endpoint:
+        description: Exact deployed Worker URL ending in /mcp (copy from the deploy log)
+        required: true
+        type: string
       confirm_check:
         description: Type VERIFY to run a read-only live MCP handshake
         required: true
@@ -25,5 +29,5 @@ jobs:
           node-version: 22
       - name: Verify live MCP gateway
         env:
-          AI_SPACE_MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
+          AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
         run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
