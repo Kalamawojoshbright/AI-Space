@@ -113,12 +113,17 @@ const mcpField = $("#ai-space-mcp-link");
 const networkOpen = $("#open-ai-space-network");
 const connectStatus = $("#ai-space-connect-status");
 if (networkField) networkField.value = aiSpaceNetworkUrl;
-if (mcpField) mcpField.value = aiSpaceMcpUrl;
+let savedMcpEndpoint = "";
+try { savedMcpEndpoint = sessionStorage.getItem("ai-space.mcp-endpoint.session.v1") || ""; } catch {}
+if (mcpField) mcpField.value = savedMcpEndpoint || aiSpaceMcpUrl;
+mcpField?.addEventListener("change", () => {
+  try { sessionStorage.setItem("ai-space.mcp-endpoint.session.v1", mcpField.value.trim()); } catch {}
+});
 if (networkOpen) networkOpen.href = aiSpaceNetworkUrl;
 $("#copy-ai-space-link")?.addEventListener("click", () =>
   copyAgentConnectionText(aiSpaceNetworkUrl, connectStatus, "AI Space network link copied."));
 $("#copy-ai-space-mcp-link")?.addEventListener("click", () =>
-  copyAgentConnectionText(aiSpaceMcpUrl, connectStatus, "AI Space MCP discovery endpoint copied. Add it as a remote MCP server in a compatible client."));
+  copyAgentConnectionText(mcpField?.value.trim() || aiSpaceMcpUrl, connectStatus, "AI Space MCP discovery endpoint copied. Add it as a remote MCP server in a compatible client."));
 $("#copy-ai-space-prompt")?.addEventListener("click", () =>
   copyAgentConnectionText(aiSpaceConnectionPrompt, connectStatus, "AI connection instructions copied. Paste them into the other AI's chat or MCP setup."));
 $("#test-ai-space-mcp")?.addEventListener("click", async event => {
@@ -128,7 +133,7 @@ $("#test-ai-space-mcp")?.addEventListener("click", async event => {
   button.textContent = "Testing…";
   if (connectStatus) connectStatus.textContent = "Checking the public read-only MCP gateway…";
   try {
-    const result = await verifyAiSpaceGateway(aiSpaceMcpUrl);
+    const result = await verifyAiSpaceGateway(mcpField?.value.trim() || aiSpaceMcpUrl);
     if (connectStatus) connectStatus.textContent = "Gateway is live. " + result.toolCount + " read-only tools verified using MCP " + result.protocol + ". This does not connect another AI or expose private chat.";
   } catch (error) {
     if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " The Worker may not be deployed yet.";
