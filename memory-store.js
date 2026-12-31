@@ -1,3 +1,4 @@
+import { listSignedMissionReceipts } from "./mission-receipts.js";
 const MEMORY_KEY = "ai-space.memory.v1";
 const MAX_TASK_MATCHES = 20;
 const MAX_PARTNER_CALLS = 50;
@@ -353,6 +354,12 @@ export function getMissionControlSummary() {
 export function linkVerifiedReceiptToMissionRun(result) {
   const receipt = result?.receipt;
   if (result?.signatureStatus !== "valid" || result?.signerStatus !== "key-possession-verified" || result?.claimStatus !== "agent-signed-claim-unverified" || !receipt) return {linked:false,reason:"Only a verified key-signed receipt can be linked."};
+  const saved = listSignedMissionReceipts().receipts.find(item =>
+    item.receiptId === receipt.receiptId && item.signatureStatus === "valid" &&
+    item.receipt?.missionId === receipt.missionId && item.receipt?.taskId === receipt.taskId &&
+    item.receipt?.fingerprint === receipt.fingerprint
+  );
+  if (!saved) return {linked:false,reason:"This receipt is not present in the browser's verified receipt ledger."};
   const memory = readMemory();
   const match = memory.missionRuns.flatMap(run => run.steps.map(step => ({run,step}))).find(({run,step}) => run.missionId === receipt.missionId && step.id === receipt.taskId);
   if (!match) return {linked:false,reason:"No local mission-run step matches this receipt missionId and taskId."};
