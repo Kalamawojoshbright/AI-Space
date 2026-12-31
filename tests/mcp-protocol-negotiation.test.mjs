@@ -138,3 +138,18 @@ test("browser MCP client interoperates with the AI Space gateway worker",async()
   assert.equal(identity.mcpEndpoint,endpoint);
   assert.equal(identity.connectionMode,"public-read-only-discovery");
 });
+
+test("MCP client supports the original Streamable HTTP protocol version",async()=>{
+  const calls=[];
+  globalThis.fetch=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    calls.push({method:body.method,version:init.headers["MCP-Protocol-Version"]});
+    if(body.method==="initialize") return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-03-26",capabilities:{},serverInfo:{name:"streamable-http"}}});
+    if(body.method==="notifications/initialized") return new Response(null,{status:202});
+    if(body.method==="tools/list") return json({jsonrpc:"2.0",id:body.id,result:{tools:[]}});
+    throw new Error("Unexpected MCP method: "+body.method);
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  assert.deepEqual(await client.listTools(),[]);
+  assert.deepEqual(calls.map(call=>call.version),[undefined,"2025-03-26","2025-03-26"]);
+});

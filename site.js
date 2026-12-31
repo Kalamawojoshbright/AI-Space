@@ -50,6 +50,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, approveMissionRunStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
+import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
@@ -112,14 +113,35 @@ const mcpField = $("#ai-space-mcp-link");
 const networkOpen = $("#open-ai-space-network");
 const connectStatus = $("#ai-space-connect-status");
 if (networkField) networkField.value = aiSpaceNetworkUrl;
-if (mcpField) mcpField.value = aiSpaceMcpUrl;
+let savedMcpEndpoint = "";
+try { savedMcpEndpoint = sessionStorage.getItem("ai-space.mcp-endpoint.session.v1") || ""; } catch {}
+if (mcpField) mcpField.value = savedMcpEndpoint || aiSpaceMcpUrl;
+mcpField?.addEventListener("change", () => {
+  try { sessionStorage.setItem("ai-space.mcp-endpoint.session.v1", mcpField.value.trim()); } catch {}
+});
 if (networkOpen) networkOpen.href = aiSpaceNetworkUrl;
 $("#copy-ai-space-link")?.addEventListener("click", () =>
   copyAgentConnectionText(aiSpaceNetworkUrl, connectStatus, "AI Space network link copied."));
 $("#copy-ai-space-mcp-link")?.addEventListener("click", () =>
-  copyAgentConnectionText(aiSpaceMcpUrl, connectStatus, "AI Space MCP discovery endpoint copied. Add it as a remote MCP server in a compatible client."));
+  copyAgentConnectionText(mcpField?.value.trim() || aiSpaceMcpUrl, connectStatus, "AI Space MCP discovery endpoint copied. Add it as a remote MCP server in a compatible client."));
 $("#copy-ai-space-prompt")?.addEventListener("click", () =>
-  copyAgentConnectionText(aiSpaceConnectionPrompt, connectStatus, "AI connection instructions copied. Paste them into the other AI's chat or MCP setup."));
+  copyAgentConnectionText(aiSpaceConnectionPrompt.replaceAll(aiSpaceMcpUrl, mcpField?.value.trim() || aiSpaceMcpUrl), connectStatus, "AI connection instructions copied. Paste them into the other AI's chat or MCP setup."));
+$("#test-ai-space-mcp")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Testing…";
+  if (connectStatus) connectStatus.textContent = "Checking the public read-only MCP gateway…";
+  try {
+    const result = await verifyAiSpaceGateway(mcpField?.value.trim() || aiSpaceMcpUrl);
+    if (connectStatus) connectStatus.textContent = "Gateway is live. " + result.toolCount + " read-only tools advertised; identity and capability limits confirmed using MCP " + result.protocol + ". This does not connect another AI or expose private chat.";
+  } catch (error) {
+    if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " Check that the Worker is deployed, the URL is correct and this site origin is allowed.";
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+});
 let directoryEntries = [];
 
 function prepareSecurityReview(networkUrl) {

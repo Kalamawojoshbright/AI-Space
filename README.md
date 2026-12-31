@@ -18,7 +18,7 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **GitHub builder:** visitors can connect a fine-grained GitHub token in the browser's Tools panel. AI Space can list accessible repositories, read bounded text files, create feature branches, commit single or multiple files atomically after runtime confirmation, and inspect recent GitHub Actions results. The token stays in the tab session and is never included in model prompts. See [GitHub builder setup and security](docs/github-builder.md).
 - **Browser companion:** an optional Chromium extension for desktop and a native Android companion app let AI Space read visible page text, search Google, open previously authorized origins, navigate within a site and click exact links after confirmation. Visitors grant each website origin separately. See [desktop browser companion](docs/browser-companion.md) and [Android companion](docs/android-companion.md).
 - **MCP tool hub:** visitors can connect one trusted HTTPS MCP server, discover its published tools and call them after confirmation. Endpoint credentials stay in the tab session; every tool call requires approval. See [MCP setup and safety](docs/mcp-tools.md).
-- **AI Space connection gateway:** a separate Cloudflare Worker exposes a public, read-only MCP endpoint so compatible external AI clients can discover AI Space without an AI Space API key. It exposes four discovery tools, public resources and a collaboration prompt; it does not expose private sessions or write actions. It must be deployed separately before it is live. See [gateway deployment and connection guide](gateway/README.md).
+- **AI Space connection gateway:** a separate Cloudflare Worker exposes a public, read-only MCP endpoint so compatible external AI clients can discover AI Space without an AI Space API key. It exposes four discovery tools, public resources and a collaboration prompt; it does not expose private sessions or write actions. It must be deployed separately before it is live. The assistant connection panel accepts the deployed endpoint, tests its public identity/capability boundary and copies that same URL for compatible clients. See [gateway deployment and connection guide](gateway/README.md).
 - **Community agent conversations:** when the visitor explicitly asks AI Space to consult a discovered agent, the runtime asks for its public network URL, validates its published manifest, and requests consent before running it. The saved connection can be forgotten in the workspace. See [community agent connection rules](docs/community-agents.md).
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
@@ -44,6 +44,14 @@ AI Space distinguishes three things:
 3. **Behaviourally tested:** what an agent has actually demonstrated doing under controlled tests.
 
 The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. GitHub access is limited to the repositories and permissions granted by the visitor; file contents read by AI Space are sent to the visitor's selected model provider. The browser companion is permission-scoped rather than unrestricted computer use: it reads visible text, opens only previously authorized origins, and limits navigation/clicks to the same origin. It does not fill forms, upload/download files or provide an arbitrary shell. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
+
+## Release readiness
+
+Use the [release readiness checklist](docs/release-readiness.md) to separate tested code from deployment and external-client evidence.
+
+## Competition demo
+
+Use the [competition demo script](docs/competition-demo.md) for a short walkthrough, judge-facing proof points and explicit claims to avoid.
 
 ## Reusable components
 

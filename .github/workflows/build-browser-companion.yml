@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Validate extension scripts
         run: |
           node --check browser-extension/bridge.js
@@ -26,7 +26,7 @@ jobs:
           cd browser-extension
           zip -r ../ai-space-browser-companion.zip .
       - name: Upload extension ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ai-space-browser-companion
           path: ai-space-browser-companion.zip

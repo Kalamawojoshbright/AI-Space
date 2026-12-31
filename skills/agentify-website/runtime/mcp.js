@@ -2,14 +2,14 @@
 // Changed by agentic-web. See README.md in this folder for what changed.
 //
 // Lets a browser-run agent call a HOSTED MCP server over JSON-RPC 2.0 / HTTP
-// (protocol 2025-06-18): initialize -> notifications/initialized -> tools/list ->
+// (2025-11-25, with 2025-06-18 and 2025-03-26 compatibility): initialize -> notifications/initialized -> tools/list ->
 // tools/call. This is fully compatible with the serverless model — the browser is
 // an MCP *client*; the MCP server is hosted elsewhere. The only constraint is CORS:
 // the hosted server (or a proxy) must allow the browser origin. Per-server auth
 // headers can be supplied via sly_data.http_headers[serverUrl].
 
 const PROTOCOL_VERSION = "2025-11-25";
-const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18"]);
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18","2025-03-26"]);
 
 export class McpClient {
   constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {

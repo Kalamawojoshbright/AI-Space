@@ -17,14 +17,21 @@ permissions:
 
 jobs:
   verify:
-    if: ${{ github.event.inputs.confirm_check == 'VERIFY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Require explicit verification confirmation
+        env:
+          CONFIRM_CHECK: ${{ inputs.confirm_check }}
+        run: |
+          if [ "$CONFIRM_CHECK" != "VERIFY" ]; then
+            echo "::error::Type VERIFY to run the live MCP check."
+            exit 1
+          fi
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify live MCP gateway

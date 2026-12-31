@@ -10,6 +10,7 @@ node --check team-store.js
 node --check github-tools.js
 node --check browser-tools.js
 node --check mcp-tools.js
+node --check skills/agentify-website/runtime/gateway-connection.js
 node --check tool-atlas.js
 node --check compatibility-lab.js
 node --check integration-ledger.js
