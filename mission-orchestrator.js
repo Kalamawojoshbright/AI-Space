@@ -62,3 +62,41 @@ export function buildMissionTeamPlan({ goal, assignments } = {}) {
     permissionPolicy: "Before any tool call or external write, use mission preflight and obtain the required runtime and visitor approvals."
   };
 }
+
+import { createTeamRoom, assignTeamTask, postTeamMessage } from "./team-store.js";
+
+/**
+ * Materialize a reviewed proposal as a browser-local team room and pending tasks.
+ * This is an explicit board-creation operation, not agent dispatch or execution.
+ */
+export function createMissionTeamRoom(plan) {
+  if (!plan || plan.protocol !== "ai-space-team-plan/v1" || plan.status !== "proposal-only" ||
+      plan.executionStarted !== false || !Array.isArray(plan.steps) || plan.steps.length < 2 || plan.steps.length > 12) {
+    throw new Error("A valid, unstarted AI Space team plan is required.");
+  }
+  const room = createTeamRoom(plan.goal);
+  if (!room) throw new Error("Could not create a local team room. Check browser storage and room limits.");
+  const created = [];
+  for (const step of plan.steps) {
+    const description = [
+      "Expected output: " + step.expectedOutput,
+      "Plan step: " + step.id,
+      "Provider preset: " + (step.providerPreset || "none") + " (connection " + (step.providerConnection || "not-verified") + ")",
+      "Dependencies: " + (step.dependsOn?.join(", ") || "none"),
+      "Handoff rule: do not begin until all dependency tasks are completed and their outputs are recorded."
+    ].join("\\n");
+    const task = assignTeamTask(room.id, step.title, description, step.role);
+    if (!task) throw new Error("Could not add planned task " + step.id + " to the team room.");
+    created.push({ planStepId:step.id, taskId:task.id, role:step.role, status:task.status });
+  }
+  postTeamMessage(room.id,"coordinator","plan-created",
+    "A specialist work plan was added. Tasks are pending; no external provider was contacted and no task has started. Complete dependencies and record evidence before downstream handoffs.");
+  return {
+    roomId:room.id,
+    goal:room.goal,
+    status:"room-created-tasks-pending",
+    dispatchStarted:false,
+    externalProvidersContacted:0,
+    tasks:created
+  };
+}
