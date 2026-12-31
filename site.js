@@ -660,6 +660,20 @@ function renderMissionBoard() {
           } else if (runStep.failureReason) {
             row.append(make("small", "mission-run-failure", runStep.failureReason));
           }
+          for (const receipt of (Array.isArray(runStep.signedReceipts) ? runStep.signedReceipts : [])) {
+            const receiptCard = make("div", "mission-run-receipt");
+            receiptCard.append(make("small", "mission-run-receipt-label", "Agent-signed claim · signature valid · claim not independently verified"));
+            receiptCard.append(make("p", "mission-run-receipt-summary", receipt.summary || "No summary supplied."));
+            receiptCard.append(make("small", "mission-run-receipt-meta", (receipt.agentId || "Unknown agent") + " · reported " + String(receipt.status || "unknown").toUpperCase()));
+            for (const evidenceUrl of (Array.isArray(receipt.evidenceRefs) ? receipt.evidenceRefs : [])) {
+              const evidenceLink = make("a", "mission-run-receipt-link", "Open agent evidence");
+              evidenceLink.href = evidenceUrl;
+              evidenceLink.target = "_blank";
+              evidenceLink.rel = "noopener noreferrer";
+              receiptCard.append(evidenceLink);
+            }
+            row.append(receiptCard);
+          }
           runCard.append(row);
         }
         runHistory.append(runCard);
