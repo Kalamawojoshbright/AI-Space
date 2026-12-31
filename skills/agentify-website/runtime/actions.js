@@ -13,13 +13,17 @@ export function cloneData(value) {
 
 // A deliberately bounded JSON Schema subset; unsupported validation keywords fail
 // at registration instead of being silently ignored. UI annotations are harmless.
-const keywords = new Set(["type", "properties", "required", "additionalProperties", "items", "enum", "minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "format", "title", "description", "default"]);
+const keywords = new Set(["type", "properties", "required", "additionalProperties", "items", "enum", "minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "format", "pattern", "title", "description", "default"]);
 export function checkSchema(schema, depth = 0) {
   if (!plain(schema) || depth > 8) throw new Error("Invalid action schema.");
   for (const key of Object.keys(schema)) if (!keywords.has(key) && !key.startsWith("x-")) throw new Error(`Unsupported action schema keyword: ${key}`);
   if (!["object", "array", "string", "integer", "number", "boolean"].includes(schema.type)) throw new Error("Action schema requires a supported type.");
   if (schema.enum && (!Array.isArray(schema.enum) || !schema.enum.length)) throw new Error("Invalid enum.");
   if (schema.format && !["date", "email"].includes(schema.format)) throw new Error("Supported formats: date, email.");
+  if (schema.pattern !== undefined) {
+    if (schema.type !== "string" || typeof schema.pattern !== "string" || schema.pattern.length > 256) throw new Error("String patterns must be valid strings of at most 256 characters.");
+    try { new RegExp(schema.pattern); } catch { throw new Error("Invalid string pattern."); }
+  }
   for (const key of ["minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems"]) {
     if (schema[key] !== undefined && !Number.isFinite(schema[key])) throw new Error(`Invalid ${key}.`);
   }
@@ -49,6 +53,7 @@ export function validateData(schema, value, path = "arguments") {
     if (typeof value !== "string" || value.length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? 65536)) fail();
     if (schema.format === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) fail();
     if (schema.format === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) fail();
+    if (schema.pattern !== undefined && !new RegExp(schema.pattern).test(value)) fail();
   } else if (typeof value !== "boolean") fail();
   if (schema.enum && !schema.enum.some(v => JSON.stringify(v) === JSON.stringify(value))) fail();
 }
