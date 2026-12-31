@@ -12,7 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
-import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit } from "./agent-evaluation.js";
+import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, checkObjectiveEvaluationResponse, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {

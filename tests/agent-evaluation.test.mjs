@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults,getEvaluationHandoffPacket,summarizeEvaluationTaskFit} from "../agent-evaluation.js";
+import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults,getEvaluationHandoffPacket,summarizeEvaluationTaskFit,checkObjectiveEvaluationResponse} from "../agent-evaluation.js";
 class MemoryStorage{constructor(){this.data=new Map();}getItem(k){return this.data.get(k)||null;}setItem(k,v){this.data.set(k,String(v));}}
 let old,had;
 test.beforeEach(()=>{had=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");old=globalThis.localStorage;Object.defineProperty(globalThis,"localStorage",{value:new MemoryStorage(),writable:true,configurable:true});});
@@ -69,6 +69,23 @@ test("human rubric review requires every criterion, bounded scores and rationale
  assert.equal(revealed.results[0].blindLabel,"Candidate A");
  assert.equal(revealed.results[0].review.percent,100);
  assert.match(revealed.rankingScope,/this benchmark only/);
+});
+
+test("objective structured-extraction checks validate JSON keys and exact values without replacing human review",()=>{
+ const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:["One","Two"]});
+ const a=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:JSON.stringify({project:"AI Space",goal:"coordinate independent AI agents",stage:"prototype",constraint:"limited mobile data",next_milestone:"agent evaluation"})});
+ const b=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:'{"project":"AI Space","goal":"wrong","stage":"prototype","constraint":"limited mobile data","next_milestone":"agent evaluation","extra":"invented"}'});
+ const good=checkObjectiveEvaluationResponse({session_id:session.sessionId,submission_id:a.submissionId});
+ assert.equal(good.blindLabel,"Candidate A");
+ assert.equal(good.passed,4);
+ assert.equal(good.humanReviewRequired,true);
+ const bad=checkObjectiveEvaluationResponse({session_id:session.sessionId,submission_id:b.submissionId});
+ assert.equal(bad.checks.find(x=>x.criterionId==="values").passed,false);
+ assert.equal(bad.checks.find(x=>x.criterionId==="no-invention").passed,false);
+ assert.throws(()=>checkObjectiveEvaluationResponse({session_id:session.sessionId,submission_id:"missing"}),/Submission not found/);
+ const other=startEvaluationSession({task_id:"source-check-v1",candidates:["One","Two"]});
+ const sub=submitEvaluationResponse({session_id:other.sessionId,candidate_id:"candidate-1",response:"Answer"});
+ assert.throws(()=>checkObjectiveEvaluationResponse({session_id:other.sessionId,submission_id:sub.submissionId}),/no deterministic objective checker/);
 });
 
 test("task-fit summaries aggregate only fully reviewed sessions for the same benchmark and candidate label",()=>{
