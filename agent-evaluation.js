@@ -182,11 +182,15 @@ export function importEvaluationBackup({backup,mode="merge"}={}) {
  const valid=parsed.sessions.map(normalizeImportedSession).filter(Boolean);
  if(!valid.length&&parsed.sessions.length) throw new Error("No valid evaluation sessions were found; nothing was changed.");
  if(mode==="replace"&&valid.length!==parsed.sessions.length) throw new Error("Replace requires every backup session to be valid; existing evaluations were left unchanged.");
+ if(mode==="replace"&&valid.length>MAX_SESSIONS) throw new Error("Replace supports at most "+MAX_SESSIONS+" sessions; existing evaluations were left unchanged.");
  const existing=mode==="replace"?[]:read();
  const seen=new Set(existing.map(s=>s.id));
- let imported=0,duplicates=0;
- for(const session of valid){if(seen.has(session.id)){duplicates++;continue;}existing.push(session);seen.add(session.id);imported++;}
- const result=existing.slice(-MAX_SESSIONS);
- if(!write(result)) throw new Error("Could not save imported evaluations in this browser.");
- return {imported,duplicates,skipped:parsed.sessions.length-valid.length,totalSessions:result.length,mode,storage:"browser-local",note:"Imported records remain visitor-supplied evidence. Provider identity and reviewer identity are not authenticated."};
+ let imported=0,duplicates=0,capacitySkipped=0;
+ for(const session of valid){
+  if(seen.has(session.id)){duplicates++;continue;}
+  if(existing.length>=MAX_SESSIONS){capacitySkipped++;continue;}
+  existing.push(session);seen.add(session.id);imported++;
+ }
+ if(!write(existing)) throw new Error("Could not save imported evaluations in this browser.");
+ return {imported,duplicates,skipped:parsed.sessions.length-valid.length,capacitySkipped,totalSessions:existing.length,mode,storage:"browser-local",note:"Imported records remain visitor-supplied evidence. Provider identity and reviewer identity are not authenticated."};
 }
