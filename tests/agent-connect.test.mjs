@@ -23,3 +23,13 @@ test("the shared link targets the published AI Space front agent",()=>{
   assert.equal(manifest.linking.exports[0].front_man,"ai_space_guide");
   assert.equal(manifest.agent_mcp.available,false);
 });
+
+test("evaluation backup controls are present and wired to local export and restore",()=>{
+  assert.match(html,/id="evaluation-backup-export"/);
+  assert.match(html,/id="evaluation-backup-file"/);
+  assert.match(html,/id="evaluation-backup-mode"/);
+  assert.match(script,/exportEvaluationBackup\(\)/);
+  assert.match(script,/importEvaluationBackup\(\{backup:await file\.text\(\),mode\}\)/);
+  assert.match(manifest.actions.agentTools,/evaluation_export_backup/);
+  assert.match(manifest.actions.agentTools,/evaluation_import_backup/);
+});
