@@ -81,7 +81,8 @@ export function updateTeamTask(roomId, taskId, status, result="") {
   const data=read(),room=findRoom(data,roomId),task=room?.tasks.find(t=>t.id===taskId);
   if(!task||room.status!=="active") return false;
   const transitions={pending:["running","blocked"],running:["completed","blocked"],blocked:["running"],completed:[]};
-  if(!transitions[task.status]?.includes(status)) return false;\n  if(status==="running" && task.dependsOn.some(dep=>room.tasks.find(item=>item.id===dep)?.status!=="completed")) return false;
+  if(!transitions[task.status]?.includes(status)) return false;
+  if(status==="running" && task.dependsOn.some(dep=>room.tasks.find(item=>item.id===dep)?.status!=="completed")) return false;
   task.status=status; task.result=clean(result,1000); task.updatedAt=new Date().toISOString(); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }
