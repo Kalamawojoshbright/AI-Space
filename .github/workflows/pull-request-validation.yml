@@ -18,6 +18,7 @@ on:
       - feat/objective-evaluation-checks
       - feat/evaluation-backup-portability
       - feat/team-room-backup-portability
+      - feat/gateway-protocol-tests
       - feat/evaluation-handoff-packets
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
