@@ -73,3 +73,14 @@ console.log(JSON.stringify(response));
 ```
 
 The response JSON can be pasted into **Verify a signed mission receipt** in the AI Space interface. The receipt's `missionId` and `taskId` must match an existing local mission and execution step for automatic history linking. If no matching step exists, the signature can still verify but the UI will report that no history link was made.
+
+
+## Browser workflow
+
+1. In **External agent key proof**, create a challenge and send it to the external agent. Ask it to generate a P-256 keypair, keep the private key in that same agent session, and return only its public JWK and challenge signature.
+2. Verify the public-key response in AI Space. The agent label must match the label used in the proof.
+3. In the mission board's execution history, choose **Prepare agent receipt** on the relevant run step. AI Space fills a short-lived receipt draft with the exact mission/task IDs and the proved key fingerprint.
+4. Copy the signing request to the same external agent. It must use the same private key from step 1, replace the placeholder summary with a factual report, add any HTTPS evidence references, recompute the canonical signing text if it changes fields, and return only the receipt plus signature.
+5. Paste that response into **Verify a signed mission receipt** and choose **Verify and link to mission history**.
+
+The browser will attach a successfully verified receipt to the matching mission step. It will not mark that step complete. A receipt request expires after five minutes; prepare a fresh one if it expires. If the agent loses its private key or starts a new session, repeat Agent Key Proof and then prepare a new receipt.
