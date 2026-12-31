@@ -175,7 +175,7 @@
       "validate_specialist_handoff_response",
       "evaluation_list_benchmarks",
       "evaluation_start_session",
-      "evaluation_get_handoff_packet",
+      "evaluation_get_handoff_packet",\n      "evaluation_check_objective_response",
       "evaluation_summarize_task_fit",
       "evaluation_submit_response",
       "evaluation_review_response",
