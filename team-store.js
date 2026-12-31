@@ -142,5 +142,5 @@ export function closeTeamRoom(roomId,status) {
   return write(data)?{id:room.id,status}:false;
 }
 export function listTeamRooms() {
-  return read().rooms.map(r=>({id:r.id,goal:r.goal,status:r.status,createdAt:r.createdAt,updatedAt:r.updatedAt,messageCount:r.messages.length,taskCount:r.tasks.length,artifactCount:r.artifacts.length}));
+  return read().rooms.map(r=>({id:r.id,goal:r.goal,status:r.status,createdAt:r.createdAt,updatedAt:r.updatedAt,messageCount:r.messages.length,taskCount:r.tasks.length,artifactCount:r.artifacts.length,specialistCallCount:r.tasks.reduce((count,task)=>count+(Array.isArray(task.specialistCalls)?task.specialistCalls.length:0),0)}));
 }
