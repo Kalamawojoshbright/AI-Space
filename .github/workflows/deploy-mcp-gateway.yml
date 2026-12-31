@@ -44,4 +44,3 @@ jobs:
           workingDirectory: gateway
           command: deploy
 
-        env:
