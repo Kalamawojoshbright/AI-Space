@@ -65,3 +65,17 @@ test("rejects unsafe evidence references and oversized/unknown fields", async()=
   const extra={...makeReceipt(proof,now+100),approved:true};
   await assert.rejects(verifySignedMissionReceipt({receipt:extra,signature:"A".repeat(86),storage,now:now+200,cryptoImpl:webcrypto}),/unknown fields/);
 });
+
+
+test("site action registry exposes receipt verification and read-only receipt listing", async()=>{
+  const { registerActions } = await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const verify=actions.find(action=>action.name==="verify_signed_mission_receipt");
+  const list=actions.find(action=>action.name==="list_signed_mission_receipts");
+  assert.ok(verify);
+  assert.equal(verify.effect,"write");
+  assert.ok(verify.inputSchema.required.includes("receipt"));
+  assert.ok(list);
+  assert.equal(list.effect,"read");
+});
