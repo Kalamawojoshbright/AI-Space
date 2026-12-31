@@ -54,7 +54,7 @@ import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
-import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
+import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
@@ -164,15 +164,29 @@ $("#copy-ai-space-prompt")?.addEventListener("click", () =>
 $("#test-ai-space-mcp")?.addEventListener("click", async event => {
   const button = event.currentTarget;
   const label = button.textContent;
+  const endpoint = mcpField?.value.trim() || aiSpaceMcpUrl;
+  const startedAt = Date.now();
+  let outcome = "error";
   button.disabled = true;
   button.textContent = "Testing…";
   if (connectStatus) connectStatus.textContent = "Checking the public read-only MCP gateway…";
   try {
-    const result = await verifyAiSpaceGateway(mcpField?.value.trim() || aiSpaceMcpUrl);
+    const result = await verifyAiSpaceGateway(endpoint);
+    outcome = "success";
     if (connectStatus) connectStatus.textContent = "Gateway is live. " + result.toolCount + " read-only tools advertised; identity and capability limits confirmed using MCP " + result.protocol + ". This does not connect another AI or expose private chat.";
   } catch (error) {
     if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " Check that the Worker is deployed, the URL is correct and this site origin is allowed.";
   } finally {
+    try {
+      const peerOrigin = new URL(endpoint).origin;
+      recordIntegrationEvidence({
+        toolName: "ai_space_mcp_gateway_verification",
+        category: "mcp",
+        status: outcome,
+        peerOrigin,
+        durationMs: Date.now() - startedAt
+      });
+    } catch {}
     button.disabled = false;
     button.textContent = label;
   }
