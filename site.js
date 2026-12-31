@@ -247,7 +247,8 @@ $("#agent-proof-issue")?.addEventListener("click",()=>{
       "const publicKeyJwk = await webcrypto.subtle.exportKey('jwk',pair.publicKey);",
       "const bytes = await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(challenge.message));",
       "const signature = Buffer.from(bytes).toString('base64url');",
-      "Return JSON only: {publicKeyJwk,signature}. Keep pair.privateKey available in this same session for a later AI Space mission-receipt signing request.",
+      "console.log(JSON.stringify({publicKeyJwk,signature}));",
+      "Return that JSON only. Keep pair.privateKey available in this same session for a later AI Space mission-receipt signing request.",
       "Challenge JSON:",
       JSON.stringify(challenge)
     ].join("\n");
