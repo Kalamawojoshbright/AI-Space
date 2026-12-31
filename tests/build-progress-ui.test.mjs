@@ -14,7 +14,7 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /Cloudflare Worker build/);
   assert.match(html, /Real external AI connection/);
   assert.match(html, /Official competition conformance/);
-  assert.match(html, /28 Stage 1 checks passed/);
+  assert.match(html, /Stage 1 conformance passed across 28 checks/);
   assert.match(html, /Download Stage 1 conformance report/);
 });
 
