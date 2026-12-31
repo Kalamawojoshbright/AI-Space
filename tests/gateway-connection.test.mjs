@@ -46,6 +46,8 @@ test("in-app gateway check rejects insecure and local endpoints before network a
     "http://gateway.example/mcp",
     "https://localhost/mcp",
     "https://127.0.0.1/mcp",
+    "https://localhost./mcp",
+    "https://192.168.1.1/mcp",
     "https://gateway.example/"
   ]){
     await assert.rejects(()=>verifyAiSpaceGateway(endpoint),/must use HTTPS, a public DNS hostname and the exact \/mcp path/);
