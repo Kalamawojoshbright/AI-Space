@@ -66,3 +66,14 @@ test("team room bounds retained messages and validates role data",()=>{
   assert.equal(state.messages.length,100);
   assert.equal(state.messages[0].text,"Update 0");
 });
+
+test("dependent tasks cannot run before prerequisites complete with a recorded result",()=>{
+  const room=createTeamRoom("Enforce evidence-backed handoffs");
+  const first=assignTeamTask(room.id,"Research","Find sources","researcher");
+  const second=assignTeamTask(room.id,"Design","Use research","architect",[first.id]);
+  assert.equal(updateTeamTask(room.id,second.id,"running"),false);
+  assert.equal(updateTeamTask(room.id,first.id,"running").status,"running");
+  assert.equal(updateTeamTask(room.id,first.id,"completed",""),false,"completion needs a recorded output");
+  assert.equal(updateTeamTask(room.id,first.id,"completed","Findings: three sources reviewed.").status,"completed");
+  assert.equal(updateTeamTask(room.id,second.id,"running").status,"running");
+});
