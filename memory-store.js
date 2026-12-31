@@ -315,6 +315,7 @@ export function updateMissionRunStep(runId, stepId, status, details = {}) {
     const evidence = String(details.evidence || "").trim().slice(0,MAX_RUN_EVIDENCE);
     const toolName = String(details.toolName || "").trim().slice(0,120);
     if (resultSummary.length < 8 || evidence.length < 8 || !toolName) return false;
+    if (step.plannedToolName && toolName !== step.plannedToolName) return false;
     step.resultSummary = resultSummary;
     step.evidence = evidence;
     step.toolName = toolName;
