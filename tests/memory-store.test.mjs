@@ -17,6 +17,7 @@ import {
   updateMissionStep,
   deleteMissionStep,
   createMissionRun,
+  approveMissionRunStep,
   updateMissionRunStep,
   updateMissionRunStatus,
   listMissionRuns
@@ -425,4 +426,122 @@ test("deleting a mission also deletes its local execution runs", () => {
   assert.equal(listMissionRuns(mission.id).length, 1);
   assert.equal(deleteMission(mission.id), true);
   assert.equal(listMissionRuns(mission.id).length, 0);
+});
+
+test("preflighted mission run stores exact tools, risk classes and approval requirements", async () => {
+  createMission("Build a verified feature");
+  const mission = getMemorySummary().missions[0];
+  const {registerActions}=await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const action=actions.find(item=>item.name==="create_preflighted_mission_run");
+  assert.ok(action);
+  const result=await action.execute({missionId:mission.id,steps:[
+    {title:"Read saved mission history",toolName:"list_missions"},
+    {title:"Commit the reviewed implementation",toolName:"github_commit_files"}
+  ]});
+  assert.equal(result.created,true);
+  assert.equal(result.preflight.status,"approval-required");
+  const run=listMissionRuns(mission.id)[0];
+  assert.equal(run.planProtocol,"ai-space-mission-preflight/v1");
+  assert.equal(run.steps[0].plannedToolName,"list_missions");
+  assert.equal(run.steps[0].plannedRisk,"local-read");
+  assert.equal(run.steps[0].approval,"not-required");
+  assert.equal(run.steps[1].plannedToolName,"github_commit_files");
+  assert.equal(run.steps[1].plannedRisk,"irreversible");
+  assert.equal(run.steps[1].approval,"human-approval-required");
+  assert.equal(run.status,"queued");
+  assert.equal(run.steps.every(step=>step.status==="pending"),true);
+});
+
+test("preflighted mission run refuses unknown tools without saving a run", async () => {
+  createMission("Do not run unknown tools");
+  const mission=getMemorySummary().missions[0];
+  const {registerActions}=await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const action=actions.find(item=>item.name==="create_preflighted_mission_run");
+  const result=await action.execute({missionId:mission.id,steps:[
+    {title:"Run an unknown action",toolName:"unknown_execute"}
+  ]});
+  assert.equal(result.created,false);
+  assert.equal(result.preflight.status,"blocked-unknown-tools");
+  assert.equal(listMissionRuns(mission.id).length,0);
+});
+
+test("mission run storage validates preflight metadata instead of trusting arbitrary labels", () => {
+  createMission("Validate plan metadata");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Unsafe label",toolName:"github_commit_files",risk:"local-read",approval:"not-required"
+  }]),false);
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Unknown tool",toolName:"unknown_execute",risk:"unknown",approval:"blocked-unrecognized-tool"
+  }]),false);
+});
+
+test("Mission Control visibly distinguishes planned tool risk from actual execution evidence", async () => {
+  const fs=await import("node:fs/promises");
+  const ui=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(ui,/runStep\.plannedToolName/);
+  assert.match(ui,/runStep\.plannedRisk/);
+  assert.match(ui,/runStep\.approval/);
+  assert.match(ui,/Tool: " \+ runStep\.toolName/);
+});
+
+test("completed preflighted steps must report the exact planned tool", () => {
+  createMission("Enforce planned tool identity");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Read saved missions",toolName:"list_missions",risk:"local-read",approval:"not-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  const step=run.steps[0];
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),true);
+  assert.equal(updateMissionRunStep(run.id,step.id,"completed",{
+    toolName:"github_list_repositories",
+    resultSummary:"Read the repository list successfully.",
+    evidence:"The tool returned the accessible repository names."
+  }),false);
+  assert.equal(updateMissionRunStep(run.id,step.id,"completed",{
+    toolName:"list_missions",
+    resultSummary:"Read the saved mission list successfully.",
+    evidence:"The local mission list tool returned the saved mission records."
+  }),true);
+});
+
+test("external mission steps cannot start until the visitor approves them in Mission Control", () => {
+  createMission("Gate external actions");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Commit the approved change",toolName:"github_commit_files",risk:"irreversible",approval:"human-approval-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  const step=run.steps[0];
+  assert.equal(step.approvalStatus,"pending");
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),false);
+  assert.equal(approveMissionRunStep(run.id,step.id),true);
+  assert.equal(listMissionRuns(mission.id)[0].steps[0].approvalStatus,"approved");
+  assert.ok(listMissionRuns(mission.id)[0].steps[0].approvalAt);
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),true);
+  assert.equal(approveMissionRunStep(run.id,step.id),false);
+});
+
+test("local-read mission steps do not require an extra approval checkpoint", () => {
+  createMission("Read-only plan");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"List saved missions",toolName:"list_missions",risk:"local-read",approval:"not-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  assert.equal(run.steps[0].approvalStatus,"not-required");
+  assert.equal(updateMissionRunStep(run.id,run.steps[0].id,"running"),true);
+});
+
+test("approval checkpoint UI explains that runtime permissions still apply", async () => {
+  const fs=await import("node:fs/promises");
+  const ui=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(ui,/Approve planned action/);
+  assert.match(ui,/runtime permission checks still apply/);
+  assert.match(ui,/approveMissionRunStep\(run\.id, runStep\.id\)/);
 });

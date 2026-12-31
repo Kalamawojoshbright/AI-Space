@@ -1,4 +1,5 @@
 import { listSignedMissionReceipts } from "./mission-receipts.js";
+import { assessMissionExecutionPlan } from "./mission-preflight.js";
 const MEMORY_KEY = "ai-space.memory.v1";
 const MAX_TASK_MATCHES = 20;
 const MAX_PARTNER_CALLS = 50;
@@ -52,7 +53,7 @@ export function readMemory() {
       toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls.slice(0, MAX_TOOL_CALLS) : [],
       lessons: Array.isArray(parsed.lessons) ? parsed.lessons.filter(item => item && typeof item.title === "string" && typeof item.lesson === "string").slice(0, MAX_LESSONS) : [],
       missions: Array.isArray(parsed.missions) ? parsed.missions.filter(item => item && typeof item.id === "string" && typeof item.title === "string" && ["active", "paused", "done"].includes(item.status)).slice(0, MAX_MISSIONS).map(item => ({ ...item, steps: Array.isArray(item.steps) ? item.steps.filter(step => step && typeof step.id === "string" && typeof step.title === "string").slice(0, MAX_MISSION_STEPS).map(step => ({ id: step.id, title: step.title.slice(0, 160), done: Boolean(step.done) })) : [] })) : [],
-      missionRuns: Array.isArray(parsed.missionRuns) ? parsed.missionRuns.filter(run => run && typeof run.id === "string" && typeof run.missionId === "string" && ["queued","running","blocked","failed","completed","cancelled"].includes(run.status)).slice(0, MAX_MISSION_RUNS).map(run => ({ ...run, steps: Array.isArray(run.steps) ? run.steps.slice(0, MAX_MISSION_STEPS).filter(step => step && typeof step.id === "string" && typeof step.title === "string" && ["pending","running","blocked","failed","completed"].includes(step.status)).map(step => ({ id:step.id,title:step.title.slice(0,160),status:step.status,attempts:Math.max(0,Math.min(99,Number(step.attempts)||0)),toolName:String(step.toolName||"").slice(0,120),resultSummary:String(step.resultSummary||"").slice(0,400),evidence:String(step.evidence||"").slice(0,MAX_RUN_EVIDENCE),failureReason:String(step.failureReason||"").slice(0,300),startedAt:step.startedAt||null,completedAt:step.completedAt||null })) : [] })) : [],
+      missionRuns: Array.isArray(parsed.missionRuns) ? parsed.missionRuns.filter(run => run && typeof run.id === "string" && typeof run.missionId === "string" && ["queued","running","blocked","failed","completed","cancelled"].includes(run.status)).slice(0, MAX_MISSION_RUNS).map(run => ({ ...run, steps: Array.isArray(run.steps) ? run.steps.slice(0, MAX_MISSION_STEPS).filter(step => step && typeof step.id === "string" && typeof step.title === "string" && ["pending","running","blocked","failed","completed"].includes(step.status)).map(step => ({ id:step.id,title:step.title.slice(0,160),status:step.status,attempts:Math.max(0,Math.min(99,Number(step.attempts)||0)),plannedToolName:String(step.plannedToolName||"").slice(0,120),plannedRisk:String(step.plannedRisk||"").slice(0,40),approval:String(step.approval||"").slice(0,40),approvalStatus:String(step.approvalStatus||"not-required").slice(0,40),approvalAt:step.approvalAt||null,toolName:String(step.toolName||"").slice(0,120),resultSummary:String(step.resultSummary||"").slice(0,400),evidence:String(step.evidence||"").slice(0,MAX_RUN_EVIDENCE),failureReason:String(step.failureReason||"").slice(0,300),startedAt:step.startedAt||null,completedAt:step.completedAt||null })) : [] })) : [],
       missionReceiptLinks: Array.isArray(parsed.missionReceiptLinks) ? parsed.missionReceiptLinks.filter(item => item && typeof item.runId === "string" && typeof item.stepId === "string" && typeof item.receiptId === "string" && item.signatureStatus === "valid").slice(-200).map(item => ({runId:item.runId,stepId:item.stepId,receiptId:item.receiptId,agentId:String(item.agentId||"").slice(0,100),fingerprint:String(item.fingerprint||"").slice(0,43),status:item.status,summary:String(item.summary||"").slice(0,500),evidenceRefs:Array.isArray(item.evidenceRefs)?item.evidenceRefs.slice(0,10).filter(url=>typeof url==="string"&&/^https:\/\/[^\s]{1,300}$/.test(url)):[],signedAt:item.signedAt||null,signatureStatus:"valid",claimStatus:"agent-signed-claim-unverified"})) : []
     };
   } catch {
@@ -242,17 +243,40 @@ export function createMissionRun(missionId, stepTitles) {
   const mission = memory.missions.find(item => item.id === missionId);
   if (!mission || mission.status !== "active" || !Array.isArray(stepTitles) || !stepTitles.length || stepTitles.length > MAX_MISSION_STEPS) return false;
   if (memory.missionRuns.length >= MAX_MISSION_RUNS) return false;
-  const titles = stepTitles.map(value => String(value || "").trim().slice(0,160));
-  if (titles.some(value => !value)) return false;
+  const plannedSteps = stepTitles.map(value => {
+    if (typeof value === "string") return {title:value,toolName:"",risk:"",approval:""};
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    return {
+      title:String(value.title || ""),
+      toolName:String(value.toolName || ""),
+      risk:String(value.risk || ""),
+      approval:String(value.approval || "")
+    };
+  });
+  if (plannedSteps.some(step => {
+    if (!step || !step.title.trim() || step.title.trim().length > 160) return true;
+    if (!step.toolName) return Boolean(step.risk || step.approval);
+    if (step.toolName.length > 120 ||
+      !["local-read","external-read","local-write","external-write","irreversible"].includes(step.risk) ||
+      !["not-required","human-approval-required"].includes(step.approval)) return true;
+    const checked = assessMissionExecutionPlan({steps:[{title:step.title,toolName:step.toolName}]});
+    const expected = checked.steps[0];
+    return !expected.mayExecute || expected.risk !== step.risk || expected.approval !== step.approval;
+  })) return false;
   const now = new Date().toISOString();
   const makeId = prefix => typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2,9);
+  const hasPreflight = plannedSteps.every(step => step.toolName && step.risk && step.approval);
   const run = {
     id: makeId("run"), missionId, missionTitle: mission.title,
     status: "queued",
-    steps: titles.map(title => ({
-      id: makeId("run-step"), title, status:"pending", attempts:0,
+    planProtocol:hasPreflight ? "ai-space-mission-preflight/v1" : "",
+    steps: plannedSteps.map(step => ({
+      id: makeId("run-step"), title:step.title.trim(), plannedToolName:step.toolName,
+      plannedRisk:step.risk, approval:step.approval,
+      approvalStatus:step.approval === "human-approval-required" ? "pending" : "not-required", approvalAt:null,
+      status:"pending", attempts:0,
       toolName:"", resultSummary:"", evidence:"", failureReason:"",
       startedAt:null, completedAt:null
     })),
@@ -260,6 +284,17 @@ export function createMissionRun(missionId, stepTitles) {
   };
   memory.missionRuns.unshift(run);
   memory.missionRuns = memory.missionRuns.slice(0,MAX_MISSION_RUNS);
+  return writeMemory(memory);
+}
+
+export function approveMissionRunStep(runId, stepId) {
+  const memory = readMemory();
+  const run = memory.missionRuns.find(item => item.id === runId);
+  const step = run?.steps?.find(item => item.id === stepId);
+  if (!step || step.status !== "pending" || step.approval !== "human-approval-required" || step.approvalStatus !== "pending") return false;
+  step.approvalStatus = "approved";
+  step.approvalAt = new Date().toISOString();
+  run.updatedAt = step.approvalAt;
   return writeMemory(memory);
 }
 
@@ -278,6 +313,7 @@ export function updateMissionRunStep(runId, stepId, status, details = {}) {
     completed:[]
   };
   if (!transitions[step.status]?.includes(status)) return false;
+  if (status === "running" && step.approval === "human-approval-required" && step.approvalStatus !== "approved") return false;
   const now = new Date().toISOString();
   if (status === "running") {
     step.attempts = Math.min(99,(Number(step.attempts)||0)+1);
@@ -292,6 +328,7 @@ export function updateMissionRunStep(runId, stepId, status, details = {}) {
     const evidence = String(details.evidence || "").trim().slice(0,MAX_RUN_EVIDENCE);
     const toolName = String(details.toolName || "").trim().slice(0,120);
     if (resultSummary.length < 8 || evidence.length < 8 || !toolName) return false;
+    if (step.plannedToolName && toolName !== step.plannedToolName) return false;
     step.resultSummary = resultSummary;
     step.evidence = evidence;
     step.toolName = toolName;

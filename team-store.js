@@ -28,7 +28,7 @@ function read() {
         text:clean(m.text,4000),timestamp:m.timestamp||null
       })):[],
       tasks:Array.isArray(r.tasks)?r.tasks.filter(t=>t&&typeof t.id==="string").slice(0,MAX_TASKS).map(t=>({
-        id:t.id,title:clean(t.title,160),description:clean(t.description,1000),
+        id:t.id,title:clean(t.title,160),description:clean(t.description,1000),dependsOn:Array.isArray(t.dependsOn)?t.dependsOn.filter(dep=>typeof dep==="string").slice(0,11):[],
         assignedTo:ROLES.has(t.assignedTo)?t.assignedTo:"builder",
         status:["pending","running","completed","blocked"].includes(t.status)?t.status:"pending",
         result:clean(t.result,1000),updatedAt:t.updatedAt||null
@@ -67,11 +67,12 @@ export function readTeamRoom(roomId) {
   const room=findRoom(read(),roomId); if(!room) return false;
   return {id:room.id,goal:room.goal,status:room.status,messages:room.messages.map(m=>({...m})),tasks:room.tasks.map(t=>({...t})),artifacts:room.artifacts.map(a=>({...a,files:[...a.files]}))};
 }
-export function assignTeamTask(roomId, title, description, assignedTo) {
+export function assignTeamTask(roomId, title, description, assignedTo, dependsOn=[]) {
   if(!ROLES.has(assignedTo)||assignedTo==="visitor"||assignedTo==="coordinator") return false;
   const cleanTitle=clean(title,160); if(!cleanTitle) return false;
   const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.tasks.length>=MAX_TASKS) return false;
-  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,status:"pending",result:"",updatedAt:new Date().toISOString()};
+  if(!Array.isArray(dependsOn)||dependsOn.length>11||new Set(dependsOn).size!==dependsOn.length||dependsOn.some(dep=>typeof dep!=="string"||!room.tasks.some(existing=>existing.id===dep))) return false;
+  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,dependsOn:[...dependsOn],status:"pending",result:"",updatedAt:new Date().toISOString()};
   room.tasks.push(task); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }
@@ -81,6 +82,8 @@ export function updateTeamTask(roomId, taskId, status, result="") {
   if(!task||room.status!=="active") return false;
   const transitions={pending:["running","blocked"],running:["completed","blocked"],blocked:["running"],completed:[]};
   if(!transitions[task.status]?.includes(status)) return false;
+  if(status==="running" && task.dependsOn.some(dep=>room.tasks.find(item=>item.id===dep)?.status!=="completed")) return false;
+  if(status==="completed" && !clean(result,1000)) return false;
   task.status=status; task.result=clean(result,1000); task.updatedAt=new Date().toISOString(); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }

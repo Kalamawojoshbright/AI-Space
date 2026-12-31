@@ -47,7 +47,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
+import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, approveMissionRunStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
@@ -703,6 +703,21 @@ function renderMissionBoard() {
           const row = make("div", "mission-run-step " + runStep.status);
           row.append(make("strong", "", runStep.title));
           row.append(make("small", "", runStep.status.toUpperCase() + " · " + runStep.attempts + " attempt(s)"));
+          if (runStep.plannedToolName) {
+            const approvalLabel = runStep.approval === "human-approval-required" ? "approval required" : "no approval flagged";
+            row.append(make("small", "mission-run-plan-meta", "Planned: " + runStep.plannedToolName + " · " + runStep.plannedRisk + " · " + approvalLabel));
+          }
+          if (runStep.approvalStatus === "pending" && runStep.status === "pending") {
+            const approve = make("button", "quiet-button mission-step-approve", "Approve planned action");
+            approve.type = "button";
+            approve.addEventListener("click", () => {
+              if (approveMissionRunStep(run.id, runStep.id)) renderMissionBoard();
+            });
+            row.append(approve);
+            row.append(make("small", "mission-run-approval-note", "Your approval is a local checkpoint; connected tools may still request confirmation."));
+          } else if (runStep.approvalStatus === "approved") {
+            row.append(make("small", "mission-run-approval-note approved", "Approved by you · runtime permission checks still apply"));
+          }
           if (runStep.status === "completed") {
             row.append(make("p", "mission-run-result", runStep.resultSummary));
             row.append(make("small", "mission-run-evidence", "Tool: " + runStep.toolName + " · Evidence: " + runStep.evidence));
