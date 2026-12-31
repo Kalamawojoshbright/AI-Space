@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {McpClient} from "../skills/agentify-website/runtime/mcp.js";
+
+const json=(body,status=200,headers={})=>new Response(JSON.stringify(body),{
+  status,
+  headers:{"content-type":"application/json",...headers}
+});
+
+let originalFetch;
+test.beforeEach(()=>{originalFetch=globalThis.fetch;});
+test.afterEach(()=>{globalThis.fetch=originalFetch;});
+
+test("MCP client uses the server-negotiated protocol version after initialize",async()=>{
+  const calls=[];
+  globalThis.fetch=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const version=init.headers["MCP-Protocol-Version"];
+    calls.push({method:body.method,version});
+    assert.equal(url,"https://gateway.example/mcp");
+    if(body.method==="initialize"){
+      assert.equal(version,undefined,"initialize must negotiate before sending the version header");
+      return json({jsonrpc:"2.0",id:body.id,result:{
+        protocolVersion:"2025-11-25",
+        capabilities:{tools:{listChanged:false}},
+        serverInfo:{name:"AI Space Connection Gateway",version:"0.1.0"}
+      }},200,{"mcp-protocol-version":"2025-11-25"});
+    }
+    if(body.method==="notifications/initialized"){
+      assert.equal(version,"2025-11-25");
+      return new Response(null,{status:202});
+    }
+    if(body.method==="tools/list"){
+      assert.equal(version,"2025-11-25");
+      return json({jsonrpc:"2.0",id:body.id,result:{tools:[{name:"ai_space_get_identity"}]}});
+    }
+    if(body.method==="tools/call"){
+      assert.equal(version,"2025-11-25");
+      assert.equal(body.params.name,"ai_space_get_identity");
+      return json({jsonrpc:"2.0",id:body.id,result:{content:[{type:"text",text:"identity-ok"}]}});
+    }
+    throw new Error("Unexpected MCP method: "+body.method);
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  const tools=await client.listTools();
+  assert.deepEqual(tools,[{name:"ai_space_get_identity"}]);
+  assert.equal(await client.callTool("ai_space_get_identity",{}),"identity-ok");
+  assert.deepEqual(calls.map(call=>call.method),[
+    "initialize","notifications/initialized","tools/list","tools/call"
+  ]);
+});
+
+test("MCP client refuses an initialize response without a negotiated protocol version",async()=>{
+  let calls=0;
+  globalThis.fetch=async(url,init)=>{
+    calls++;
+    const body=JSON.parse(init.body);
+    return json({jsonrpc:"2.0",id:body.id,result:{capabilities:{},serverInfo:{name:"broken"}}});
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  await assert.rejects(()=>client.listTools(),/did not return a negotiated protocol version/);
+  assert.equal(calls,1);
+});
+
+test("MCP client stops when the initialized notification fails",async()=>{
+  let calls=0;
+  globalThis.fetch=async(url,init)=>{
+    calls++;
+    const body=JSON.parse(init.body);
+    if(body.method==="initialize") return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-11-25",capabilities:{},serverInfo:{name:"gateway"}}});
+    return new Response("denied",{status:403});
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  await assert.rejects(()=>client.listTools(),/HTTP 403 while sending initialized notification/);
+  assert.equal(calls,2);
+});
