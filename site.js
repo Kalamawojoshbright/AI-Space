@@ -47,13 +47,14 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 window.addEventListener("hashchange", () => activateView(location.hash.slice(1), false));
 
 import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./agent-audit.js";
-import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep } from "./memory-store.js";
+import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom } from "./team-store.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
+import { verifySignedMissionReceipt } from "./mission-receipts.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -260,6 +261,22 @@ $("#agent-proof-verify")?.addEventListener("click",async()=>{
   finally {if(verifyButton) verifyButton.disabled=false;}
 });
 $("#agent-proof-refresh")?.addEventListener("click",renderAgentIdentityProofs);
+
+$("#agent-receipt-verify")?.addEventListener("click",async()=>{
+  const status=$("#agent-receipt-status"),input=$("#agent-receipt-response"),button=$("#agent-receipt-verify");
+  if(button) button.disabled=true;
+  try {
+    const payload=JSON.parse(input?.value||"{}");
+    const result=await verifySignedMissionReceipt({receipt:payload.receipt,signature:payload.signature});
+    const link=linkVerifiedReceiptToMissionRun(result);
+    if(status) status.textContent=link.linked
+      ? "Signature valid. Linked to mission history. The agent's claim remains unverified."
+      : "Signature valid, but not linked: "+link.reason+" The agent's claim remains unverified.";
+    renderMissionBoard();
+  } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,240);}
+  finally {if(button) button.disabled=false;}
+});
+
 window.addEventListener("storage",event=>{if(event.key==="ai-space.agent-key-proof.v1")renderAgentIdentityProofs();});
 renderAgentIdentityProofs();
 let activeTeamRoomId = "";
