@@ -51,3 +51,14 @@ node --test tests/gateway-worker.test.mjs
 ```
 
 The tests exercise protocol negotiation, the fixed read-only tool list, argument rejection, connection-guide trust boundaries, resource reads, origin allowlisting, HTTP method/content negotiation, request-size bounds and CORS preflight. They use a local mocked asset fetch; they do not replace a live Cloudflare deployment test or a real Claude/Gemini MCP client handshake.
+
+### Optional GitHub Actions deployment
+
+The repository also includes a manually gated workflow at **Actions → Deploy AI Space public MCP gateway**.
+
+1. Add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+2. The API token should have only the Cloudflare Workers Scripts edit permission needed for this account.
+3. Open the workflow, choose **Run workflow**, and type exactly `DEPLOY` in the confirmation field.
+4. Review the workflow log for the deployed Worker URL, then append `/mcp` and verify a real MCP handshake before sharing the endpoint.
+
+The workflow runs the site's build and tests before deploying. It does not run on ordinary pushes or pull requests. Do not add credentials to source files, chat messages or the public manifest. Creating this workflow does not deploy anything; a maintainer must explicitly trigger it.
