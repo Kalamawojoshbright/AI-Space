@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse } from "../mission-orchestrator.js";
 import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
@@ -189,4 +189,49 @@ test("site action registry exposes copyable handoff and exact response validatio
   assert.equal(prepare.effect,"read");
   assert.equal(validate.effect,"read");
   assert.deepEqual(validate.inputSchema.required,["roomId","taskId","role","response"]);
+});
+
+
+test("imports a specialist reply as blocked and does not unlock dependent work", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const created = createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const first = created.tasks[0], second = created.tasks[1];
+    const response = {
+      protocol:"ai-space-specialist-result/v1", roomId:created.roomId,
+      taskId:first.taskId, role:"researcher", status:"completed",
+      summary:"Claims to have reviewed three sources.", files:["research.md"],
+      evidence:"Three URLs supplied for manual review."
+    };
+    const imported = importSpecialistHandoffResponse({roomId:created.roomId,taskId:first.taskId,role:"researcher",response});
+    assert.equal(imported.boardUpdated,true);
+    assert.equal(imported.taskStatus,"blocked");
+    assert.equal(imported.claimStatus,"unverified");
+    assert.equal(imported.downstreamHandoffAllowed,false);
+    const room=readTeamRoom(created.roomId);
+    assert.equal(room.tasks[0].status,"blocked");
+    assert.match(room.tasks[0].result,/UNVERIFIED EXTERNAL RESPONSE/);
+    assert.equal(updateTeamTask(created.roomId,second.taskId,"running"),false,"dependent task remains locked");
+    assert.equal(room.messages.at(-1).kind,"external-response-import");
+    assert.throws(()=>importSpecialistHandoffResponse({roomId:created.roomId,taskId:first.taskId,role:"researcher",response:{...response,taskId:"wrong-task"}}),/does not match/);
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+test("site action registry exposes response import as an explicit write", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const imported=actions.find(action=>action.name==="import_specialist_handoff_response");
+  assert.ok(imported);
+  assert.equal(imported.effect,"write");
+  assert.deepEqual(imported.inputSchema.required,["roomId","taskId","role","response"]);
 });

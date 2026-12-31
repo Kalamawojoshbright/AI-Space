@@ -7,7 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -515,6 +515,27 @@ export function registerActions(actions) {
       },additionalProperties:false}
     },additionalProperties:false},
     execute:args=>validateSpecialistHandoffResponse(args)
+  });
+  actions.register({
+    name:"import_specialist_handoff_response",
+    description:"Import a manually returned external-AI response into its exact team task. Validates routing and schema, records the claim, and deliberately leaves the task blocked for human evidence review. It never marks work completed or unlocks downstream tasks.",
+    effect:"write",
+    inputSchema:{type:"object",required:["roomId","taskId","role","response"],properties:{
+      roomId:{type:"string",minLength:1,maxLength:100},
+      taskId:{type:"string",minLength:1,maxLength:100},
+      role:{type:"string",enum:["architect","builder","reviewer","tester","researcher"]},
+      response:{type:"object",required:["protocol","roomId","taskId","role","status","summary","evidence"],properties:{
+        protocol:{type:"string",enum:["ai-space-specialist-result/v1"]},
+        roomId:{type:"string",minLength:1,maxLength:100},
+        taskId:{type:"string",minLength:1,maxLength:100},
+        role:{type:"string",enum:["architect","builder","reviewer","tester","researcher"]},
+        status:{type:"string",enum:["completed","blocked"]},
+        summary:{type:"string",minLength:1,maxLength:1000},
+        files:{type:"array",maxItems:20,items:{type:"string",minLength:1,maxLength:240}},
+        evidence:{type:"string",maxLength:1000}
+      },additionalProperties:false}
+    },additionalProperties:false},
+    execute:args=>importSpecialistHandoffResponse(args)
   });
   actions.register({
     name:"prepare_specialist_handoff",
