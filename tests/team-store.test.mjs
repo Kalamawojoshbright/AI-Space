@@ -96,6 +96,14 @@ test("records bounded coordinator-reported specialist calls only for the assigne
   assert.equal(readTeamRoom(room.id).tasks[0].specialistCalls.length,1);
 });
 
+test("records a coordinator-reported runtime error even when dispatch never starts the task",()=>{
+  const room=createTeamRoom("Handle a failed specialist invocation");
+  const task=assignTeamTask(room.id,"Review design","","reviewer");
+  const call=recordTeamSpecialistCall(room.id,task.id,"ai_space_reviewer","runtime-error","Runtime returned an invocation error.");
+  assert.equal(call.outcome,"runtime-error");
+  assert.equal(readTeamRoom(room.id).tasks[0].status,"pending");
+});
+
 test("caps specialist call history and rejects calls for closed rooms",()=>{
   const room=createTeamRoom("Bound specialist history");
   const task=assignTeamTask(room.id,"Research sources","","researcher");
