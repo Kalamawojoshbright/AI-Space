@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {McpClient} from "../skills/agentify-website/runtime/mcp.js";
+import gateway from "../gateway/worker.js";
 
 const json=(body,status=200,headers={})=>new Response(JSON.stringify(body),{
   status,
@@ -101,4 +102,38 @@ test("MCP client disconnects when the server negotiates an unsupported protocol 
   const client=new McpClient({url:"https://gateway.example/mcp"});
   await assert.rejects(()=>client.listTools(),/unsupported protocol version: 2026-07-28/);
   assert.equal(calls,1);
+});
+
+test("browser MCP client interoperates with the AI Space gateway worker",async()=>{
+  const endpoint="https://gateway.example/mcp";
+  const site="https://ai-space-6xp.pages.dev";
+  const manifest={
+    name:"AI Space",
+    networks:[{description:"Open agentic workspace."}],
+    actions:{agentTools:["ai_space_get_identity"]},
+    agent_mcp:{available:false}
+  };
+  const network={name:"AI Space network",agents:[]};
+  globalThis.fetch=async(url,init={})=>{
+    const target=new URL(url);
+    if(target.origin==="https://gateway.example"){
+      return gateway.fetch(new Request(url,init),{AI_SPACE_SITE_URL:site});
+    }
+    if(target.origin===site&&target.pathname==="/agent-manifest.json"){
+      return json(manifest);
+    }
+    if(target.origin===site&&target.pathname==="/ai_space.network.json"){
+      return json(network);
+    }
+    throw new Error("Unexpected network request: "+url);
+  };
+  const client=new McpClient({url:endpoint,timeoutMs:3000});
+  const tools=await client.listTools();
+  assert.deepEqual(tools.map(tool=>tool.name),[
+    "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network","ai_space_get_connection_guide"
+  ]);
+  const identity=JSON.parse(await client.callTool("ai_space_get_identity",{}));
+  assert.equal(identity.name,"AI Space");
+  assert.equal(identity.mcpEndpoint,endpoint);
+  assert.equal(identity.connectionMode,"public-read-only-discovery");
 });
