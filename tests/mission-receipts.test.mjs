@@ -123,3 +123,13 @@ test("verified receipt is linked into the matching mission run without marking w
     else delete globalThis.localStorage;
   }
 });
+
+
+test("mission board visibly separates signed claims from execution evidence", async()=>{
+  const fs=await import("node:fs/promises");
+  const js=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  const css=await fs.readFile(new URL("../styles.css",import.meta.url),"utf8");
+  assert.match(js,/Agent-signed claim · signature valid · claim not independently verified/);
+  assert.match(js,/evidenceLink\.rel = "noopener noreferrer"/);
+  assert.match(css,/\.mission-run-receipt-label/);
+});
