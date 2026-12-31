@@ -26,3 +26,32 @@ test("recommendations expose matched terms and do not pretend to benchmark tools
 test("empty tasks return no recommendations", () => {
   assert.deepEqual(recommendOpenTools("  ").recommendations, []);
 });
+
+test("Tool Atlas includes source-reviewed projects with accurate licence caveats", () => {
+  const result = getOpenToolCatalog();
+  const sdk = result.entries.find(item => item.id === "mcp-typescript-sdk");
+  const graph = result.entries.find(item => item.id === "langgraph-js");
+  const playwright = result.entries.find(item => item.id === "playwright-mcp");
+  const agno = result.entries.find(item => item.id === "agno");
+  assert.ok(sdk.licenceEvidence.includes("mixed MIT/Apache-2.0 transition"));
+  assert.ok(sdk.licenceEvidenceUrl.endsWith("/LICENSE"));
+  assert.equal(graph.licenceEvidence, "Upstream LICENSE inspected: MIT.");
+  assert.equal(playwright.licenceEvidence, "Upstream LICENSE inspected: Apache-2.0.");
+  assert.equal(agno.licenceEvidence, "Upstream LICENSE inspected: Apache-2.0.");
+  assert.equal(sdk.licenceStatus, "not-yet-verified");
+  assert.equal(sdk.securityStatus, "not-audit-certified");
+});
+
+test("Tool Atlas finds official MCP SDK and browser MCP candidates", () => {
+  assert.ok(getOpenToolCatalog("official MCP TypeScript client").entries.some(item => item.id === "mcp-typescript-sdk"));
+  assert.ok(getOpenToolCatalog("Playwright MCP browser automation").entries.some(item => item.id === "playwright-mcp"));
+});
+
+test("tool recommendations carry upstream evidence without claiming legal clearance", () => {
+  const result = recommendOpenTools("MCP server protocol validation");
+  const sdk = result.recommendations.find(item => item.id === "mcp-typescript-sdk");
+  assert.ok(sdk);
+  assert.ok(sdk.licenceEvidence.includes("mixed MIT/Apache-2.0 transition"));
+  assert.equal(sdk.licenceStatus, "not-yet-verified");
+  assert.equal(sdk.securityStatus, "not-audit-certified");
+});
