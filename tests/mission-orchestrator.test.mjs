@@ -121,7 +121,7 @@ test("specialist response parser accepts raw or fully fenced JSON but rejects su
   const payload={protocol:"ai-space-specialist-result/v1",status:"blocked"};
   const raw=JSON.stringify(payload);
   assert.deepEqual(parseSpecialistResponseJson(raw),payload);
-  assert.deepEqual(parseSpecialistResponseJson("```json\\n"+raw+"\\n```"),payload);
+  assert.deepEqual(parseSpecialistResponseJson("```json\n"+raw+"\n```"),payload);
   assert.throws(()=>parseSpecialistResponseJson("Here is the result: "+raw),/valid JSON/);
   assert.throws(()=>parseSpecialistResponseJson("[]"),/JSON object/);
   assert.throws(()=>parseSpecialistResponseJson(""),/Paste the specialist JSON/);
