@@ -11,7 +11,7 @@ import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPa
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
-import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
+import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, checkObjectiveEvaluationResponse, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit, exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
@@ -466,6 +466,22 @@ export function registerActions(actions) {
     description:"List shared AI Space team rooms stored in this browser. Returns room IDs, goals, status and activity counts; it never returns private GitHub credentials.",
     effect:"read", inputSchema:{type:"object",properties:{},additionalProperties:false},
     execute:()=>({rooms:listTeamRooms(),storage:"This browser only; not a cloud or cross-device team service."})
+  });
+
+  actions.register({
+    name:"team_export_backup",
+    description:"Export all browser-local team rooms as a portable JSON backup. It contains room goals, messages, task descriptions/results, file names and evidence notes; warn the visitor to store it privately.",
+    effect:"read",inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>exportTeamBackup()
+  });
+  actions.register({
+    name:"team_import_backup",
+    description:"Import an AI Space team backup JSON string into this browser. Merge preserves current rooms; replace overwrites the local room collection and must only be used after explicit visitor confirmation. Imported messages remain self-reported and artifacts unverified.",
+    effect:"write",inputSchema:{type:"object",required:["backup"],properties:{
+      backup:{type:"string",minLength:2,maxLength:2000000},
+      mode:{type:"string",enum:["merge","replace"]}
+    },additionalProperties:false},
+    execute:importTeamBackup
   });
   actions.register({
     name:"team_create_room",

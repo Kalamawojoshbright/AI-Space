@@ -50,7 +50,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, approveMissionRunStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
-import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask } from "./team-store.js";
+import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
@@ -1334,6 +1334,44 @@ function startAssistantOnce() {
 }
 
 
+
+const teamBackupExport = $("#team-backup-export");
+const teamBackupFile = $("#team-backup-file");
+const teamBackupMode = $("#team-backup-mode");
+const teamBackupStatus = $("#team-backup-status");
+teamBackupExport?.addEventListener("click", () => {
+  try {
+    const result = exportTeamBackup();
+    const blob = new Blob([result.backup], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = make("a");
+    link.href = url;
+    link.download = "ai-space-team-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (teamBackupStatus) teamBackupStatus.textContent = "Downloaded " + result.roomCount + " team room(s). Keep this file private; messages and task notes may contain sensitive project information.";
+  } catch (error) {
+    if (teamBackupStatus) teamBackupStatus.textContent = "Team backup could not be created: " + String(error?.message || error).slice(0,180);
+  }
+});
+teamBackupFile?.addEventListener("change", async () => {
+  const file = teamBackupFile.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 2000000) throw new Error("Choose a team backup smaller than 2 MB.");
+    const mode = teamBackupMode?.value || "merge";
+    if (mode === "replace" && !window.confirm("Replace all team rooms saved in this browser? This cannot be undone unless you have a backup.")) return;
+    const result = importTeamBackup({backup:await file.text(),mode});
+    if (teamBackupStatus) teamBackupStatus.textContent = "Restored " + result.imported + " room(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid and " + result.capacitySkipped + " capacity-limited room(s) skipped. " + result.totalRooms + " room(s) now saved on this device.";
+  } catch (error) {
+    if (teamBackupStatus) teamBackupStatus.textContent = "Team restore failed: " + String(error?.message || error).slice(0,180);
+  } finally {
+    teamBackupFile.value = "";
+  }
+});
+
 const evaluationBackupExport = $("#evaluation-backup-export");
 const evaluationBackupFile = $("#evaluation-backup-file");
 const evaluationBackupMode = $("#evaluation-backup-mode");
@@ -1363,7 +1401,7 @@ evaluationBackupFile?.addEventListener("change", async () => {
     const mode = evaluationBackupMode?.value || "merge";
     if (mode === "replace" && !window.confirm("Replace all evaluation sessions saved in this browser? This cannot be undone unless you have a backup.")) return;
     const result = importEvaluationBackup({backup:await file.text(),mode});
-    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restored " + result.imported + " session(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid record(s) skipped. " + result.totalSessions + " session(s) now saved on this device.";
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restored " + result.imported + " session(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid and " + result.capacitySkipped + " capacity-limited record(s) skipped. " + result.totalSessions + " session(s) now saved on this device.";
   } catch (error) {
     if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restore failed: " + String(error?.message || error).slice(0,180);
   } finally {

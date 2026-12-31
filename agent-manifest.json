@@ -184,7 +184,9 @@
       "evaluation_list_sessions",
       "evaluation_reveal_results",
       "evaluation_export_backup",
-      "evaluation_import_backup"
+      "evaluation_import_backup",
+      "team_export_backup",
+      "team_import_backup"
     ]
   }
 }

@@ -43,3 +43,17 @@ test("evaluation backup actions are published to the front-agent tool list",()=>
   assert.match(frontAgent.instructions,/backups contain pasted AI responses/);
   assert.match(frontAgent.instructions,/Default to merge for restore/);
 });
+
+test("team backup controls are wired and the front agent can use the backup actions",()=>{
+  const frontAgent=hocon.tools.find(tool=>tool.name==="ai_space_guide");
+  assert.match(html,/id="team-backup-export"/);
+  assert.match(html,/id="team-backup-file"/);
+  assert.match(html,/id="team-backup-mode"/);
+  assert.match(script,/exportTeamBackup\(\)/);
+  assert.match(script,/importTeamBackup\(\{backup:await file\.text\(\),mode\}\)/);
+  assert.ok(manifest.actions.agentTools.includes("team_export_backup"));
+  assert.ok(manifest.actions.agentTools.includes("team_import_backup"));
+  assert.ok(frontAgent.tools.includes("website_team_export_backup"));
+  assert.ok(frontAgent.tools.includes("website_team_import_backup"));
+  assert.match(frontAgent.instructions,/Imported messages remain self-reported/);
+});

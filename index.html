@@ -268,6 +268,20 @@
                     <div id="team-room-list" class="team-room-list" aria-live="polite"><p class="ai-live-empty">No team rooms yet. Ask AI Space to assemble a team for a build.</p></div>
                     <p class="team-room-privacy">Team messages stay in this browser. Separate devices do not share this room yet.</p>
                   </section>
+                  <section class="team-room-panel team-backup-panel" aria-labelledby="team-backup-title">
+                    <div class="team-room-heading"><div><strong id="team-backup-title">Team room backups</strong><small>Carry your collaboration rooms to another browser or device</small></div></div>
+                    <div class="agent-proof-controls">
+                      <button class="quiet-button" id="team-backup-export" type="button">Download team backup ↓</button>
+                      <label class="quiet-button" for="team-backup-file">Restore team JSON ↑</label>
+                      <input id="team-backup-file" type="file" accept="application/json,.json" hidden>
+                    </div>
+                    <label for="team-backup-mode">When restoring</label>
+                    <select id="team-backup-mode" aria-label="Team backup restore mode">
+                      <option value="merge">Merge with current rooms</option>
+                      <option value="replace">Replace current rooms</option>
+                    </select>
+                    <p id="team-backup-status" class="team-room-privacy" role="status">Backups include team messages, task details and evidence notes. Keep downloaded files private; artifacts remain unverified.</p>
+                  </section>
                   <section class="team-room-panel evaluation-backup-panel" aria-labelledby="evaluation-backup-title">
                     <div class="team-room-heading"><div><strong id="evaluation-backup-title">Agent evaluation backups</strong><small>Move your blind comparisons and review evidence between devices</small></div></div>
                     <div class="agent-proof-controls">
