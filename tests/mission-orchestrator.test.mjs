@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "../mission-orchestrator.js";
 import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
@@ -234,4 +234,56 @@ test("site action registry exposes response import as an explicit write", async 
   assert.ok(imported);
   assert.equal(imported.effect,"write");
   assert.deepEqual(imported.inputSchema.required,["roomId","taskId","role","response"]);
+});
+
+
+test("operator review is required before an imported result completes and unlocks dependent work", () => {
+  const hadStorage=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous=globalThis.localStorage;
+  const values=new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))}});
+  try {
+    const created=createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const first=created.tasks[0],second=created.tasks[1];
+    const response={protocol:"ai-space-specialist-result/v1",roomId:created.roomId,taskId:first.taskId,role:"researcher",status:"completed",summary:"Claims to have completed research.",files:[],evidence:"Source list supplied for review."};
+    importSpecialistHandoffResponse({roomId:created.roomId,taskId:first.taskId,role:"researcher",response});
+    assert.throws(()=>reviewImportedSpecialistResponse({roomId:created.roomId,taskId:first.taskId,decision:"approve",reviewNotes:"Reviewed evidence."}),/acknowledgement/);
+    assert.equal(updateTeamTask(created.roomId,second.taskId,"running"),false);
+    const rejected=reviewImportedSpecialistResponse({roomId:created.roomId,taskId:first.taskId,decision:"reject",reviewNotes:"The supplied URLs did not support the summary.",operatorAcknowledged:true});
+    assert.equal(rejected.taskStatus,"blocked");
+    assert.equal(updateTeamTask(created.roomId,second.taskId,"running"),false);
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous}); else delete globalThis.localStorage;
+  }
+});
+
+test("approved operator review completes the imported task and unlocks its dependent task", () => {
+  const hadStorage=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous=globalThis.localStorage;
+  const values=new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))}});
+  try {
+    const created=createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const first=created.tasks[0],second=created.tasks[1];
+    const response={protocol:"ai-space-specialist-result/v1",roomId:created.roomId,taskId:first.taskId,role:"researcher",status:"completed",summary:"Claims to have completed research.",files:[],evidence:"Source list supplied for review."};
+    importSpecialistHandoffResponse({roomId:created.roomId,taskId:first.taskId,role:"researcher",response});
+    const reviewed=reviewImportedSpecialistResponse({roomId:created.roomId,taskId:first.taskId,decision:"approve",reviewNotes:"Inspected each source and confirmed it supports the recorded summary.",operatorAcknowledged:true});
+    assert.equal(reviewed.taskStatus,"completed");
+    assert.equal(reviewed.downstreamHandoffAllowed,true);
+    assert.equal(reviewed.reviewerIdentity,"self-attested-unverified");
+    assert.equal(readTeamRoom(created.roomId).tasks[0].status,"completed");
+    assert.equal(updateTeamTask(created.roomId,second.taskId,"running").status,"running");
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous}); else delete globalThis.localStorage;
+  }
+});
+
+test("site action registry exposes operator review as a write requiring explicit acknowledgement", async () => {
+  const {registerActions}=await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const review=actions.find(action=>action.name==="review_imported_specialist_response");
+  assert.ok(review);
+  assert.equal(review.effect,"write");
+  assert.deepEqual(review.inputSchema.required,["roomId","taskId","decision","reviewNotes","operatorAcknowledged"]);
 });
