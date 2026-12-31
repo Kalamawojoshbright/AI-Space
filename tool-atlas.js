@@ -6,6 +6,54 @@
 
 const TOOLS = [
   {
+    id: "mcp-typescript-sdk",
+    name: "Official MCP TypeScript SDK",
+    repository: "https://github.com/modelcontextprotocol/typescript-sdk",
+    purpose: "Official TypeScript client and server libraries for MCP tools, resources, prompts, Streamable HTTP and stdio transports.",
+    capabilities: ["mcp", "mcp client", "mcp server", "streamable http", "stdio", "oauth", "protocol validation", "tool discovery"],
+    integration: "Use as the protocol reference and build a small isolated compatibility prototype. Compare AI Space's Worker implementation against SDK client/server behavior before considering a runtime migration.",
+    constraints: ["The SDK targets Node.js, Bun and Deno; Cloudflare Workers compatibility must be tested separately.", "The upstream LICENSE describes a transition: new contributions and relicensed contributions use Apache-2.0, while some earlier contributions remain MIT; inspect the relevant files before reuse."],
+    licenceEvidence: "Upstream LICENSE inspected: mixed MIT/Apache-2.0 transition; new contributions Apache-2.0, some non-relicensed earlier contributions remain MIT.",
+    licenceEvidenceUrl: "https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE",
+    adoption: "protocol-reference-first"
+  },
+  {
+    id: "langgraph-js",
+    name: "LangGraph.js",
+    repository: "https://github.com/langchain-ai/langgraphjs",
+    purpose: "Low-level TypeScript framework for stateful agent graphs, durable execution, memory and human-in-the-loop workflows.",
+    capabilities: ["agent orchestration", "workflow graph", "stateful agents", "durable execution", "human approval", "memory", "task routing"],
+    integration: "Study graph, checkpoint and interrupt patterns; prototype only the mission-run state machine that benefits from durable execution. Keep AI Space's lightweight browser-first runtime until a backend is justified.",
+    constraints: ["Requires a JavaScript server/runtime and compatible persistence for durable workflows.", "A framework migration would add dependency and deployment weight to the current static application."],
+    licenceEvidence: "Upstream LICENSE inspected: MIT.",
+    licenceEvidenceUrl: "https://github.com/langchain-ai/langgraphjs/blob/main/LICENSE",
+    adoption: "patterns-first"
+  },
+  {
+    id: "playwright-mcp",
+    name: "Microsoft Playwright MCP",
+    repository: "https://github.com/microsoft/playwright-mcp",
+    purpose: "MCP server for browser automation using Playwright and structured accessibility snapshots.",
+    capabilities: ["mcp", "browser automation", "accessibility tree", "web navigation", "form interaction", "browser testing"],
+    integration: "Use as a reference for a separately hosted browser specialist and deterministic browser tests; preserve AI Space's explicit consent, same-site navigation and action evidence gates.",
+    constraints: ["Requires Node.js 20+ and browser execution infrastructure; it cannot run inside the static site alone.", "Website actions may have external effects and must remain behind explicit user approval."],
+    licenceEvidence: "Upstream LICENSE inspected: Apache-2.0.",
+    licenceEvidenceUrl: "https://github.com/microsoft/playwright-mcp/blob/main/LICENSE",
+    adoption: "isolated-server-prototype"
+  },
+  {
+    id: "agno",
+    name: "Agno",
+    repository: "https://github.com/agno-agi/agno",
+    purpose: "Python agent platform for agents, teams, workflows, scheduled goals and controlled runtime deployment.",
+    capabilities: ["multi-agent teams", "agent orchestration", "scheduled tasks", "mcp", "runtime api", "role-based access", "human approval", "observability"],
+    integration: "Study its team/runtime boundaries and proactive task patterns; compare the smallest useful ideas against AI Space's mission rooms and permission model rather than adopting the full platform.",
+    constraints: ["The core SDK is Python-oriented and needs a server deployment.", "The full platform commonly relies on additional services and infrastructure beyond a low-cost static deployment."],
+    licenceEvidence: "Upstream LICENSE inspected: Apache-2.0.",
+    licenceEvidenceUrl: "https://github.com/agno-agi/agno/blob/main/LICENSE",
+    adoption: "architecture-reference-first"
+  },
+  {
     id: "fastmcp",
     name: "FastMCP",
     repository: "https://github.com/jlowin/fastmcp",
