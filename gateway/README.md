@@ -61,7 +61,7 @@ After deployment, run the real-network verifier from the repository root:
 node scripts/check-mcp-gateway.mjs https://YOUR-WORKER-HOST/mcp
 ```
 
-It performs an actual HTTPS MCP initialization and protocol-version negotiation, sends the initialized notification, lists the exact public tools and resources, calls the connection guide, and reads the public manifest. It exits non-zero on a failed check and prints a concise verification report on success. It never sends credentials or performs write actions. The URL must be the deployed Worker endpoint ending in `/mcp`; do not substitute the Pages website URL. Automated tests use a mocked transport and do not count as live verification.
+It performs an actual HTTPS MCP initialization and protocol-version negotiation, sends the initialized notification, checks the exact public tools/resources, calls all four read-only tools, and reads the identity, network and live manifest resources. It exits non-zero on a failed check and prints a concise verification report on success. It never sends credentials or performs write actions. The URL must be the deployed Worker endpoint ending in `/mcp`; do not substitute the Pages website URL. Automated tests use a mocked transport and do not count as live verification.
 
 ### Optional GitHub Actions deployment
 
