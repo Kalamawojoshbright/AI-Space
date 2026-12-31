@@ -247,6 +247,14 @@
                     <p id="agent-proof-status" class="agent-proof-status" aria-live="polite">No external agent has proved key possession yet.</p>
                     <div id="agent-proof-records" class="agent-proof-records" aria-live="polite"><p class="ai-live-empty">No key-possession proofs recorded on this device.</p></div>
                     <p class="agent-proof-warning">A valid signature proves control of a key only. It does not prove the key belongs to Claude, Gemini, Grok, a person or any provider. Never paste a private key here. Proofs stay in this browser and grant no permissions.</p>
+                    <div class="agent-receipt-panel">
+                      <strong>Verify a signed mission receipt</strong>
+                      <small>Paste the agent's receipt and signature after its key has been proved.</small>
+                      <label for="agent-receipt-response">Receipt response (JSON)</label>
+                      <textarea id="agent-receipt-response" rows="4" spellcheck="false" placeholder='{"receipt":{...},"signature":"base64url-signature"}'></textarea>
+                      <button class="quiet-button" id="agent-receipt-verify" type="button">Verify and link to mission history</button>
+                      <p id="agent-receipt-status" class="agent-proof-status" aria-live="polite">No signed mission receipt checked yet.</p>
+                    </div>
                   </section>
                   </section>
                   <section class="team-room-panel" aria-labelledby="team-room-title">
