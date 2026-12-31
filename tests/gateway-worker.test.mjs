@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import gateway from "../gateway/worker.js";
 
 const gatewayUrl="https://gateway.example/mcp";
 const siteOrigin="https://ai-space-6xp.pages.dev";
 const env={AI_SPACE_SITE_URL:siteOrigin};
+const deploymentWorkflow=readFileSync(new URL("../.github/workflows/deploy-mcp-gateway.yml",import.meta.url),"utf8");
 
 function makeRequest(method,body,options={}){
   const headers=new Headers(options.headers||{});
@@ -120,4 +122,15 @@ test("origin guard permits an explicitly allowed global-unicast IPv6 origin",asy
   const origin="https://[2606:4700:4700::1111]";
   const response=await gateway.fetch(makeRequest("POST",{jsonrpc:"2.0",id:21,method:"initialize"},{origin}),{...env,ALLOWED_ORIGINS:origin});
   assert.equal(response.status,200);
+});
+
+test("Cloudflare gateway deployment is manual, explicitly gated and test-first",()=>{
+  assert.match(deploymentWorkflow,/workflow_dispatch:/);
+  assert.match(deploymentWorkflow,/confirm_deploy:/);
+  assert.match(deploymentWorkflow,/github\.event\.inputs\.confirm_deploy == 'DEPLOY'/);
+  assert.match(deploymentWorkflow,/bash scripts\/build-site\.sh/);
+  assert.match(deploymentWorkflow,/cloudflare\/wrangler-action@v3/);
+  assert.match(deploymentWorkflow,/CLOUDFLARE_API_TOKEN/);
+  assert.match(deploymentWorkflow,/CLOUDFLARE_ACCOUNT_ID/);
+  assert.doesNotMatch(deploymentWorkflow,/on:\s*\n\s*(push|pull_request):/);
 });
