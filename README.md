@@ -45,6 +45,10 @@ AI Space distinguishes three things:
 
 The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. GitHub access is limited to the repositories and permissions granted by the visitor; file contents read by AI Space are sent to the visitor's selected model provider. The browser companion is permission-scoped rather than unrestricted computer use: it reads visible text, opens only previously authorized origins, and limits navigation/clicks to the same origin. It does not fill forms, upload/download files or provide an arbitrary shell. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
 
+## Release readiness
+
+Use the [release readiness checklist](docs/release-readiness.md) to separate tested code from deployment and external-client evidence.
+
 ## Competition demo
 
 Use the [competition demo script](docs/competition-demo.md) for a short walkthrough, judge-facing proof points and explicit claims to avoid.
