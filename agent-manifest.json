@@ -165,7 +165,8 @@
       "assess_mission_execution_plan",
       "create_preflighted_mission_run",
       "plan_mission_collaboration",
-      "create_team_from_mission_plan"
+      "create_team_from_mission_plan",
+      "prepare_specialist_handoff"
     ]
   }
 }
