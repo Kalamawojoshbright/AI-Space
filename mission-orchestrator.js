@@ -63,7 +63,7 @@ export function buildMissionTeamPlan({ goal, assignments } = {}) {
   };
 }
 
-import { createTeamRoom, assignTeamTask, postTeamMessage, readTeamRoom } from "./team-store.js";
+import { createTeamRoom, assignTeamTask, postTeamMessage, readTeamRoom, updateTeamTask } from "./team-store.js";
 
 /**
  * Materialize a reviewed proposal as a browser-local team room and pending tasks.
@@ -252,4 +252,26 @@ export function validateSpecialistHandoffResponse({ roomId, taskId, role, respon
     boardUpdated: false,
     trustBoundary: "This confirms response shape and task routing only. It does not prove the work, files, commits, tests or evidence are genuine."
   };
+}
+
+
+export function importSpecialistHandoffResponse({ roomId, taskId, role, response } = {}) {
+  const checked = validateSpecialistHandoffResponse({roomId,taskId,role,response});
+  const room = readTeamRoom(checked.roomId);
+  const task = room?.tasks.find(item=>item.id===checked.taskId);
+  if (!task || !["pending","running"].includes(task.status)) {
+    throw new Error("Only a pending or running task can accept an imported specialist response.");
+  }
+  const recordedResult = [
+    "UNVERIFIED EXTERNAL RESPONSE — human review required before completion.",
+    "Claimed status: " + checked.status,
+    "Summary: " + checked.summary,
+    "Files: " + (checked.files.join(", ") || "none supplied"),
+    "Evidence: " + (checked.evidence || "none supplied")
+  ].join("\n");
+  const updated = updateTeamTask(checked.roomId,checked.taskId,"blocked",recordedResult);
+  if (!updated) throw new Error("The task could not be moved to blocked review status.");
+  postTeamMessage(checked.roomId,checked.role,"external-response-imported",
+    "A manual external-AI response was imported for task " + checked.taskId + ". Its structure and routing were checked, but its claims and evidence remain unverified. Human review is required before marking the task completed.");
+  return {...checked,boardUpdated:true,taskStatus:"blocked",claimStatus:"unverified",downstreamHandoffAllowed:false,nextRequiredAction:"Independently inspect the supplied work and evidence, then explicitly update the task after review.",trustBoundary:"Importing a response records an unverified claim. It never marks the task complete or unlocks dependent tasks."};
 }
