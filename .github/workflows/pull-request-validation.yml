@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/mission-preflight-policy
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
       - feat/integration-evidence-ledger
