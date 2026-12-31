@@ -4,7 +4,7 @@ This guide separates two different connections. The public MCP gateway helps Cla
 
 ## 1. Public AI Space discovery (no AI Space API key)
 
-The separate Cloudflare Worker must be deployed before this connection can work. Its endpoint is the deployed Worker URL ending in `/mcp`; the static Pages website URL is not the MCP endpoint.
+The separate Cloudflare Worker must be deployed before this connection can work. Its endpoint is the deployed Worker URL ending in `/mcp`; the static Pages website URL is not the MCP endpoint. In AI Space's assistant connection panel, click **Test live gateway** first. Continue only if it reports a live gateway, then use **Copy MCP link**. This check confirms public discovery only; it does not authenticate Claude or share private chat.
 
 In a Claude client that supports remote MCP connectors over Streamable HTTP:
 
