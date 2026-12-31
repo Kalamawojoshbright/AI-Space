@@ -65,7 +65,7 @@ It performs an actual HTTPS MCP initialization and protocol-version negotiation,
 
 ### Optional GitHub Actions deployment
 
-The repository also includes a manually gated workflow at **Actions → Deploy AI Space public MCP gateway**.
+The repository also includes a manually gated workflow at **Actions → Deploy AI Space public MCP gateway**. It accepts an optional exact Worker `/mcp` endpoint; if supplied, it runs the real verifier immediately after deployment. If left blank, copy the Worker URL from the deployment log and use the separate manual verification workflow.
 
 1. Add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 2. The API token should have only the Cloudflare Workers Scripts edit permission needed for this account.
