@@ -76,11 +76,14 @@ test("site action registry exposes receipt verification and read-only receipt li
   registerActions({register:action=>actions.push(action)});
   const verify=actions.find(action=>action.name==="verify_signed_mission_receipt");
   const list=actions.find(action=>action.name==="list_signed_mission_receipts");
+  const draft=actions.find(action=>action.name==="create_mission_receipt_draft");
   assert.ok(verify);
   assert.equal(verify.effect,"write");
   assert.ok(verify.inputSchema.required.includes("receipt"));
   assert.ok(list);
   assert.equal(list.effect,"read");
+  assert.ok(draft);
+  assert.equal(draft.effect,"read");
 });
 
 
@@ -139,6 +142,8 @@ test("external agent panel supports pasting and verifying signed mission receipt
   const fs=await import("node:fs/promises");
   const html=await fs.readFile(new URL("../index.html",import.meta.url),"utf8");
   const js=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(html,/id="agent-receipt-request"/);
+  assert.match(html,/id="agent-receipt-copy-request"/);
   assert.match(html,/id="agent-receipt-response"/);
   assert.match(html,/id="agent-receipt-verify"/);
   assert.match(js,/verifySignedMissionReceipt\(\{receipt:payload\.receipt,signature:payload\.signature\}\)/);
