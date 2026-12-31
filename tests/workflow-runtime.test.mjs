@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
-import {join} from "node:path";
 
 test("GitHub workflows use Node 24-compatible action majors",()=>{
   const directory=new URL("../.github/workflows/",import.meta.url);
