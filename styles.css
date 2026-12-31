@@ -919,3 +919,18 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .mission-step-approve{width:max-content;max-width:100%;border-color:rgba(94,234,212,.35);color:var(--space-cyan)}
 .mission-run-approval-note{color:#e5c98b!important;font-size:9px;line-height:1.5}
 .mission-run-approval-note.approved{color:#8de0c5!important}
+
+
+/* Mission Control: copy/paste specialist handoffs */
+.mission-handoff{display:grid;gap:8px;margin-top:10px;padding:10px;border:1px solid rgba(115,242,220,.2);border-radius:10px;background:rgba(115,242,220,.035)}
+.mission-handoff>summary{cursor:pointer;color:var(--space-cyan);font-size:10px;font-weight:700}
+.mission-handoff-note,.mission-handoff-status{margin:0;color:var(--muted);font-size:9px;line-height:1.55}
+.mission-handoff-label{font-size:9px;color:#c7d8e9}
+.mission-handoff-prompt,.mission-handoff-response{width:100%;min-width:0;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}
+.mission-handoff-prompt{min-height:130px}
+.mission-handoff-response{min-height:100px}
+.mission-handoff-record{justify-self:start}
+.team-task-dependencies{display:block;margin-top:4px;color:#9cb4ca;font-size:8px;overflow-wrap:anywhere}
+.team-task{min-width:0}
+.team-task>small{overflow-wrap:anywhere}
+@media(max-width:520px){.mission-handoff{padding:8px}.mission-handoff-prompt,.mission-handoff-response{font-size:9px}}

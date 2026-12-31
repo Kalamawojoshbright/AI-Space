@@ -8,6 +8,7 @@ on:
       - main
       - feat/mission-preflight-policy
       - feat/exact-specialist-task-handoffs
+      - feat/copyable-specialist-handoffs
       - feat/mission-channel-pr-comments
       - feat/ai-space-tool-atlas
       - feat/integration-evidence-ledger
