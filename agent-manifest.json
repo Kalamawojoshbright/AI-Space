@@ -163,7 +163,8 @@
       "list_signed_mission_receipts",
       "create_mission_receipt_draft",
       "assess_mission_execution_plan",
-      "create_preflighted_mission_run"
+      "create_preflighted_mission_run",
+      "plan_mission_collaboration"
     ]
   }
 }
