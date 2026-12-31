@@ -242,6 +242,7 @@ $("#agent-proof-issue")?.addEventListener("click",()=>{
       "Please run this in a Node.js 22 environment using Web Crypto. If you cannot execute code, say so and do not invent a signature.",
       "Run this Node.js code with top-level await. Keep pair.privateKey only in this session/runtime; do not return it or expose its JWK.",
       "import { webcrypto } from 'node:crypto';",
+      "const challenge = " + JSON.stringify(challenge) + ";",
       "const pair = await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);",
       "const publicKeyJwk = await webcrypto.subtle.exportKey('jwk',pair.publicKey);",
       "const bytes = await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(challenge.message));",
