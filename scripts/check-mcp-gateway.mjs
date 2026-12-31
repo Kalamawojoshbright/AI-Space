@@ -76,33 +76,65 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
 
   const resources = await rpc(endpoint, "resources/list", undefined, negotiated, fetchImpl);
   const uris = (resources.result.resources || []).map(resource => resource.uri);
-  for (const uri of ["aispace://identity", "aispace://manifest", "aispace://network"]) {
-    if (!uris.includes(uri)) throw new Error("Missing public resource: " + uri);
+  const expectedResources = ["aispace://identity", "aispace://manifest", "aispace://network"];
+  if (JSON.stringify(uris) !== JSON.stringify(expectedResources)) {
+    throw new Error("Gateway resource list differs from the expected public read-only surface.");
   }
 
-  const guideCall = await rpc(endpoint, "tools/call", {
-    name: "ai_space_get_connection_guide",
-    arguments: {}
-  }, negotiated, fetchImpl);
-  const guideText = guideCall.result.content?.find(item => item.type === "text")?.text;
-  if (!guideText) throw new Error("Connection guide returned no text content.");
-  const guide = JSON.parse(guideText);
+  async function readToolJson(name) {
+    const response = await rpc(endpoint, "tools/call", {name, arguments: {}}, negotiated, fetchImpl);
+    if (response.result.isError) throw new Error(name + " reported a tool error.");
+    const value = response.result.content?.find(item => item.type === "text")?.text;
+    if (!value) throw new Error(name + " returned no text content.");
+    try { return JSON.parse(value); }
+    catch { throw new Error(name + " returned invalid JSON content."); }
+  }
+
+  const identity = await readToolJson("ai_space_get_identity");
+  if (identity.name !== "AI Space" || identity.mcpEndpoint !== endpoint ||
+      identity.connectionMode !== "public-read-only-discovery") {
+    throw new Error("Identity tool does not confirm the tested live read-only endpoint.");
+  }
+
+  const capabilities = await readToolJson("ai_space_get_capabilities");
+  if (capabilities.mcpAvailable !== true || capabilities.mcpEndpoint !== endpoint ||
+      capabilities.connectionMode !== "public-read-only-discovery" ||
+      !capabilities.limitations?.some(item => item.includes("private browser workspace")) ||
+      !capabilities.limitations?.some(item => item.includes("changes external systems"))) {
+    throw new Error("Capabilities tool does not confirm live availability and the read-only boundary.");
+  }
+
+  const network = await readToolJson("ai_space_get_network");
+  if (!network || typeof network !== "object" || Array.isArray(network)) {
+    throw new Error("Network tool did not return a JSON object.");
+  }
+
+  const guide = await readToolJson("ai_space_get_connection_guide");
   if (guide.protocol !== "MCP Streamable HTTP" ||
-      !guide.limitations?.some(item => item.includes("public and read-only"))) {
-    throw new Error("Connection guide does not clearly declare the public read-only boundary.");
+      !guide.limitations?.some(item => item.includes("public and read-only")) ||
+      guide.endpoint !== endpoint) {
+    throw new Error("Connection guide does not confirm this endpoint and its public read-only boundary.");
   }
-  if (guide.endpoint !== endpoint) throw new Error("Connection guide endpoint does not match the tested URL.");
 
-  const manifest = await rpc(endpoint, "resources/read", { uri: "aispace://manifest" }, negotiated, fetchImpl);
+  const manifest = await rpc(endpoint, "resources/read", {uri: "aispace://manifest"}, negotiated, fetchImpl);
   const manifestText = manifest.result.contents?.find(item => item.uri === "aispace://manifest")?.text;
-  if (!manifestText) {
-    throw new Error("Public manifest resource could not be read.");
-  }
-  const publicManifest=JSON.parse(manifestText);
+  if (!manifestText) throw new Error("Public manifest resource could not be read.");
+  const publicManifest = JSON.parse(manifestText);
   if (!publicManifest.agent_mcp?.available ||
-      publicManifest.agent_mcp.endpoint!==endpoint ||
-      publicManifest.agent_mcp.transport!=="MCP Streamable HTTP") {
+      publicManifest.agent_mcp.endpoint !== endpoint ||
+      publicManifest.agent_mcp.transport !== "MCP Streamable HTTP") {
     throw new Error("Public manifest does not advertise this live MCP endpoint and transport.");
+  }
+
+  const identityResource = await rpc(endpoint, "resources/read", {uri: "aispace://identity"}, negotiated, fetchImpl);
+  const identityText = identityResource.result.contents?.find(item => item.uri === "aispace://identity")?.text;
+  if (!identityText || JSON.parse(identityText).mcpEndpoint !== endpoint) {
+    throw new Error("Identity resource does not confirm the tested live endpoint.");
+  }
+  const networkResource = await rpc(endpoint, "resources/read", {uri: "aispace://network"}, negotiated, fetchImpl);
+  const networkText = networkResource.result.contents?.find(item => item.uri === "aispace://network")?.text;
+  if (!networkText || !JSON.parse(networkText)) {
+    throw new Error("Network resource could not be read as JSON.");
   }
 
   return {
@@ -111,6 +143,9 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
     server: init.result.serverInfo.name,
     tools: names,
     resources: uris,
+    identity: "live endpoint confirmed",
+    capabilities: "public read-only boundary confirmed",
+    network: "tool and resource read successfully",
     guide: "public read-only boundary confirmed",
     manifest: "live MCP endpoint verified"
   };

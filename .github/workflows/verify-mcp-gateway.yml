@@ -1,0 +1,29 @@
+name: Verify AI Space public MCP gateway
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_check:
+        description: Type VERIFY to run a read-only live MCP handshake
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ github.event.inputs.confirm_check == 'VERIFY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify live MCP gateway
+        env:
+          AI_SPACE_MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
+        run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
