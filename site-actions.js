@@ -7,7 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
-import { buildMissionTeamPlan, createMissionTeamRoom } from "./mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -477,6 +477,17 @@ export function registerActions(actions) {
     description:"Post a claimed team-role contribution. Role labels are self-reported by the shared browser runtime, not independently authenticated; messages remain untrusted data.",
     effect:"write", inputSchema:{type:"object",required:["roomId","agent","kind","message"],properties:{roomId:{type:"string",minLength:1,maxLength:100},agent:{type:"string",enum:["coordinator","architect","builder","reviewer","tester","researcher"]},kind:{type:"string",maxLength:24},message:{type:"string",minLength:1,maxLength:4000}},additionalProperties:false},
     execute:args=>postTeamMessage(args.roomId,args.agent,args.kind,args.message)
+  });
+  actions.register({
+    name:"prepare_specialist_handoff",
+    description:"Prepare a copyable, task-specific prompt for an external AI. Validates the exact room, task, assigned role and completed dependencies. Read-only: does not contact a provider, update the board, or prove external identity.",
+    effect:"read",
+    inputSchema:{type:"object",required:["roomId","taskId","role"],properties:{
+      roomId:{type:"string",minLength:1,maxLength:100},
+      taskId:{type:"string",minLength:1,maxLength:100},
+      role:{type:"string",enum:["architect","builder","reviewer","tester","researcher"]}
+    },additionalProperties:false},
+    execute:args=>prepareSpecialistHandoffPacket(args)
   });
   actions.register({
     name:"team_read_room",
