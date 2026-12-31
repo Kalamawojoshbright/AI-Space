@@ -213,6 +213,21 @@ each provider's common models. A value with a space or a control character insid
 refused. Your key goes only to its provider's model address, never to the page (see
 [The real request](how_it_works.md#the-real-request)).
 
+For the repository's manually dispatched **AI Space public conformance** workflow,
+you can store an optional low-limit test key as a GitHub Actions repository secret. After
+the workflow change is merged to the default branch, open **Settings → Secrets and variables
+→ Actions → New repository secret** and add one of:
+
+- `CONFORMANCE_OTARI_API_KEY` for a US Otari key;
+- `CONFORMANCE_OTARI_EU_API_KEY` for an EU Otari key.
+
+Then open **Actions → AI Space public conformance → Run workflow**, choose the preview URL
+or production URL to check, and run it. The workflow passes the secret only to the
+conformance-check process; it is not available to pull-request validation jobs, printed
+in logs, or written into the report. If no secret is configured, the real model request is
+skipped and the other checks still run. Never paste a key into a chat, commit, workflow
+input, or public issue. Remove or rotate the secret when it is no longer needed.
+
 For a judging batch, use keys from an account made only for this. The real request is the
 page's own request, with the model the page chose and the text it wrote, so a site could
 choose an expensive model, or send text against the provider's rules from that account.
