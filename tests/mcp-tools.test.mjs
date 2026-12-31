@@ -8,6 +8,7 @@ import {
 } from "../mcp-tools.js";
 import { createTeamRoom, assignTeamTask, readTeamRoom } from "../team-store.js";
 import { validateMcpToolArguments } from "../mcp-tools.js";
+import { listCapabilityEvidence } from "../capability-evidence.js";
 
 class SessionStorage {
   constructor(){this.values=new Map();}
@@ -115,6 +116,10 @@ test("MCP specialist dispatch validates exact task and records the result as unv
   const updated=readTeamRoom(room.id);
   assert.equal(updated.tasks[0].status,"completed");
   assert.equal(updated.artifacts.length,1);
+  const capability=listCapabilityEvidence({role:"researcher",toolName:"lookup"});
+  assert.equal(capability.total,1);
+  assert.equal(capability.entries[0].status,"returned");
+  assert.equal(capability.entries[0].verificationStatus,"unverified");
   assert.match(updated.artifacts[0].evidence,/MCP server https:\/\/mcp.example.com/);
   assert.equal(calls.some(call=>call.body.method==="tools/call"&&call.body.params.name==="lookup"),true);
   disconnectMcpServer();
@@ -159,6 +164,9 @@ test("MCP tool isError response blocks task instead of recording false completio
   const updated=readTeamRoom(room.id);
   assert.equal(updated.tasks[0].status,"blocked");
   assert.equal(updated.artifacts.length,0);
+  const capability=listCapabilityEvidence({role:"researcher",toolName:"lookup"});
+  assert.equal(capability.total,1);
+  assert.equal(capability.entries[0].status,"failed");
   assert.equal(calls.some(call=>call.body.method==="tools/call"),true);
   disconnectMcpServer();
 });

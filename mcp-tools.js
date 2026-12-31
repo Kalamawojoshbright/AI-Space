@@ -1,5 +1,6 @@
 import { McpClient } from "./runtime/mcp.js";
 import { readTeamRoom, updateTeamTask, submitTeamArtifact, postTeamMessage } from "./team-store.js";
+import { recordCapabilityEvidence, listCapabilityEvidence, summarizeCapabilityEvidence } from "./capability-evidence.js";
 
 const STORAGE_KEY = "ai-space.mcp-connection.session.v1";
 let activeClient = null;
@@ -303,13 +304,16 @@ export async function dispatchMcpSpecialistTask({room_id,task_id,role,tool_name,
   const origin=new URL(readConfig().url).origin;
   if(!updateTeamTask(room.id,task.id,"running")) throw new Error("Could not mark the exact task as running.");
   let result;
+  const startedAt=Date.now();
   try {
     result=await callTool(tool_name,args);
   } catch(error) {
+    recordCapabilityEvidence({adapterId:"mcp",role,taskCategory:"specialist-task",toolName:tool_name,status:"failed",durationMs:Date.now()-startedAt});
     updateTeamTask(room.id,task.id,"blocked","MCP dispatch failed: "+String(error?.message||error).slice(0,700));
     postTeamMessage(room.id,role,"mcp-dispatch-failed","MCP tool "+tool_name+" failed at "+origin+". The task remains blocked; no successful result was recorded.");
     throw error;
   }
+  recordCapabilityEvidence({adapterId:"mcp",role,taskCategory:"specialist-task",toolName:tool_name,status:"returned",durationMs:Date.now()-startedAt});
   const summary="MCP tool "+tool_name+" returned: "+String(result||"").slice(0,850);
   const artifact=submitTeamArtifact(room.id,role,summary,[], "MCP server "+origin+" · tool "+tool_name+" · execution response received; external claims and identity unverified.");
   if(!artifact) {
@@ -324,6 +328,20 @@ export async function dispatchMcpSpecialistTask({room_id,task_id,role,tool_name,
 }
 
 export function registerMcpActions(actions) {
+  actions.register({
+    name:"capability_evidence_summary",
+    description:"Read evidence-backed outcome summaries grouped by MCP specialist role and tool. Returned means a response was received, not that the task was correct; no capability score or provider identity claim is made.",
+    effect:"read",
+    inputSchema:{type:"object",properties:{},additionalProperties:false},
+    execute:()=>summarizeCapabilityEvidence()
+  });
+  actions.register({
+    name:"capability_evidence_list",
+    description:"List bounded browser-local capability evidence records, optionally filtered by specialist role or exact tool name. Records contain metadata only, not prompts, secrets or raw outputs.",
+    effect:"read",
+    inputSchema:{type:"object",properties:{limit:{type:"integer",minimum:1,maximum:300},role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},tool_name:{type:"string",maxLength:128}},additionalProperties:false},
+    execute:args=>listCapabilityEvidence({limit:args.limit,role:args.role,toolName:args.tool_name})
+  });
   actions.register({
     name:"mcp_recommend_tools_for_specialist",
     description:"Rank tools on the connected MCP server against a specialist role and task using transparent keyword overlap. This is discovery only: it does not prove tool capability or safety and does not execute anything.",
