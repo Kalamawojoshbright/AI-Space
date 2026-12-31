@@ -30,6 +30,6 @@ test("evaluation backup controls are present and wired to local export and resto
   assert.match(html,/id="evaluation-backup-mode"/);
   assert.match(script,/exportEvaluationBackup\(\)/);
   assert.match(script,/importEvaluationBackup\(\{backup:await file\.text\(\),mode\}\)/);
-  assert.match(manifest.actions.agentTools,/evaluation_export_backup/);
-  assert.match(manifest.actions.agentTools,/evaluation_import_backup/);
+  assert.ok(manifest.actions.agentTools.includes("evaluation_export_backup"));
+  assert.ok(manifest.actions.agentTools.includes("evaluation_import_backup"));
 });
