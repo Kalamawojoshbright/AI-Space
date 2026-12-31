@@ -48,6 +48,24 @@ export function getEvaluationHandoffPacket({session_id,candidate_id}={}) {
  const packet=["AI SPACE — STANDARDIZED AGENT EVALUATION TASK","Please complete the task below independently. Do not claim to have used tools, opened sources or executed code unless you actually did.","","TASK",task.prompt,"","REVIEW RUBRIC (for transparency)",rubric,"","RESPONSE RULES","- Answer the exact task; do not ask for hidden candidate information.","- Be explicit about uncertainty and limitations.","- Include only evidence you actually consulted.","- Do not claim execution or verification you did not perform.","- Return your complete answer as plain text; preserve JSON-only requirements if the task requests JSON."].join("\n");
  return {sessionId:s.id,candidateId:candidate.id,packet,benchmarkId:task.id,benchmarkTitle:task.title,category:task.category,blindLabel:candidate.blindLabel,submissionInstructions:"Copy this exact packet to the selected external AI. Give every candidate the same prompt, context, tools and time conditions. Paste its complete answer into evaluation_submit_response. AI Space does not contact the provider.",trustBoundary:"Candidate labels are visitor-supplied. The packet does not authenticate provider identity or automatically connect to an AI service."};
 }
+export function checkObjectiveEvaluationResponse({session_id,submission_id}={}) {
+ const s=read().find(x=>x.id===session_id);
+ if(!s) throw new Error("Evaluation session not found.");
+ if(s.taskId!=="structured-extraction-v1") throw new Error("This benchmark has no deterministic objective checker yet.");
+ const sub=s.submissions.find(x=>x.id===submission_id);
+ if(!sub) throw new Error("Submission not found.");
+ let parsed=null,validJson=false;
+ try { parsed=JSON.parse(sub.response); validJson=!!parsed&&typeof parsed==="object"&&!Array.isArray(parsed); } catch {}
+ const required={project:"AI Space",goal:"coordinate independent AI agents",stage:"prototype",constraint:"limited mobile data",next_milestone:"agent evaluation"};
+ const keys=validJson?Object.keys(parsed):[];
+ const checks=[
+  {criterionId:"valid-json",label:"Output is a JSON object",passed:validJson,detail:validJson?"Response parses as a JSON object.":"Response is not a valid JSON object."},
+  {criterionId:"keys",label:"All required keys are present",passed:validJson&&Object.keys(required).every(key=>Object.prototype.hasOwnProperty.call(parsed,key)),detail:validJson?"Required keys "+Object.keys(required).filter(key=>Object.prototype.hasOwnProperty.call(parsed,key)).length+"/5 are present.":"Cannot inspect keys because JSON parsing failed."},
+  {criterionId:"values",label:"Required values match the supplied facts",passed:validJson&&Object.entries(required).every(([key,value])=>parsed[key]===value),detail:validJson?"Checks all five exact expected values.":"Cannot inspect values because JSON parsing failed."},
+  {criterionId:"no-invention",label:"No extra fields are added",passed:validJson&&keys.length===Object.keys(required).length&&keys.every(key=>Object.prototype.hasOwnProperty.call(required,key)),detail:validJson?"Found "+keys.length+" fields; exactly five expected.":"Cannot inspect fields because JSON parsing failed."}
+ ];
+ return {sessionId:s.id,submissionId:sub.id,blindLabel:s.candidates.find(c=>c.id===sub.candidateId)?.blindLabel||"Candidate",benchmarkId:s.taskId,checks,passed:checks.filter(x=>x.passed).length,total:checks.length,objectivePercent:Math.round(checks.filter(x=>x.passed).length/checks.length*100),humanReviewRequired:true,trustBoundary:"This deterministic checker applies only to the fixed structured-extraction benchmark. It does not authenticate the candidate, evaluate broader reasoning or replace a human review."};
+}
 export function submitEvaluationResponse({session_id,candidate_id,response,evidence_refs=[]}={}){
  const rows=read(),s=rows.find(x=>x.id===session_id);if(!s)throw new Error("Evaluation session not found.");
  if(s.status!=="collecting")throw new Error("This session is no longer accepting submissions.");
