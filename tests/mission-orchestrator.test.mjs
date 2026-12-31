@@ -140,3 +140,53 @@ test("handoff export blocks tasks until all exact dependencies are completed", (
     else delete globalThis.localStorage;
   }
 });
+
+
+test("validates an external result against the exact room, task and role without trusting its claims", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const created = createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const task = created.tasks[0];
+    const response = {
+      protocol:"ai-space-specialist-result/v1",
+      roomId:created.roomId,
+      taskId:task.taskId,
+      role:"researcher",
+      status:"completed",
+      summary:"Collected three useful references.",
+      files:[],
+      evidence:"Three source URLs were reviewed."
+    };
+    const checked = validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response});
+    assert.equal(checked.schemaStatus,"valid");
+    assert.equal(checked.claimStatus,"unverified");
+    assert.equal(checked.boardUpdated,false);
+    assert.equal(readTeamRoom(created.roomId).tasks[0].status,"pending");
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"builder",response}),/does not match/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:"another-task",role:"researcher",response}),/does not match/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response:{...response,admin:true}}),/unsupported fields/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response:{...response,files:["x".repeat(241)]}}),/Files must be/);
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+test("site action registry exposes copyable handoff and exact response validation as read-only tools", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const actions = [];
+  registerActions({register:action=>actions.push(action)});
+  const prepare = actions.find(action=>action.name==="prepare_specialist_handoff");
+  const validate = actions.find(action=>action.name==="validate_specialist_handoff_response");
+  assert.ok(prepare);
+  assert.ok(validate);
+  assert.equal(prepare.effect,"read");
+  assert.equal(validate.effect,"read");
+  assert.deepEqual(validate.inputSchema.required,["roomId","taskId","role","response"]);
+});
