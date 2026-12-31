@@ -154,7 +154,7 @@ test("MCP tool isError response blocks task instead of recording false completio
   const room=createTeamRoom("Check error handling");
   const task=assignTeamTask(room.id,"Run lookup","Read public record","researcher");
   await assert.rejects(actions().mcp_dispatch_specialist_task.execute({
-    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup",arguments_json:"{}"
+    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup",arguments_json:'{"id":"valid"}'
   }),/reported an execution error/);
   const updated=readTeamRoom(room.id);
   assert.equal(updated.tasks[0].status,"blocked");
