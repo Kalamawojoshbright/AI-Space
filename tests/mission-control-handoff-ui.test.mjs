@@ -10,6 +10,8 @@ test("Mission Control renders task-specific manual handoff controls", () => {
   assert.match(site, /validateSpecialistHandoffResponse/);
   assert.match(site, /External AI handoff/);
   assert.match(site, /Prepare and copy prompt/);
+  assert.match(site, /createSpecialistResponseTemplate/);
+  assert.match(site, /Copy response template/);
   assert.match(site, /Paste the external AI's JSON response/);
   assert.match(site, /Validate response/);
   assert.match(site, /Record unverified result/);
