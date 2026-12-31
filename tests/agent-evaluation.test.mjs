@@ -56,7 +56,7 @@ test("human rubric review requires every criterion, bounded scores and rationale
  const scores=Object.fromEntries(criteria.map(x=>[x.id,2]));
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Score every rubric/);
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{...scores,boundary:3},rationale:"A detailed review rationale."}),/0, 1 or 2/);
- const result=reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores,rationale:"All criteria were met with clear evidence.",evidence_refs:["https://example.org/review?token=x"]});
+ const result=reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:criteria.map(x=>({criterion_id:x.id,score:2})),rationale:"All criteria were met with clear evidence.",evidence_refs:["https://example.org/review?token=x"]});
  assert.equal(result.review.percent,100);
  assert.equal(result.review.reviewer,"visitor-entered-review");
  assert.equal(result.review.evidenceRefs[0],"https://example.org/review");
