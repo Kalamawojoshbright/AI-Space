@@ -51,6 +51,7 @@ import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMat
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask } from "./team-store.js";
+import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
@@ -1331,6 +1332,44 @@ function startAssistantOnce() {
   if (!assistantPromise) assistantPromise = startAssistant();
   return assistantPromise;
 }
+
+
+const evaluationBackupExport = $("#evaluation-backup-export");
+const evaluationBackupFile = $("#evaluation-backup-file");
+const evaluationBackupMode = $("#evaluation-backup-mode");
+const evaluationBackupStatus = $("#evaluation-backup-status");
+evaluationBackupExport?.addEventListener("click", () => {
+  try {
+    const result = exportEvaluationBackup();
+    const blob = new Blob([result.backup], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = make("a");
+    link.href = url;
+    link.download = "ai-space-evaluations-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Downloaded " + result.sessionCount + " evaluation session(s). Keep this file private; it contains pasted responses and review notes.";
+  } catch (error) {
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Backup could not be created: " + String(error?.message || error).slice(0,180);
+  }
+});
+evaluationBackupFile?.addEventListener("change", async () => {
+  const file = evaluationBackupFile.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 1000000) throw new Error("Choose a backup smaller than 1 MB.");
+    const mode = evaluationBackupMode?.value || "merge";
+    if (mode === "replace" && !window.confirm("Replace all evaluation sessions saved in this browser? This cannot be undone unless you have a backup.")) return;
+    const result = importEvaluationBackup({backup:await file.text(),mode});
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restored " + result.imported + " session(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid record(s) skipped. " + result.totalSessions + " session(s) now saved on this device.";
+  } catch (error) {
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restore failed: " + String(error?.message || error).slice(0,180);
+  } finally {
+    evaluationBackupFile.value = "";
+  }
+});
 
 startDirectory();
 const initialView = location.hash.replace("#", "");
