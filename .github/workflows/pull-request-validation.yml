@@ -105,3 +105,52 @@ jobs:
           path: _site/
           include-hidden-files: true
           retention-days: 7
+
+  preview-conformance:
+    if: github.event_name == 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install Google Chrome with the system sandbox
+        run: |
+          wget --quiet https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --output-document=/tmp/google-chrome.deb
+          sudo apt-get update
+          sudo apt-get install --yes /tmp/google-chrome.deb
+          echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Wait for this branch's Cloudflare Pages preview
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')
+          TARGET_URL="https://${BRANCH_SLUG}.ai-space-6xp.pages.dev/"
+          echo "Checking preview: $TARGET_URL"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "${TARGET_URL}agent-manifest.json" --output /tmp/agent-manifest.json; then
+              echo "TARGET_URL=$TARGET_URL" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "Waiting for Pages preview (attempt $attempt/30)…"
+            sleep 10
+          done
+          echo "Cloudflare Pages preview was not reachable after five minutes." >&2
+          exit 1
+      - name: Run official Open Agentic Web conformance check on the preview
+        run: |
+          set -o pipefail
+          node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-preview-report.json
+      - name: Save preview conformance report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-space-preview-conformance-report
+          path: conformance-preview-report.json
+          if-no-files-found: warn
+          retention-days: 30
