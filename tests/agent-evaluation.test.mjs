@@ -20,6 +20,7 @@ test("evaluation session gives each candidate the same task and blind aliases",(
  assert.equal(session.task.prompt,session.task.prompt);
  assert.equal(session.instruction.includes("does not contact"),true);
  assert.equal(getEvaluationSession(session.sessionId).submissions.length,0);
+ assert.equal("submittedLabel" in getEvaluationSession(session.sessionId).candidates[0],false);
 });
 
 test("submissions are bounded, one per candidate, and remain unreviewed",()=>{
@@ -35,6 +36,8 @@ test("submissions are bounded, one per candidate, and remain unreviewed",()=>{
 test("human rubric review requires every criterion, bounded scores and rationale",()=>{
  const session=startEvaluationSession({task_id:"code-review-v1",candidates:["Agent A","Agent B"]});
  const sub=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"Review response"});
+ assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Collect every candidate response/);
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second review response"});
  const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="code-review-v1").criteria;
  const scores=Object.fromEntries(criteria.map(x=>[x.id,2]));
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Score every rubric/);
