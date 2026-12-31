@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { issueAgentChallenge, verifyAgentProof } from "../agent-identity.js";
 import { missionReceiptSigningText, verifySignedMissionReceipt, listSignedMissionReceipts } from "../mission-receipts.js";
+import { createMission, addMissionStep, createMissionRun, listMissionRuns } from "../memory-store.js";
 
 function fakeStorage() {
   const values = new Map();
@@ -80,4 +81,43 @@ test("site action registry exposes receipt verification and read-only receipt li
   assert.ok(verify.inputSchema.required.includes("receipt"));
   assert.ok(list);
   assert.equal(list.effect,"read");
+});
+
+
+test("verified receipt is linked into the matching mission run without marking work complete", async()=>{
+  const original = globalThis.localStorage;
+  const had = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const storage=fakeStorage(),now=1_800_000_000_000;
+  Object.defineProperty(globalThis,"localStorage",{value:storage,writable:true,configurable:true});
+  try {
+    const {pair,proof}=await registerProof(storage,now);
+    assert.equal(createMission("Connect signed evidence to history"),true);
+    const {readMemory}=await import("../memory-store.js");
+    const mission=readMemory().missions[0];
+    assert.equal(addMissionStep(mission.id,"Ask the agent for a signed result"),true);
+    const step=readMemory().missions[0].steps[0];
+    assert.equal(createMissionRun(mission.id,[step.title]),true);
+    const run=listMissionRuns(mission.id)[0];
+    const receipt=makeReceipt(proof,now+100);
+    receipt.receiptId="receipt-history-001";
+    receipt.missionId=mission.id;
+    receipt.taskId=run.steps[0].id;
+    const signature=await sign(pair,receipt);
+    const {registerActions}=await import("../site-actions.js");
+    const actions=[];
+    registerActions({register:action=>actions.push(action)});
+    const verify=actions.find(action=>action.name==="verify_signed_mission_receipt");
+    const result=await verify.execute({receipt,signature});
+    assert.equal(result.signatureStatus,"valid");
+    assert.equal(result.missionHistoryLink.linked,true);
+    const updated=listMissionRuns(mission.id)[0];
+    assert.equal(updated.steps[0].signedReceipts.length,1);
+    assert.equal(updated.steps[0].signedReceipts[0].receiptId,receipt.receiptId);
+    assert.equal(updated.steps[0].signedReceipts[0].claimStatus,"agent-signed-claim-unverified");
+    assert.equal(updated.steps[0].status,"pending");
+    assert.equal(updated.status,"queued");
+  } finally {
+    if(had) Object.defineProperty(globalThis,"localStorage",{value:original,writable:true,configurable:true});
+    else delete globalThis.localStorage;
+  }
 });
