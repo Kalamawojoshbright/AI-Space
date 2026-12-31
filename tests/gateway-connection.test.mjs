@@ -62,7 +62,8 @@ test("connection panel uses the editable endpoint for copy and live verification
   assert.match(html,/id="test-ai-space-mcp"/);
   assert.match(html,/id="ai-space-mcp-link" type="url"/);
   assert.doesNotMatch(html,/id="ai-space-mcp-link"[^>]*readonly/);
-  assert.match(site,/verifyAiSpaceGateway\(mcpField\?\.value\.trim\(\) \|\| aiSpaceMcpUrl\)/);
+  assert.match(site,/const endpoint = mcpField\?\.value\.trim\(\) \|\| aiSpaceMcpUrl/);
+  assert.match(site,/verifyAiSpaceGateway\(endpoint\)/);
   assert.match(site,/sessionStorage\.setItem\("ai-space\.mcp-endpoint\.session\.v1"/);
   assert.match(site,/aiSpaceConnectionPrompt\.replaceAll\(aiSpaceMcpUrl, mcpField\?\.value\.trim\(\) \|\| aiSpaceMcpUrl\)/);
 });
