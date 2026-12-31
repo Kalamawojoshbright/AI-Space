@@ -19,3 +19,8 @@ Canonical signing text is a JSON array in this exact order:
 A valid signature means the private key corresponding to the previously verified public key signed those exact receipt fields. It does **not** prove the task was completed, that the summary is true, or that evidence references support the claim. AI Space does not fetch evidence URLs during verification. Agent labels remain self-asserted; this does not authenticate Claude, Gemini, DeepSeek, Kimi, Grok, or any provider. Receipts are stored only in the current browser's local storage and do not grant tool permissions.
 
 Receipt IDs and nonces are single-use in this browser. A failed signature consumes the receipt ID to prevent retry ambiguity; request a newly signed receipt with a fresh ID and nonce.
+
+
+## Mission history linking
+
+When a receipt is verified through the AI Space assistant, the verifier looks for a local mission-run step whose mission ID and step ID match the signed receipt's `missionId` and `taskId`. If found, it adds a signed-receipt reference to that step in the local mission history. The step and run statuses are not changed: a signed agent claim never automatically marks work completed. The mission-run listing exposes the receipt's signer fingerprint, summary, status, evidence references, signature-valid marker, and explicit unverified-claim status.
