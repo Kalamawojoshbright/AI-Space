@@ -7,6 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
+import { buildMissionTeamPlan, createMissionTeamRoom } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -113,11 +114,64 @@ export function registerActions(actions) {
 
   actions = trackedRegistry(actions);
   actions.register({
+    name:"plan_mission_collaboration",
+    description:"Create a dependency-aware proposal assigning mission work to specialist roles and optional provider presets. Does not contact providers, dispatch tasks, or verify agent identities.",
+    effect:"read",
+    inputSchema:{type:"object",required:["goal","assignments"],properties:{
+      goal:{type:"string",minLength:3,maxLength:500},
+      assignments:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["title","role","expectedOutput"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
+        role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},
+        provider:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
+        dependsOn:{type:"array",maxItems:11,items:{type:"integer",minimum:0,maximum:11}},
+        expectedOutput:{type:"string",minLength:1,maxLength:240}
+      },additionalProperties:false}}
+    },additionalProperties:false},
+    execute:args=>buildMissionTeamPlan(args)
+  });
+  actions.register({
+    name:"create_team_from_mission_plan",
+    description:"Create a browser-local team room and pending specialist tasks from a validated goal and assignment list. This creates a work board only; it does not dispatch agents, contact providers, start tasks or approve external actions.",
+    effect:"write",
+    inputSchema:{type:"object",required:["goal","assignments"],properties:{
+      goal:{type:"string",minLength:3,maxLength:500},
+      assignments:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["title","role","expectedOutput"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
+        role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},
+        provider:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
+        dependsOn:{type:"array",maxItems:11,items:{type:"integer",minimum:0,maximum:11}},
+        expectedOutput:{type:"string",minLength:1,maxLength:240}
+      },additionalProperties:false}}
+    },additionalProperties:false},
+    execute:args=>createMissionTeamRoom(buildMissionTeamPlan(args))
+  });
+  actions.register({
     name:"assess_mission_execution_plan",
     description:"Run a deterministic, read-only preflight over proposed mission steps. Classifies known tools by risk, flags human approval requirements and blocks unrecognized tools. This does not authorize or execute any action; runtime confirmations remain mandatory.",
     effect:"read",
     inputSchema:{type:"object",required:["steps"],properties:{steps:{type:"array",minItems:1,maxItems:20,items:{type:"object",required:["title","toolName"],properties:{title:{type:"string",minLength:1,maxLength:160},toolName:{type:"string",minLength:1,maxLength:120}},additionalProperties:false}}},additionalProperties:false},
     execute:args=>assessMissionExecutionPlan(args)
+  });
+  actions.register({
+    name:"create_preflighted_mission_run",
+    description:"Create a queued mission run from a preflighted list of exact tool names. Blocks unrecognized tools and stores each step's planned risk and approval requirement. This only saves a plan; it never executes steps or grants permission.",
+    effect:"write",
+    inputSchema:{type:"object",required:["missionId","steps"],properties:{
+      missionId:{type:"string",minLength:1,maxLength:100},
+      steps:{type:"array",minItems:1,maxItems:20,items:{type:"object",required:["title","toolName"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
+        toolName:{type:"string",minLength:1,maxLength:120}
+      },additionalProperties:false}}
+    },additionalProperties:false},
+    execute:args=>{
+      const preflight=assessMissionExecutionPlan({steps:args.steps});
+      if(preflight.status==="blocked-unknown-tools") return {created:false,preflight,message:"Plan blocked: at least one tool is unrecognized. No mission run was saved."};
+      const created=createMissionRun(args.missionId,preflight.steps.map(step=>({
+        title:step.title,toolName:step.toolName,risk:step.risk,approval:step.approval
+      })));
+      return {created,preflight,run:created?listMissionRuns(args.missionId)[0]:null,
+        message:created?"Preflighted plan saved as queued. No step has run; required approvals still apply at execution time.":"Could not save the plan. Check that the mission exists, is active, and has capacity."};
+    }
   });
   actions.register({
     name: "get_agent_directory",
