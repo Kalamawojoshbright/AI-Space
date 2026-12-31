@@ -40,6 +40,7 @@ on:
       - feat/specialist-response-template
       - feat/mcp-verification-evidence
       - feat/in-app-build-progress
+      - feat/secure-real-model-conformance
     paths:
       - "index.html"
       - "README.md"
