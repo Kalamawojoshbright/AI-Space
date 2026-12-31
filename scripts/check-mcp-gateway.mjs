@@ -22,7 +22,7 @@ function validateEndpoint(value) {
     hostname.endsWith(".test") || !hostname.includes(".");
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       url.pathname !== "/mcp" || isIP(hostname) || localHost) {
-    throw new Error("Gateway URL must use HTTPS, a public DNS hostname, no credentials/query/fragment, and end exactly in /mcp.");
+    throw new Error("Gateway URL must be HTTPS, use a public DNS hostname, contain no credentials/query/fragment, and end exactly in /mcp.");
   }
   return url.href;
 }
