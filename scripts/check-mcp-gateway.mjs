@@ -100,7 +100,7 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
   if (capabilities.mcpAvailable !== true || capabilities.mcpEndpoint !== endpoint ||
       capabilities.connectionMode !== "public-read-only-discovery" ||
       !capabilities.limitations?.some(item => item.includes("private browser workspace")) ||
-      !capabilities.limitations?.some(item => item.includes("write-capable"))) {
+      !capabilities.limitations?.some(item => item.includes("changes external systems"))) {
     throw new Error("Capabilities tool does not confirm live availability and the read-only boundary.");
   }
 
