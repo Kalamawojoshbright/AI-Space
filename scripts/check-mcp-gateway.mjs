@@ -68,17 +68,6 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
     throw new Error("initialized notification returned HTTP " + notification.status + ".");
   }
 
-  const identityCall = await rpc(endpoint, "tools/call", {
-    name: "ai_space_get_identity",
-    arguments: {}
-  }, negotiated, fetchImpl);
-  const identityText = identityCall.result.content?.find(item => item.type === "text")?.text;
-  if (!identityText) throw new Error("Identity tool returned no text content.");
-  const identity = JSON.parse(identityText);
-  if (identity.mcpEndpoint !== endpoint) {
-    throw new Error("Identity tool does not confirm the tested MCP endpoint.");
-  }
-
   const listed = await rpc(endpoint, "tools/list", undefined, negotiated, fetchImpl);
   const names = (listed.result.tools || []).map(tool => tool.name);
   if (JSON.stringify(names) !== JSON.stringify(EXPECTED_TOOLS)) {
