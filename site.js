@@ -66,12 +66,14 @@ const HISTORY_KEY = "ai-space.inspection-history.v1";
 
 const aiSpaceNetworkUrl = new URL("./ai_space.network.json", window.location.href).href;
 const aiSpaceManifestUrl = new URL("./agent-manifest.json", window.location.href).href;
+const aiSpaceProviderGuideUrl = new URL("./docs/ai-client-connections.md", window.location.href).href;
 // This separately deployed Cloudflare Worker exposes public, read-only MCP discovery.
 // It does not grant access to the visitor's private browser session or GitHub account.
 const aiSpaceMcpUrl = "https://ai-space-connection-gateway.ugaecho.workers.dev/mcp";
 const aiSpaceConnectionPrompt = [
   "Connect to AI Space using the connection method your client actually supports.",
   "REMOTE MCP (preferred when supported): " + aiSpaceMcpUrl,
+  "Provider-specific setup and regional limits: " + aiSpaceProviderGuideUrl,
   "Add that exact URL as a remote MCP server over Streamable HTTP, approve it, then call ai_space_get_identity, ai_space_get_capabilities and ai_space_get_connection_guide.",
   "The MCP gateway is public and read-only. It provides discovery information; it does not expose this visitor's private AI Space session, grant GitHub write access or create a live chat with another AI.",
   "OPEN AGENTIC WEB alternative:",
