@@ -66,7 +66,7 @@ test("materializes a validated plan as pending tasks with dependency handoff rul
     assert.equal(room.tasks.length,4);
     assert.ok(room.tasks.every(task=>task.status==="pending"));
     assert.match(room.tasks[2].description,/Dependencies: team-step-2/);
-    assert.match(room.tasks[2].description,/do not begin until all dependency tasks are completed/);
+    assert.match(room.tasks[2].description,/blocks this task from starting until every dependency is completed/);
     assert.equal(room.tasks[2].assignedTo,"builder");
     assert.equal(room.messages[0].kind,"plan-created");
     const firstTask = result.tasks[0].taskId;
