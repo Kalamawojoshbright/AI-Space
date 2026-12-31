@@ -138,6 +138,7 @@ test("assistant manifest exposes discovery tools but not arbitrary website fetch
     : "{}");
   assert.ok(manifest.actions.agentTools.includes("get_agent_directory"));
   assert.ok(manifest.actions.agentTools.includes("assess_mission_execution_plan"));
+  assert.ok(manifest.actions.agentTools.includes("create_preflighted_mission_run"));
   assert.equal(manifest.actions.agentTools.some(name => /fetch_any_url|arbitrary_fetch/i.test(name)), false);
 });
 
