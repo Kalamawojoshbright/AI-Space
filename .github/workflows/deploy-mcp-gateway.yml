@@ -7,6 +7,10 @@ on:
         description: Type DEPLOY to publish the public read-only MCP gateway
         required: true
         type: string
+      endpoint:
+        description: Optional exact Worker URL ending in /mcp for immediate live verification; leave blank to verify later
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -43,6 +47,16 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: gateway
           command: deploy
+
+      - name: Verify deployed MCP gateway over HTTPS
+        if: ${{ inputs.endpoint != '' }}
+        env:
+          AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
+        run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
+
+      - name: Explain manual verification fallback
+        if: ${{ inputs.endpoint == '' }}
+        run: echo "::notice::Deployment finished. Run 'Verify AI Space public MCP gateway' with the Worker URL printed in the deployment log.";
 
       - name: Verify deployed MCP gateway over HTTPS
         env:
