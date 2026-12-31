@@ -92,7 +92,8 @@ export class McpClient {
     const result = await this._rpc("tools/call", { name, arguments: args || {} }, { parentSpan });
     const parts = (result?.content || []).map((c) => (c.type === "text" ? c.text : JSON.stringify(c)));
     const text = parts.join("\n");
-    return result?.isError ? `MCP tool error: ${text}` : text;
+    if (result?.isError) throw new Error("MCP tool reported an execution error: " + text.slice(0, 1000));
+    return text;
   }
 }
 
