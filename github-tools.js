@@ -175,6 +175,17 @@ function validateMissionComment(body) {
   return message;
 }
 
+async function readBoundedMissionComments(root, prNumber) {
+  const first = await githubRequest(root + "/issues/" + prNumber + "/comments?per_page=100");
+  if (!Array.isArray(first) || first.length > 100) throw new Error("Mission comment history could not be read as a bounded list.");
+  if (first.length === 100) {
+    const next = await githubRequest(root + "/issues/" + prNumber + "/comments?per_page=100&page=2");
+    if (!Array.isArray(next)) throw new Error("Mission comment history pagination could not be verified.");
+    if (next.length) throw new Error("Mission channel exceeds the 100-comment verification window; start a fresh PR for a new mission instead of silently truncating history.");
+  }
+  return first;
+}
+
 function readMissionCommentLog(comments, mission, allowedAuthors, roleAccounts) {
   if (!Array.isArray(comments) || comments.length > 100) throw new Error("Mission comment batch must contain at most 100 comments.");
   if (typeof mission !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(mission) ||
@@ -540,7 +551,7 @@ export function registerGitHubActions(actions) {
       if (!pr?.number || pr.number !== config.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm the configured open pull request.");
       const message = validateMissionComment(args.body);
       if (message.mission !== config.mission_id) throw new Error("Mission message does not match the configured mission ID.");
-      const existingComments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=100");
+      const existingComments = await readBoundedMissionComments(root, config.pr_number);
       const existingLog = readMissionCommentLog(existingComments || [], config.mission_id, config.allowed_authors, config.role_accounts);
       if (existingLog.accepted.some(item => item.id === message.id)) throw new Error("Mission message ID has already been used.");
       if (message.re) {
@@ -584,7 +595,7 @@ export function registerGitHubActions(actions) {
       const root = repoPath(config.owner, config.repo);
       const pr = await githubRequest(root + "/pulls/" + config.pr_number);
       if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
-      const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + (args.limit || 100));
+      const comments = args.limit === 100 || !args.limit ? await readBoundedMissionComments(root, config.pr_number) : await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=" + args.limit);
       return readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
     }
   });
@@ -612,7 +623,7 @@ export function registerGitHubActions(actions) {
       while (true) {
         const pr = await githubRequest(root + "/pulls/" + config.pr_number);
         if (!pr?.number || pr.number !== config.pr_number) throw new Error("GitHub did not confirm the configured pull request.");
-        const comments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=100");
+        const comments = await readBoundedMissionComments(root, config.pr_number);
         const log = readMissionCommentLog(comments || [], config.mission_id, config.allowed_authors, config.role_accounts);
         const parent = log.accepted.find(message => message.id === args.reply_to);
         if (!parent) throw new Error("The reply_to message was not found in the validated mission log.");
