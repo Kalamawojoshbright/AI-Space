@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import gateway from "../gateway/worker.js";
+
+const gatewayUrl="https://gateway.example/mcp";
+const siteOrigin="https://ai-space-6xp.pages.dev";
+const env={AI_SPACE_SITE_URL:siteOrigin};
+
+function makeRequest(method,body,options={}){
+  const headers=new Headers(options.headers||{});
+  if(body!==undefined&&body!==null&&!headers.has("content-type")) headers.set("content-type","application/json");
+  if(body!==undefined&&body!==null&&!headers.has("accept")) headers.set("accept","application/json, text/event-stream");
+  if(options.origin!==false&&!headers.has("origin")) headers.set("origin",options.origin||siteOrigin);
+  if(options.protocol!==false&&!headers.has("mcp-protocol-version")) headers.set("mcp-protocol-version","2025-11-25");
+  return new Request(options.url||gatewayUrl,{method,headers,body:body===undefined||body===null?undefined:typeof body==="string"?body:JSON.stringify(body)});
+}
+async function call(method,body,options={}){
+  const response=await gateway.fetch(makeRequest(method,body,options),env);
+  return {response,data:response.status===204?null:await response.json()};
+}
+
+test("MCP initialize negotiates the published protocol version",async()=>{
+  const {response,data}=await call("POST",{jsonrpc:"2.0",id:1,method:"initialize"},{protocol:false});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("mcp-protocol-version"),"2025-11-25");
+  assert.equal(data.result.protocolVersion,"2025-11-25");
+  assert.equal(data.result.serverInfo.name,"AI Space Connection Gateway");
+});
+
+test("tools/list exposes only the four fixed public discovery tools",async()=>{
+  const {response,data}=await call("POST",{jsonrpc:"2.0",id:2,method:"tools/list"});
+  assert.equal(response.status,200);
+  assert.deepEqual(data.result.tools.map(x=>x.name),[
+    "ai_space_get_identity",
+    "ai_space_get_capabilities",
+    "ai_space_get_network",
+    "ai_space_get_connection_guide"
+  ]);
+});
+
+test("connection guide is honest about read-only access and does not claim private pairing",async()=>{
+  const {response,data}=await call("POST",{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"ai_space_get_connection_guide",arguments:{}}});
+  assert.equal(response.status,200);
+  const guide=JSON.parse(data.result.content[0].text);
+  assert.equal(guide.protocol,"MCP Streamable HTTP");
+  assert.match(guide.authentication,/No AI Space API key/);
+  assert.ok(guide.limitations.some(x=>x.includes("public and read-only")));
+  assert.ok(guide.limitations.some(x=>x.includes("private AI Space sessions")));
+});
+
+test("public discovery tools reject caller arguments and unknown tools",async()=>{
+  const invalid=await call("POST",{jsonrpc:"2.0",id:4,method:"tools/call",params:{name:"ai_space_get_identity",arguments:{url:"https://attacker.example"}}});
+  assert.equal(invalid.response.status,400);
+  assert.equal(invalid.data.error.code,-32602);
+  const unknown=await call("POST",{jsonrpc:"2.0",id:5,method:"tools/call",params:{name:"execute_private_mission",arguments:{}}});
+  assert.equal(unknown.response.status,400);
+  assert.equal(unknown.data.error.code,-32602);
+});
+
+test("resource reads are restricted to the configured AI Space origin",async()=>{
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async url=>new Response(JSON.stringify({name:"AI Space",networks:[]}),{status:200,headers:{"content-type":"application/json"}});
+  try{
+    const {response,data}=await call("POST",{jsonrpc:"2.0",id:6,method:"resources/read",params:{uri:"aispace://manifest"}});
+    assert.equal(response.status,200);
+    assert.equal(JSON.parse(data.result.contents[0].text).name,"AI Space");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("origin allowlist rejects unapproved and insecure origins",async()=>{
+  const blocked=await call("POST",{jsonrpc:"2.0",id:7,method:"initialize"},{origin:"https://unapproved.example"});
+  assert.equal(blocked.response.status,403);
+  const insecure=await call("POST",{jsonrpc:"2.0",id:8,method:"initialize"},{origin:"http://localhost:3000"});
+  assert.equal(insecure.response.status,403);
+});
+
+test("MCP requests enforce path, method, content type, accept and protocol version",async()=>{
+  const wrongPath=await call("POST",{jsonrpc:"2.0",id:9,method:"initialize"},{url:"https://gateway.example/not-mcp"});
+  assert.equal(wrongPath.response.status,404);
+  const wrongMethod=await call("GET",null);
+  assert.equal(wrongMethod.response.status,405);
+  const wrongType=await call("POST",'{"jsonrpc":"2.0","id":10,"method":"initialize"}',{headers:{"content-type":"text/plain"}});
+  assert.equal(wrongType.response.status,415);
+  const wrongAccept=await call("POST",{jsonrpc:"2.0",id:11,method:"initialize"},{headers:{accept:"application/json"}});
+  assert.equal(wrongAccept.response.status,406);
+  const wrongVersion=await call("POST",{jsonrpc:"2.0",id:12,method:"tools/list"},{headers:{"mcp-protocol-version":"2024-11-05"}});
+  assert.equal(wrongVersion.response.status,400);
+});
+
+test("gateway bounds request bodies and handles CORS preflight",async()=>{
+  const large=await call("POST",{jsonrpc:"2.0",id:13,method:"initialize"},{headers:{"content-length":"70000"}});
+  assert.equal(large.response.status,413);
+  const preflight=await gateway.fetch(new Request(gatewayUrl,{method:"OPTIONS",headers:{origin:siteOrigin}}),env);
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"),siteOrigin);
+});

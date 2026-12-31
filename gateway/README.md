@@ -41,3 +41,13 @@ This first gateway is deliberately public and read-only. It does not provide a w
 The worker rejects insecure/local browser origins and origins outside the exact configured allowlist (`ALLOWED_ORIGINS`, the Worker origin and the configured site origin). It bounds streamed request and fetched-asset bodies, restricts fetched assets to the configured AI Space origin, and does not accept caller-supplied fetch URLs. Origin checks are a browser CORS boundary, **not authentication**: requests without an `Origin` header can still reach the public read-only endpoint. Keep the public surface read-only until a separately reviewed authentication and authorization design is implemented. The identity and connection guide advertise the Worker's own `/mcp` URL, not the static website URL.
 
 For the asynchronous GitHub PR-comment mission-channel MVP, see [collaboration/README](../docs/collaboration/README.md). The mission channel is not part of this public gateway and does not make it write-capable.
+
+## Automated protocol tests
+
+From the repository root, run:
+
+```bash
+node --test tests/gateway-worker.test.mjs
+```
+
+The tests exercise protocol negotiation, the fixed read-only tool list, argument rejection, connection-guide trust boundaries, resource reads, origin allowlisting, HTTP method/content negotiation, request-size bounds and CORS preflight. They use a local mocked asset fetch; they do not replace a live Cloudflare deployment test or a real Claude/Gemini MCP client handshake.
