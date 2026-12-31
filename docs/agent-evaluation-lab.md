@@ -9,6 +9,7 @@ The Evaluation Lab runs small, repeatable, blind comparisons between two to four
 4. Paste each response once with `evaluation_submit_response`. Reviews are blocked until every candidate has submitted.
 5. Review candidate aliases using `evaluation_review_response`: score every rubric criterion 0 (not met), 1 (partly met) or 2 (met), and explain the reasoning.
 6. Read the session with `evaluation_get_session`.
+7. Only after all reviews are complete, call `evaluation_reveal_results` to reveal the candidate-label mapping and compare scores within that one benchmark session.
 
 ## Boundaries
 - Candidate labels are visitor-supplied, not authenticated provider identities.
