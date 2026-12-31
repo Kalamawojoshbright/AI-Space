@@ -120,6 +120,7 @@ test("MCP specialist dispatch validates exact task and records the result as unv
 });
 
 test("MCP specialist dispatch refuses tasks whose dependencies are incomplete",async()=>{
+  mockMcp();
   await connectMcpServer("https://mcp.example.com/mcp");
   const room=createTeamRoom("Dependency gate");
   const first=assignTeamTask(room.id,"First","Research","researcher");
