@@ -382,6 +382,20 @@ body{
 
 
 /* Mission Control — local goal tracking */
+.build-progress-board{margin:22px 0 30px;padding:22px;border:1px solid #31516a;border-radius:16px;background:linear-gradient(135deg,rgba(16,43,61,.94),rgba(9,23,38,.96))}
+.build-progress-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.build-progress-item{min-width:0;padding:14px;border:1px solid #29445b;border-radius:11px;background:#0a1726}
+.build-progress-item strong{display:block;margin:9px 0 5px;font-size:12px}
+.build-progress-item p{margin:0;color:#a8bbce;font-size:10px;line-height:1.55}
+.build-progress-state{display:inline-flex;border:1px solid #45617b;border-radius:99px;padding:4px 7px;font-size:8px;font-weight:800;letter-spacing:.07em}
+.build-progress-state.is-done{color:var(--good);border-color:#64d9a555}
+.build-progress-state.is-blocked{color:var(--warn);border-color:#f4c36f66}
+.build-progress-state.is-next{color:var(--cyan);border-color:#5eead455}
+.build-progress-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.build-progress-links a{font-size:10px;color:var(--cyan);text-decoration:none}
+.build-progress-links a:hover{text-decoration:underline}
+@media(max-width:760px){.build-progress-board{padding:15px}.build-progress-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){.build-progress-grid{grid-template-columns:1fr}}
 .mission-board{margin:22px 0 30px;padding:22px;border:1px solid #31516a;border-radius:16px;background:linear-gradient(135deg,rgba(16,43,61,.94),rgba(9,23,38,.96))}
 .mission-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .mission-heading h2{font-size:21px;letter-spacing:-.035em;margin:0 0 5px}

@@ -53,6 +53,24 @@
         </article>
       </div>
 
+      <section class="build-progress-board" aria-labelledby="build-progress-title">
+        <div class="mission-heading">
+          <div><p class="eyebrow">TRANSPARENT DEVELOPMENT LOG</p><h2 id="build-progress-title">AI Space build progress</h2><p>See what has been built, what has passed checks, and what still needs real-world verification. A preview or passing test is not the same as a production connection.</p></div>
+          <span class="count-chip">LIVE STATUS</span>
+        </div>
+        <div class="build-progress-grid">
+          <article class="build-progress-item"><span class="build-progress-state is-done">BUILT · TESTED</span><strong>Agent discovery foundation</strong><p>Public agent network and manifest, inspection tools and capability descriptions.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-done">BUILT · GUARDED</span><strong>Team missions and handoffs</strong><p>Task-specific external AI handoff templates, response validation and operator review before tasks can complete.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-done">BUILT · PREVIEW</span><strong>Provider readiness guide</strong><p>Claude, Gemini, DeepSeek, Kimi and Grok setup paths, with unconnected status shown honestly.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-done">BUILT · PREVIEW</span><strong>MCP connection evidence</strong><p>Manual gateway test outcomes are recorded locally with endpoint origin and duration, without storing secrets or chat content.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-blocked">BLOCKED · NEEDS FIX</span><strong>Cloudflare Worker build</strong><p>The Pages preview builds, but the separate Cloudflare Workers Builds check still fails. Gateway production deployment is not confirmed.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-done">STAGE 1 · PASS</span><strong>Official competition conformance</strong><p>Stage 1 conformance passed across 28 checks on the live preview. The model-acceptance check is informational because no test key was set; model acceptance is still unverified.</p></article>
+          <article class="build-progress-item"><span class="build-progress-state is-next">NEXT · NOT VERIFIED</span><strong>Real external AI connection</strong><p>Still need a deployed gateway and a successful handshake from a supported external MCP client. No provider is marked connected yet.</p></article>
+        </div>
+        <div class="build-progress-links"><a href="https://github.com/Kalamawojoshbright/AI-Space/pull/54" target="_blank" rel="noopener noreferrer">Review latest implementation PR ↗</a><a href="https://github.com/Kalamawojoshbright/AI-Space/actions" target="_blank" rel="noopener noreferrer">View automated test runs ↗</a><a href="https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53034904693/artifacts/18357823116">Download Stage 1 conformance report ↗</a></div>
+        <p class="mission-privacy">This board reports repository and preview evidence. It does not claim that draft PRs are merged, that the production app has changed, or that an external AI provider is connected.</p>
+      </section>
+
       <section class="mission-board" aria-labelledby="mission-board-title">
         <div class="mission-heading">
           <div><p class="eyebrow">YOUR ACTIVE WORK</p><h2 id="mission-board-title">Mission Control</h2><p>Track goals and evidence-backed runs across sessions. AI Space updates steps when it actually executes tools; it never pretends to run in the background.</p></div>

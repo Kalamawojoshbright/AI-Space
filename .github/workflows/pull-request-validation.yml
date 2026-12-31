@@ -2,7 +2,7 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui, feat/provider-connection-readiness, feat/specialist-response-template, feat/mcp-verification-evidence]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui, feat/provider-connection-readiness, feat/specialist-response-template, feat/mcp-verification-evidence, feat/in-app-build-progress]
   pull_request:
     branches:
       - main
@@ -39,6 +39,7 @@ on:
       - feat/team-room-operator-review-ui
       - feat/specialist-response-template
       - feat/mcp-verification-evidence
+      - feat/in-app-build-progress
     paths:
       - "index.html"
       - "README.md"
@@ -104,3 +105,52 @@ jobs:
           path: _site/
           include-hidden-files: true
           retention-days: 7
+
+  preview-conformance:
+    if: github.event_name == 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install Google Chrome with the system sandbox
+        run: |
+          wget --quiet https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --output-document=/tmp/google-chrome.deb
+          sudo apt-get update
+          sudo apt-get install --yes /tmp/google-chrome.deb
+          echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Wait for this branch's Cloudflare Pages preview
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')
+          TARGET_URL="https://${BRANCH_SLUG}.ai-space-6xp.pages.dev/"
+          echo "Checking preview: $TARGET_URL"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "${TARGET_URL}agent-manifest.json" --output /tmp/agent-manifest.json; then
+              echo "TARGET_URL=$TARGET_URL" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "Waiting for Pages preview (attempt $attempt/30)…"
+            sleep 10
+          done
+          echo "Cloudflare Pages preview was not reachable after five minutes." >&2
+          exit 1
+      - name: Run official Open Agentic Web conformance check on the preview
+        run: |
+          set -o pipefail
+          node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-preview-report.json
+      - name: Save preview conformance report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-space-preview-conformance-report
+          path: conformance-preview-report.json
+          if-no-files-found: warn
+          retention-days: 30
