@@ -240,10 +240,13 @@ $("#agent-proof-issue")?.addEventListener("click",()=>{
     if(prompt) prompt.value = [
       "AI Space external-agent key-possession test.",
       "Please run this in a Node.js 22 environment using Web Crypto. If you cannot execute code, say so and do not invent a signature.",
-      "Generate a P-256 ECDSA key pair. Keep the private key only in this session/runtime; do not return it or expose its JWK.",
-      "Sign the exact UTF-8 message shown in the challenge JSON below with ECDSA/SHA-256.",
-      "Return JSON only with publicKeyJwk (the public key JWK) and signature (64-byte signature encoded as unpadded base64url).",
-      "Keep the same private key available in this session for a later AI Space mission-receipt signing request.",
+      "Run this Node.js code with top-level await. Keep pair.privateKey only in this session/runtime; do not return it or expose its JWK.",
+      "import { webcrypto } from 'node:crypto';",
+      "const pair = await webcrypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);",
+      "const publicKeyJwk = await webcrypto.subtle.exportKey('jwk',pair.publicKey);",
+      "const bytes = await webcrypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,new TextEncoder().encode(challenge.message));",
+      "const signature = Buffer.from(bytes).toString('base64url');",
+      "Return JSON only: {publicKeyJwk,signature}. Keep pair.privateKey available in this same session for a later AI Space mission-receipt signing request.",
       "Challenge JSON:",
       JSON.stringify(challenge)
     ].join("\n");
