@@ -114,3 +114,14 @@ test("team backup merge is idempotent and malformed replacement is atomic",()=>{
   assert.equal(listTeamRooms()[0].id,room.id);
   assert.throws(()=>importTeamBackup({backup:"not-json"}),/valid JSON/);
 });
+
+test("team backup import rejects cyclic task dependencies",()=>{
+  const room=createTeamRoom("Reject cyclic imported dependencies");
+  const first=assignTeamTask(room.id,"First","A","architect");
+  const second=assignTeamTask(room.id,"Second","B","builder",[first.id]);
+  const payload=JSON.parse(exportTeamBackup().backup);
+  payload.rooms[0].tasks[0].dependsOn=[second.id];
+  assert.equal(importTeamBackup({backup:JSON.stringify(payload)}).skipped,1);
+  assert.equal(listTeamRooms().length,1);
+  assert.equal(readTeamRoom(room.id).tasks[0].dependsOn.length,0);
+});
