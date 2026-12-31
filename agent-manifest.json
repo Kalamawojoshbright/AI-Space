@@ -107,6 +107,7 @@
     "agentTools": [
       "mcp_connection_status",
       "mcp_list_tools",
+      "mcp_recommend_tools_for_specialist",
       "mcp_call_tool",
       "mcp_prepare_specialist_dispatch",
       "mcp_dispatch_specialist_task",
