@@ -53,7 +53,7 @@ import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpC
 import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
-import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
+import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
@@ -371,6 +371,51 @@ function renderTeamBoard() {
     if(task.description) item.append(make("p","",task.description));
     if(task.dependsOn.length) item.append(make("small","team-task-dependencies","Depends on: "+task.dependsOn.join(", ")));
     if(task.result) item.append(make("p","",task.result));
+    if(task.status==="blocked" && task.result.startsWith("UNVERIFIED EXTERNAL RESPONSE")) {
+      const review=make("details","mission-handoff mission-review");
+      const heading=make("summary","","Operator evidence review · approval required");
+      const guidance=make("p","mission-handoff-note","Inspect the submitted files, commits and test evidence independently. Approval records your local decision; it does not authenticate the reviewer or prove the external claims.");
+      const notesLabel=make("label","mission-handoff-label","Evidence inspected and reason for decision");
+      const notes=make("textarea","mission-handoff-response");
+      notes.rows=4;
+      notes.maxLength=1000;
+      notes.placeholder="Describe the files, commit, tests or other evidence you checked, and why you accept or reject the response.";
+      const acknowledgeLabel=make("label","mission-review-acknowledge","I have independently reviewed the evidence and understand this is a self-attested local decision.");
+      const acknowledge=make("input","");
+      acknowledge.type="checkbox";
+      acknowledgeLabel.prepend(acknowledge);
+      const status=make("p","mission-handoff-status","No operator decision recorded.");
+      status.setAttribute("role","status");
+      status.setAttribute("aria-live","polite");
+      const controls=make("div","agent-proof-controls");
+      for(const decision of ["approve","reject"]) {
+        const action=make("button",decision==="approve"?"button primary":"quiet-button",decision==="approve"?"Approve reviewed response":"Reject and keep blocked");
+        action.type="button";
+        action.addEventListener("click",()=>{
+          if(!acknowledge.checked || !notes.value.trim()) {
+            status.textContent="Tick the acknowledgement and record what evidence you inspected before deciding.";
+            return;
+          }
+          action.disabled=true;
+          try {
+            const result=reviewImportedSpecialistResponse({
+              roomId:detail.id,taskId:task.id,decision,
+              reviewNotes:notes.value.trim(),operatorAcknowledged:true
+            });
+            status.textContent=result.decision==="approve"
+              ?"Approved locally. Task completed; dependent work may now proceed. Reviewer identity and external claims remain independently unverified."
+              :"Rejected. The task remains blocked; dependent work stays locked.";
+            renderTeamBoard();
+          } catch(error) {
+            status.textContent=String(error?.message||error).slice(0,240);
+            action.disabled=false;
+          }
+        });
+        controls.append(action);
+      }
+      review.append(heading,guidance,notesLabel,notes,acknowledgeLabel,controls,status);
+      item.append(review);
+    }
     if(["pending","blocked"].includes(task.status)) {
       const handoff=make("details","mission-handoff");
       const summary=make("summary","","External AI handoff · "+task.assignedTo);
@@ -419,36 +464,23 @@ function renderTeamBoard() {
       });
       record.addEventListener("click",()=>{
         if(!checked) return;
-        const summaryText=checked.summary;
-        const evidenceText=checked.evidence;
-        const fileList=checked.files;
-        if(checked.status==="completed") {
-          if(task.status!=="running" && !updateTeamTask(detail.id,task.id,"running")) {
-            status.textContent="Could not start this task. Refresh and check its dependencies.";
-            return;
-          }
-          const artifact=submitTeamArtifact(detail.id,task.assignedTo,summaryText,fileList,evidenceText);
-          if(!artifact) {
-            status.textContent="Could not save the contribution. The task remains in progress.";
-            return;
-          }
-          postTeamMessage(detail.id,task.assignedTo,"external-handoff","External AI response pasted by visitor. Schema and task match only; claims remain unverified.");
-          if(!updateTeamTask(detail.id,task.id,"completed","Self-reported external result (unverified): "+summaryText)) {
-            status.textContent="Contribution saved, but task status could not be updated. Refresh to inspect the room.";
-            renderTeamBoard();
-            return;
-          }
-          status.textContent="Saved as a self-reported contribution. The task is marked submitted, not independently verified.";
-        } else {
-          if(task.status!=="blocked" && !updateTeamTask(detail.id,task.id,"blocked","External specialist reported a blocker: "+summaryText)) {
-            status.textContent="Could not record the blocker. Refresh and try again.";
-            return;
-          }
-          postTeamMessage(detail.id,task.assignedTo,"external-handoff","External AI reported a blocker: "+summaryText);
-          status.textContent="Blocker recorded. No work is marked complete.";
+        try {
+          const imported=importSpecialistHandoffResponse({
+            roomId:detail.id,taskId:task.id,role:task.assignedTo,
+            response:{
+              protocol:checked.protocol,roomId:checked.roomId,taskId:checked.taskId,
+              role:checked.role,status:checked.status,summary:checked.summary,
+              files:checked.files,evidence:checked.evidence
+            }
+          });
+          status.textContent=imported.claimStatus==="unverified"
+            ?"Imported safely. The task is BLOCKED until you inspect its evidence and use the operator review below."
+            :"Response imported for review.";
+          record.disabled=true;
+          renderTeamBoard();
+        } catch(error) {
+          status.textContent="Import failed: "+String(error?.message||error).slice(0,220);
         }
-        record.disabled=true;
-        renderTeamBoard();
       });
       handoff.append(summary,intro,copy,prompt,responseLabel,response,validate,record,status);
       item.append(handoff);
