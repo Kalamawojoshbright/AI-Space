@@ -15,6 +15,7 @@ node --check compatibility-lab.js
 node --check integration-ledger.js
 node --check integration-checks.js
 node --check agent-identity.js
+node --check mission-receipts.js
 node --check browser-extension/service-worker.js
 node --check browser-extension/popup.js
 node --check browser-extension/bridge.js
