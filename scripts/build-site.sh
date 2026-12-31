@@ -25,6 +25,7 @@ node --check browser-extension/popup.js
 node --check browser-extension/bridge.js
 node --check scripts/watch-directory.mjs
 node --check scripts/check-mcp-gateway.mjs
+node --check skills/agentify-website/runtime/mcp.js
 node --test tests/*.test.mjs
 
 PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
