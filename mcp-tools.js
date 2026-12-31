@@ -188,11 +188,80 @@ export async function recommendMcpToolsForTask({role,task_title="",task_descript
   };
 }
 
+const SCHEMA_KEYWORDS = new Set([
+  "type","title","description","properties","required","additionalProperties","items",
+  "enum","const","minimum","maximum","exclusiveMinimum","exclusiveMaximum",
+  "minLength","maxLength","minItems","maxItems","minProperties","maxProperties"
+]);
+const UNSUPPORTED_SCHEMA_KEYWORDS = new Set([
+  "$ref","$dynamicRef","allOf","anyOf","oneOf","not","if","then","else",
+  "pattern","patternProperties","propertyNames","contains","dependentSchemas",
+  "unevaluatedProperties","unevaluatedItems"
+]);
+function schemaTypeMatches(value,type) {
+  if(Array.isArray(type)) return type.some(item=>schemaTypeMatches(value,item));
+  if(type==="object") return !!value && typeof value==="object" && !Array.isArray(value);
+  if(type==="array") return Array.isArray(value);
+  if(type==="integer") return Number.isInteger(value);
+  if(type==="number") return typeof value==="number" && Number.isFinite(value);
+  if(type==="string") return typeof value==="string";
+  if(type==="boolean") return typeof value==="boolean";
+  if(type==="null") return value===null;
+  return true;
+}
+export function validateMcpToolArguments(args,schema) {
+  if(!args || typeof args!=="object" || Array.isArray(args)) return {valid:false,errors:["Arguments must be a JSON object."],unsupportedKeywords:[]};
+  if(!schema || typeof schema!=="object" || Array.isArray(schema)) return {valid:false,errors:["The MCP tool published an invalid input schema."],unsupportedKeywords:[]};
+  const errors=[],unsupported=new Set();
+  const walk=(value,node,path,depth=0)=>{
+    if(!node || typeof node!=="object" || Array.isArray(node)) {errors.push(path+": invalid schema node");return;}
+    if(depth>8){errors.push(path+": schema nesting exceeds the supported depth");return;}
+    for(const key of Object.keys(node)) {
+      if(UNSUPPORTED_SCHEMA_KEYWORDS.has(key)) unsupported.add(key);
+      else if(!SCHEMA_KEYWORDS.has(key) && !["$schema","$id","$comment","default","examples","deprecated","readOnly","writeOnly"].includes(key)) unsupported.add(key);
+    }
+    if(node.type && !schemaTypeMatches(value,node.type)) {errors.push(path+": expected "+(Array.isArray(node.type)?node.type.join(" or "):node.type));return;}
+    if(Array.isArray(node.enum) && !node.enum.some(item=>JSON.stringify(item)===JSON.stringify(value))) errors.push(path+": value is not in the allowed enum");
+    if(Object.hasOwn(node,"const") && JSON.stringify(node.const)!==JSON.stringify(value)) errors.push(path+": value does not match the required constant");
+    if(typeof value==="string") {
+      if(Number.isInteger(node.minLength)&&value.length<node.minLength) errors.push(path+": string is shorter than minLength");
+      if(Number.isInteger(node.maxLength)&&value.length>node.maxLength) errors.push(path+": string exceeds maxLength");
+    }
+    if(typeof value==="number"&&Number.isFinite(value)) {
+      if(typeof node.minimum==="number"&&value<node.minimum) errors.push(path+": number is below minimum");
+      if(typeof node.maximum==="number"&&value>node.maximum) errors.push(path+": number exceeds maximum");
+      if(typeof node.exclusiveMinimum==="number"&&value<=node.exclusiveMinimum) errors.push(path+": number must exceed exclusiveMinimum");
+      if(typeof node.exclusiveMaximum==="number"&&value>=node.exclusiveMaximum) errors.push(path+": number must be below exclusiveMaximum");
+    }
+    if(Array.isArray(value)) {
+      if(Number.isInteger(node.minItems)&&value.length<node.minItems) errors.push(path+": array has too few items");
+      if(Number.isInteger(node.maxItems)&&value.length>node.maxItems) errors.push(path+": array has too many items");
+      if(node.items&&typeof node.items==="object") value.slice(0,100).forEach((item,i)=>walk(item,node.items,path+"["+i+"]",depth+1));
+    }
+    if(value&&typeof value==="object"&&!Array.isArray(value)) {
+      const keys=Object.keys(value);
+      if(Number.isInteger(node.minProperties)&&keys.length<node.minProperties) errors.push(path+": object has too few properties");
+      if(Number.isInteger(node.maxProperties)&&keys.length>node.maxProperties) errors.push(path+": object has too many properties");
+      for(const key of node.required||[]) if(!Object.hasOwn(value,key)) errors.push(path+"."+key+": required property is missing");
+      const properties=node.properties&&typeof node.properties==="object"?node.properties:{};
+      for(const [key,item] of Object.entries(value)) {
+        if(Object.hasOwn(properties,key)) walk(item,properties[key],path+"."+key,depth+1);
+        else if(node.additionalProperties===false) errors.push(path+"."+key+": additional property is not allowed");
+        else if(node.additionalProperties&&typeof node.additionalProperties==="object") walk(item,node.additionalProperties,path+"."+key,depth+1);
+      }
+    }
+  };
+  walk(args,schema,"arguments");
+  return {valid:errors.length===0,errors:errors.slice(0,30),unsupportedKeywords:[...unsupported].slice(0,20),validationMode:"supported-json-schema-subset"};
+}
+
 async function callTool(toolName,args) {
   if (typeof toolName !== "string" || !/^[A-Za-z0-9_.-]{1,128}$/.test(toolName)) throw new Error("Invalid MCP tool name.");
   const tools = await listTools();
   const tool = tools.find(item=>item.name===toolName);
   if (!tool) throw new Error("That tool is not published by the connected MCP server.");
+  const validation=validateMcpToolArguments(args || {},tool.inputSchema || {type:"object",properties:{}});
+  if(!validation.valid) throw new Error("MCP tool arguments do not match the published input schema: "+validation.errors.join("; ").slice(0,1200));
   const result = await clientFor(readConfig()).callTool(toolName,args || {});
   return String(result || "").slice(0,18000);
 }
