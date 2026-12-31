@@ -94,3 +94,30 @@ test("gateway bounds request bodies and handles CORS preflight",async()=>{
   assert.equal(preflight.status,204);
   assert.equal(preflight.headers.get("access-control-allow-origin"),siteOrigin);
 });
+
+test("origin guard blocks loopback, private, link-local, shared and local IPv6 ranges",async()=>{
+  const origins=[
+    "https://127.0.0.2",
+    "https://127.1",
+    "https://localhost.",
+    "https://service.internal.",
+    "https://169.254.169.254",
+    "https://172.31.4.5",
+    "https://100.64.0.1",
+    "https://[::1]",
+    "https://[fd00::1]",
+    "https://[fe80::1]",
+    "https://[::ffff:127.0.0.1]",
+    "https://service.internal"
+  ];
+  for(const origin of origins){
+    const response=await gateway.fetch(makeRequest("POST",{jsonrpc:"2.0",id:20,method:"initialize"},{origin}),{...env,ALLOWED_ORIGINS:origin});
+    assert.equal(response.status,403,origin+" must be rejected even if listed in ALLOWED_ORIGINS");
+  }
+});
+
+test("origin guard permits an explicitly allowed global-unicast IPv6 origin",async()=>{
+  const origin="https://[2606:4700:4700::1111]";
+  const response=await gateway.fetch(makeRequest("POST",{jsonrpc:"2.0",id:21,method:"initialize"},{origin}),{...env,ALLOWED_ORIGINS:origin});
+  assert.equal(response.status,200);
+});
