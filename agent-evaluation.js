@@ -181,6 +181,7 @@ export function importEvaluationBackup({backup,mode="merge"}={}) {
  if(parsed.sessions.length>MAX_SESSIONS*2) throw new Error("Backup contains too many sessions to import safely.");
  const valid=parsed.sessions.map(normalizeImportedSession).filter(Boolean);
  if(!valid.length&&parsed.sessions.length) throw new Error("No valid evaluation sessions were found; nothing was changed.");
+ if(mode==="replace"&&valid.length!==parsed.sessions.length) throw new Error("Replace requires every backup session to be valid; existing evaluations were left unchanged.");
  const existing=mode==="replace"?[]:read();
  const seen=new Set(existing.map(s=>s.id));
  let imported=0,duplicates=0;
