@@ -108,6 +108,8 @@
       "mcp_connection_status",
       "mcp_list_tools",
       "mcp_call_tool",
+      "mcp_prepare_specialist_dispatch",
+      "mcp_dispatch_specialist_task",
       "get_agent_directory",
       "recommend_agents_for_task",
       "get_agent_customs_link",
