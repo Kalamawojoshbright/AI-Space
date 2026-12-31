@@ -57,3 +57,15 @@ test("team backup controls are wired and the front agent can use the backup acti
   assert.ok(frontAgent.tools.includes("website_team_import_backup"));
   assert.match(frontAgent.instructions,/Imported messages remain self-reported/);
 });
+test("chat exposes a one-tap entry to blind agent evaluation",()=>{
+  assert.match(html,/Compare AI agents on the same task/);
+  assert.match(html,/data-prompt="Help me compare two or more AI agents fairly/);
+  const frontAgent=hocon.tools.find(tool=>tool.name==="ai_space_guide");
+  assert.match(frontAgent.instructions,/website_evaluation_list_benchmarks/);
+  assert.match(frontAgent.instructions,/website_evaluation_get_handoff_packet/);
+  assert.match(frontAgent.instructions,/website_evaluation_reveal_results/);
+  for (const name of ["website_evaluation_list_benchmarks","website_evaluation_start_session","website_evaluation_get_handoff_packet","website_evaluation_submit_response","website_evaluation_review_response","website_evaluation_reveal_results"]) {
+    assert.ok(frontAgent.tools.includes(name), "front agent lacks "+name);
+  }
+  assert.match(frontAgent.instructions,/Never contact providers or claim identity/);
+});

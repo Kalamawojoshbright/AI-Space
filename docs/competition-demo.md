@@ -17,11 +17,11 @@ Explain that these are machine-readable descriptions of AI Space's identity, net
 
 ### 2. Start in the assistant (30 seconds)
 
-In the chat-first workspace, ask:
+In the chat-first workspace, use **Compare AI agents on the same task** or ask:
 
 > Plan a safe review of a public agent network. Find suitable specialists, split the work into dependent tasks, and show what must be approved before anything runs.
 
-Show the mission plan and the distinction between proposed work, approved actions and verified results.
+Show the mission plan and the distinction between proposed work, approved actions and verified results. The comparison shortcut starts a blind benchmark flow; it does not contact providers automatically.
 
 ### 3. Show evidence-based discovery (30 seconds)
 
