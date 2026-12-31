@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#07111f">
   <title>AI Space — Your Agentic AI</title>
   <link rel="stylesheet" href="./styles.css?v=20261228-chat1">
-  <script type="module" src="./site.js?v=20261230-multiagent1"></script>
+  <script type="module" src="./site.js?v=20261231-provider-readiness1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -335,6 +335,11 @@
             </div>
             <p class="task-match-disclaimer">The MCP gateway is public and read-only: it provides identity, capabilities and connection guidance, not private chat access or GitHub write permission. The network link is for clients that support Open Agentic Web.</p>
             <p id="ai-space-connect-status" class="task-match-disclaimer" role="status">Choose the connection method supported by the other AI. If it supports neither, use the manual relay in the instructions.</p>
+            <section class="provider-readiness" aria-labelledby="provider-readiness-title">
+              <div class="provider-readiness-heading"><div><strong id="provider-readiness-title">AI provider connection guide</strong><small>Compatibility is not a live connection. Verify each client before relying on it.</small></div><span class="provider-readiness-badge">5 PROVIDERS</span></div>
+              <div id="provider-readiness-list" class="provider-readiness-list" aria-live="polite"></div>
+              <p class="provider-readiness-footnote">No provider is marked connected by this guide. Never paste API keys or passwords into chat. Public MCP discovery is read-only.</p>
+            </section>
           </section>
           <section class="task-match-panel" aria-labelledby="tool-connections-title">
             <div class="task-match-copy"><p class="eyebrow">DEVELOPER TOOLS</p><h3 id="tool-connections-title">Connect GitHub</h3><p>Let me inspect repositories, read files, create feature branches, propose changes and check workflow results.</p></div>
