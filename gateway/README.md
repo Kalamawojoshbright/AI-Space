@@ -52,6 +52,17 @@ node --test tests/gateway-worker.test.mjs
 
 The tests exercise protocol negotiation, the fixed read-only tool list, argument rejection, connection-guide trust boundaries, resource reads, origin allowlisting, HTTP method/content negotiation, request-size bounds and CORS preflight. They use a local mocked asset fetch; they do not replace a live Cloudflare deployment test or a real Claude/Gemini MCP client handshake.
 
+
+## Verify a deployed gateway
+
+After deployment, run the real-network verifier from the repository root:
+
+```bash
+node scripts/check-mcp-gateway.mjs https://YOUR-WORKER-HOST/mcp
+```
+
+It performs an actual HTTPS MCP initialization and protocol-version negotiation, sends the initialized notification, lists the exact public tools and resources, calls the connection guide, and reads the public manifest. It exits non-zero on a failed check and prints a concise verification report on success. It never sends credentials or performs write actions. The URL must be the deployed Worker endpoint ending in `/mcp`; do not substitute the Pages website URL. Automated tests use a mocked transport and do not count as live verification.
+
 ### Optional GitHub Actions deployment
 
 The repository also includes a manually gated workflow at **Actions → Deploy AI Space public MCP gateway**.
