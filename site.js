@@ -54,7 +54,7 @@ import { listTeamRooms, readTeamRoom } from "./team-store.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
-import { verifySignedMissionReceipt } from "./mission-receipts.js";
+import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -262,6 +262,14 @@ $("#agent-proof-verify")?.addEventListener("click",async()=>{
 });
 $("#agent-proof-refresh")?.addEventListener("click",renderAgentIdentityProofs);
 
+$("#agent-receipt-copy-request")?.addEventListener("click",async()=>{
+  const output=$("#agent-receipt-request"),status=$("#agent-receipt-status");
+  if(!output?.value) {if(status) status.textContent="Prepare a receipt request from a mission step first.";return;}
+  try {
+    if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Signing request copied. Send it to the proved external agent."; }
+    else {output.focus();output.select();if(status) status.textContent="Signing request selected. Long-press and copy it."; }
+  } catch {output.focus();output.select();if(status) status.textContent="Signing request selected. Long-press and copy it.";}
+});
 $("#agent-receipt-verify")?.addEventListener("click",async()=>{
   const status=$("#agent-receipt-status"),input=$("#agent-receipt-response"),button=$("#agent-receipt-verify");
   if(button) button.disabled=true;
@@ -677,6 +685,23 @@ function renderMissionBoard() {
           } else if (runStep.failureReason) {
             row.append(make("small", "mission-run-failure", runStep.failureReason));
           }
+          const prepareReceipt = make("button", "quiet-button mission-receipt-prepare", "Prepare agent receipt");
+          prepareReceipt.type = "button";
+          prepareReceipt.addEventListener("click", () => {
+            const agentId = $("#agent-proof-agent")?.value || "";
+            const receiptStatus = runStep.status === "completed" ? "completed" : runStep.status === "blocked" ? "blocked" : runStep.status === "failed" ? "failed" : "in_progress";
+            try {
+              const draft = createMissionReceiptDraft({agentId,missionId:mission.id,taskId:runStep.id,status:receiptStatus});
+              const request = $("#agent-receipt-request");
+              if (request) request.value = JSON.stringify({receipt:draft.receipt,signingText:draft.signingText,signingInstructions:draft.signingInstructions},null,2);
+              const status = $("#agent-receipt-status");
+              if (status) status.textContent = "Signing request prepared for " + agentId + ". Copy it to that agent; the request expires in five minutes.";
+            } catch(error) {
+              const status = $("#agent-receipt-status");
+              if (status) status.textContent = String(error?.message||error).slice(0,220);
+            }
+          });
+          row.append(prepareReceipt);
           for (const receipt of (Array.isArray(runStep.signedReceipts) ? runStep.signedReceipts : [])) {
             const receiptCard = make("div", "mission-run-receipt");
             receiptCard.append(make("small", "mission-run-receipt-label", "Agent-signed claim · signature valid · claim not independently verified"));
