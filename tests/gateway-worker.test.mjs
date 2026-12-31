@@ -46,6 +46,7 @@ test("connection guide is honest about read-only access and does not claim priva
   assert.equal(response.status,200);
   const guide=JSON.parse(data.result.content[0].text);
   assert.equal(guide.protocol,"MCP Streamable HTTP");
+  assert.equal(guide.providerGuide,siteOrigin+"/docs/ai-client-connections.md");
   assert.match(guide.authentication,/No AI Space API key/);
   assert.ok(guide.limitations.some(x=>x.includes("public and read-only")));
   assert.ok(guide.limitations.some(x=>x.includes("private AI Space sessions")));
@@ -147,7 +148,7 @@ test("live MCP verifier completes initialize, notification, tools and resource c
     assert.equal(result.protocol,"2025-11-25");
     assert.equal(result.tools.length,4);
     assert.equal(result.guide,"public read-only boundary confirmed");
-    assert.equal(result.manifest,"read successfully");
+    assert.equal(result.manifest,"live MCP endpoint verified");
   }finally{globalThis.fetch=originalFetch;}
 });
 

@@ -50,8 +50,23 @@ test("capabilities response states the private execution boundary",async()=>{
     const response=await call({jsonrpc:"2.0",id:3,method:"tools/call",params:{name:"ai_space_get_capabilities",arguments:{}}});
     const data=await response.json();
     const result=JSON.parse(data.result.content[0].text);
-    assert.equal(result.mcpAvailable,false);
+    assert.equal(result.mcpAvailable,true);
+    assert.equal(result.mcpEndpoint,"https://gateway.example/mcp");
+    assert.equal(result.connectionMode,"public-read-only-discovery");
     assert.ok(result.limitations.some(x=>x.includes("private browser workspace")));
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test("public manifest reports the live read-only Worker endpoint",async()=>{
+  mockAssets();
+  try {
+    const response=await call({jsonrpc:"2.0",id:30,method:"resources/read",params:{uri:"aispace://manifest"}});
+    const data=await response.json();
+    const manifest=JSON.parse(data.result.contents[0].text);
+    assert.equal(manifest.agent_mcp.available,true);
+    assert.equal(manifest.agent_mcp.endpoint,"https://gateway.example/mcp");
+    assert.equal(manifest.agent_mcp.transport,"MCP Streamable HTTP");
+    assert.equal(manifest.agent_mcp.connection_mode,"public-read-only-discovery");
   } finally {globalThis.fetch=originalFetch;}
 });
 

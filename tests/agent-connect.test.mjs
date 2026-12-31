@@ -12,6 +12,8 @@ test("AI Space exposes a shareable no-API agent connection",()=>{
   assert.match(html,/id="ai-space-network-link"/);
   assert.match(html,/id="copy-ai-space-link"/);
   assert.match(html,/id="copy-ai-space-prompt"/);
+  assert.match(html,/href="\.\/docs\/ai-client-connections\.md"/);
+  assert.match(script,/Provider-specific setup and regional limits/);
   assert.match(script,/new URL\("\.\/ai_space\.network\.json", window\.location\.href\)/);
   assert.match(script,/using your own runtime and model/);
   assert.match(script,/Do not ask for an AI Space API key/);

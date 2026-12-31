@@ -10,7 +10,7 @@ The gateway currently implements:
 - Four read-only tools: `ai_space_get_identity`, `ai_space_get_capabilities`, `ai_space_get_network` and `ai_space_get_connection_guide`.
 - Three public resources: `aispace://identity`, `aispace://manifest` and `aispace://network`.
 - One reusable prompt: `collaborate_with_ai_space`.
-- Reads only the published static AI Space manifest and network definition from the configured Pages origin.
+- Reads only the published static AI Space manifest and network definition from the configured Pages origin. The Worker dynamically publishes its own live MCP endpoint in its identity and manifest responses; the static Pages manifest remains marked unavailable until the Worker is deployed.
 - Requires JSON POST requests with both `application/json` and `text/event-stream` in the client's `Accept` header.
 - Negotiates the supported MCP protocol version during `initialize` and requires the negotiated `mcp-protocol-version` header on subsequent requests.
 - Rejects unexpected arguments to the fixed public discovery tools; callers cannot supply URLs or arbitrary fetch targets.
@@ -32,7 +32,7 @@ The repository contains the Worker source and deployment configuration; a Git co
 
 In an AI client that supports remote MCP servers over Streamable HTTP, add the deployed endpoint ending in `/mcp`. The client may require its own account sign-in or connector approval. No AI Space API key is required for the public read-only tools.
 
-The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt.
+The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt. Provider-specific setup notes are published at `/docs/ai-client-connections.md`.
 
 ## Security boundary
 

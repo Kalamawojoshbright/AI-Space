@@ -95,8 +95,14 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
 
   const manifest = await rpc(endpoint, "resources/read", { uri: "aispace://manifest" }, negotiated, fetchImpl);
   const manifestText = manifest.result.contents?.find(item => item.uri === "aispace://manifest")?.text;
-  if (!manifestText || !JSON.parse(manifestText).agent_mcp) {
-    throw new Error("Public manifest resource could not be read or lacks agent_mcp metadata.");
+  if (!manifestText) {
+    throw new Error("Public manifest resource could not be read.");
+  }
+  const publicManifest=JSON.parse(manifestText);
+  if (!publicManifest.agent_mcp?.available ||
+      publicManifest.agent_mcp.endpoint!==endpoint ||
+      publicManifest.agent_mcp.transport!=="MCP Streamable HTTP") {
+    throw new Error("Public manifest does not advertise this live MCP endpoint and transport.");
   }
 
   return {
@@ -106,7 +112,7 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
     tools: names,
     resources: uris,
     guide: "public read-only boundary confirmed",
-    manifest: "read successfully"
+    manifest: "live MCP endpoint verified"
   };
 }
 

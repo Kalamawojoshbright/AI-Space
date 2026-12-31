@@ -47,6 +47,7 @@ node --input-type=module -e "await import('./_site/site-actions.js'); console.lo
 cp -R bridge _site/bridge
 cp -R .well-known _site/.well-known
 cp docs/agentic_websites.md _site/docs/agentic_websites.md
+cp docs/ai-client-connections.md _site/docs/ai-client-connections.md
 touch _site/.nojekyll
 
 BUILD_SHA="${CF_PAGES_COMMIT_SHA:-${GITHUB_SHA:-$(git rev-parse HEAD)}}"
