@@ -478,3 +478,12 @@ test("mission run storage validates preflight metadata instead of trusting arbit
     title:"Unknown tool",toolName:"unknown_execute",risk:"unknown",approval:"blocked-unrecognized-tool"
   }]),false);
 });
+
+test("Mission Control visibly distinguishes planned tool risk from actual execution evidence", async () => {
+  const fs=await import("node:fs/promises");
+  const ui=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(ui,/runStep\.plannedToolName/);
+  assert.match(ui,/runStep\.plannedRisk/);
+  assert.match(ui,/runStep\.approval/);
+  assert.match(ui,/Tool: " \+ runStep\.toolName/);
+});
