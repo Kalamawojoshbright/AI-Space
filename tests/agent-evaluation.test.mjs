@@ -158,3 +158,14 @@ test("evaluation backup import merges idempotently, supports replace and rejects
  assert.equal(replaced.totalSessions,0);
  assert.equal(listEvaluationSessions().length,0);
 });
+
+test("evaluation backup import rejects duplicate submission identifiers without changing local data",()=>{
+ const session=startEvaluationSession({task_id:"source-check-v1",candidates:["One","Two"]});
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"First candidate response"});
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second candidate response"});
+ const payload=JSON.parse(exportEvaluationBackup().backup);
+ payload.sessions[0].submissions[1].id=payload.sessions[0].submissions[0].id;
+ assert.throws(()=>importEvaluationBackup({backup:JSON.stringify(payload)}),/No valid evaluation sessions/);
+ assert.equal(listEvaluationSessions().length,1);
+ assert.equal(listEvaluationSessions()[0].id,session.sessionId);
+});
