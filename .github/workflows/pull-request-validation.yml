@@ -2,7 +2,7 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts]
   pull_request:
     branches:
       - main
@@ -11,6 +11,7 @@ on:
       - feat/integration-evidence-ledger
       - feat/chat-evidence-panel
       - feat/safe-integration-checks
+      - feat/agent-key-proof
     paths:
       - "index.html"
       - "README.md"
@@ -28,6 +29,8 @@ on:
       - "compatibility-lab.js"
       - "integration-ledger.js"
       - "agent-manifest.json"
+      - "agent-identity.js"
+      - "mission-receipts.js"
       - "_headers"
       - "bridge/**"
       - "gateway/**"
