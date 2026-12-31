@@ -47,6 +47,6 @@ test("the front agent exposes the mission preflight action",async()=>{
   const action=actions.find(item=>item.name==="assess_mission_execution_plan");
   assert.ok(action);
   assert.equal(action.effect,"read");
-  const result=action.execute({steps:[{title:"List missions",toolName:"list_missions"}]});
+  const result=await action.execute({steps:[{title:"List missions",toolName:"list_missions"}]});
   assert.equal(result.status,"preflight-clear");
 });
