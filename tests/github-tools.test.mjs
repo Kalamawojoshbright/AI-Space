@@ -425,3 +425,24 @@ test("mission posting rejects reused IDs and replies with the wrong role directi
   await assert.rejects(registered.github_post_pr_mission_comment.execute({body:block(selfMessage)}),/fields are invalid/);
   assert.equal(posts,0);
 });
+
+test("mission channel refuses to silently truncate history beyond 100 PR comments",async()=>{
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const registered=actions();
+  const many=Array.from({length:100},(_,i)=>({body:"ordinary comment "+i,user:{login:"stranger"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}));
+  let posts=0;
+  globalThis.fetch=async(url,init={})=>{
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.endsWith("/issues/2/comments?per_page=100")) return json(many);
+    if(url.endsWith("/issues/2/comments?per_page=100&page=2")) return json([{body:"more comments"}]);
+    if(url==="https://api.github.com/user") return json({login:"chatgpt-bot"});
+    if(init.method==="POST"){posts++;return json({id:101,user:{login:"chatgpt-bot"}});}
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  await assert.rejects(registered.github_read_pr_mission_log.execute({}),/exceeds the 100-comment verification window/);
+  const message={v:1,id:"msg-cap0001",mission:"mission-001",from:"chatgpt",to:"claude",type:"message",body:"Do not truncate this history.",refs:[]};
+  const body="\x60\x60\x60aispace-mission\n"+JSON.stringify(message)+"\n\x60\x60\x60";
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body}),/exceeds the 100-comment verification window/);
+  assert.equal(posts,0);
+});
