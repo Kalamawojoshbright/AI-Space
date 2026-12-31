@@ -71,7 +71,8 @@ export function assignTeamTask(roomId, title, description, assignedTo, dependsOn
   if(!ROLES.has(assignedTo)||assignedTo==="visitor"||assignedTo==="coordinator") return false;
   const cleanTitle=clean(title,160); if(!cleanTitle) return false;
   const data=read(),room=findRoom(data,roomId); if(!room||room.status!=="active"||room.tasks.length>=MAX_TASKS) return false;
-  if(!Array.isArray(dependsOn)||dependsOn.length>11||new Set(dependsOn).size!==dependsOn.length||dependsOn.some(dep=>typeof dep!=="string"||!room.tasks.some(existing=>existing.id===dep))) return false;\n  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,dependsOn:[...dependsOn],status:"pending",result:"",updatedAt:new Date().toISOString()};
+  if(!Array.isArray(dependsOn)||dependsOn.length>11||new Set(dependsOn).size!==dependsOn.length||dependsOn.some(dep=>typeof dep!=="string"||!room.tasks.some(existing=>existing.id===dep))) return false;
+  const task={id:id("task"),title:cleanTitle,description:clean(description,1000),assignedTo,dependsOn:[...dependsOn],status:"pending",result:"",updatedAt:new Date().toISOString()};
   room.tasks.push(task); room.updatedAt=task.updatedAt;
   return write(data)?{...task}:false;
 }
