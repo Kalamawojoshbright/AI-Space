@@ -2,7 +2,7 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui, feat/provider-connection-readiness]
   pull_request:
     branches:
       - main
@@ -54,6 +54,7 @@ on:
       - "compatibility-lab.js"
       - "integration-ledger.js"
       - "capability-evidence.js"
+      - "provider-connection-readiness.js"
       - "agent-evaluation.js"
       - "agent-manifest.json"
       - "agent-identity.js"

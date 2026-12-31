@@ -58,6 +58,7 @@ import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integra
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
+import { getProviderConnectionReadiness } from "./provider-connection-readiness.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -120,6 +121,40 @@ mcpField?.addEventListener("change", () => {
   try { sessionStorage.setItem("ai-space.mcp-endpoint.session.v1", mcpField.value.trim()); } catch {}
 });
 if (networkOpen) networkOpen.href = aiSpaceNetworkUrl;
+const providerReadinessRoot = $("#provider-readiness-list");
+if (providerReadinessRoot) {
+  const readiness = getProviderConnectionReadiness();
+  const entries = [...readiness.providers, readiness.fallback];
+  const labels = {
+    "documented-compatible":"SETUP AVAILABLE",
+    "not-currently-available-in-uganda":"REGION / PLAN LIMIT",
+    "adapter-required":"ADAPTER REQUIRED",
+    "available-without-provider-api":"MANUAL RELAY"
+  };
+  providerReadinessRoot.replaceChildren(...entries.map(entry => {
+    const card = document.createElement("article");
+    card.className = "provider-readiness-card";
+    card.dataset.provider = entry.id;
+    const copy = document.createElement("div");
+    copy.className = "provider-readiness-copy";
+    const title = document.createElement("strong");
+    title.textContent = entry.label;
+    const setup = document.createElement("p");
+    setup.textContent = entry.setup;
+    const caveat = document.createElement("small");
+    caveat.textContent = entry.caveat;
+    const state = document.createElement("span");
+    state.className = "provider-readiness-state";
+    state.textContent = labels[entry.readiness] || "CHECK REQUIREMENTS";
+    const connection = document.createElement("span");
+    connection.className = "provider-readiness-not-connected";
+    connection.textContent = "NOT CONNECTED";
+    copy.append(title, setup, caveat);
+    card.append(copy, state, connection);
+    return card;
+  }));
+}
+
 $("#copy-ai-space-link")?.addEventListener("click", () =>
   copyAgentConnectionText(aiSpaceNetworkUrl, connectStatus, "AI Space network link copied."));
 $("#copy-ai-space-mcp-link")?.addEventListener("click", () =>

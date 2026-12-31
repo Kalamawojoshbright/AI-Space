@@ -934,3 +934,23 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .team-task{min-width:0}
 .team-task>small{overflow-wrap:anywhere}
 @media(max-width:520px){.mission-handoff{padding:8px}.mission-handoff-prompt,.mission-handoff-response{font-size:9px}}
+
+
+/* Provider connection readiness — clear compatibility and connection states. */
+.provider-readiness{display:grid;gap:8px;margin-top:12px;padding:11px;border:1px solid rgba(94,234,212,.18);border-radius:10px;background:rgba(8,22,36,.58)}
+.provider-readiness-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.provider-readiness-heading strong{display:block;color:#e1edf8;font-size:11px}
+.provider-readiness-heading small{display:block;margin-top:3px;color:#849bb4;font-size:9px;line-height:1.5}
+.provider-readiness-badge{flex:0 0 auto;color:#8de5d5;font-size:8px;letter-spacing:.08em}
+.provider-readiness-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.provider-readiness-card{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid rgba(132,171,211,.16);border-radius:8px;background:rgba(18,34,54,.52)}
+.provider-readiness-copy{min-width:0}
+.provider-readiness-copy strong{display:block;color:#e2edf8;font-size:10px}
+.provider-readiness-copy p{margin:5px 0 0;color:#a8bdd2;font-size:9px;line-height:1.5}
+.provider-readiness-copy small{display:block;margin-top:5px;color:#8299b2;font-size:8px;line-height:1.5}
+.provider-readiness-state{color:#f1c878;font-size:8px;font-weight:700;letter-spacing:.05em}
+.provider-readiness-not-connected{color:#ffcf87;font-size:8px;letter-spacing:.06em}
+.provider-readiness-card[data-provider="manual-handoff"]{border-color:rgba(94,234,212,.3)}
+.provider-readiness-card[data-provider="manual-handoff"] .provider-readiness-state{color:#8de5d5}
+.provider-readiness-footnote{margin:0;color:#8299b2;font-size:8px;line-height:1.5}
+@media(max-width:520px){.provider-readiness-list{grid-template-columns:1fr}.provider-readiness-heading{flex-direction:column;gap:4px}}
