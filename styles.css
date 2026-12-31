@@ -909,3 +909,5 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .agent-receipt-panel>small{font-size:9px;color:var(--muted);line-height:1.5}
 .agent-receipt-panel textarea{width:100%;min-height:78px;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical}
 .agent-receipt-panel button{justify-self:start}
+
+.mission-receipt-prepare{justify-self:start;margin-top:4px;font-size:9px}
