@@ -164,7 +164,8 @@
       "create_mission_receipt_draft",
       "assess_mission_execution_plan",
       "create_preflighted_mission_run",
-      "plan_mission_collaboration"
+      "plan_mission_collaboration",
+      "create_team_from_mission_plan"
     ]
   }
 }
