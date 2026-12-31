@@ -17,7 +17,12 @@ test("AI Space exposes a shareable no-API agent connection",()=>{
   assert.match(script,/manual relay/);
 });
 
-test("the shared link targets the published AI Space front agent",()=>{
+
+test("chat exposes a one-tap entry to the blind agent evaluation workflow",()=>{
+  assert.match(html,/Compare AI agents on the same task/);
+  assert.match(html,/data-prompt="Help me compare two or more AI agents fairly/);
+});
+\ntest("the shared link targets the published AI Space front agent",()=>{
   assert.equal(manifest.linking.protocol,"ai-space-link/v1");
   assert.equal(manifest.linking.exports[0].network,"ai_space");
   assert.equal(manifest.linking.exports[0].front_man,"ai_space_guide");
