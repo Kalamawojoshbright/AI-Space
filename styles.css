@@ -760,6 +760,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .team-room-subhead{margin:.8rem 0 .35rem;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#9aaabd)}
 .team-room-tasks,.team-room-artifacts{display:grid;gap:.4rem}
 .team-room-privacy{margin:.75rem 0 0;opacity:.8}
+.team-call-record{margin-top:.45rem;padding:.5rem .6rem;border-left:2px solid rgba(94,234,212,.45);background:rgba(94,234,212,.035);border-radius:0 8px 8px 0}
+.team-call-meta{display:block;color:#b9f5ea;font-size:.68rem;line-height:1.45;overflow-wrap:anywhere}
+.team-call-summary{margin:.2rem 0;font-size:.74rem;line-height:1.45;overflow-wrap:anywhere}
+.team-call-caveat{display:block;color:var(--muted,#9aaabd);font-size:.65rem;line-height:1.4}
 @media(max-width:680px){.team-room-panel{padding:.8rem}.team-room-choice strong{font-size:.75rem}}
 
 

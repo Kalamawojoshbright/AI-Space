@@ -328,7 +328,7 @@ function renderTeamBoard() {
     button.type="button";
     button.classList.toggle("active",room.id===selected.id);
     const title=make("strong","",room.goal);
-    const meta=make("small","",room.status+" · "+room.messageCount+" messages · "+room.taskCount+" tasks");
+    const meta=make("small","",room.status+" · "+room.taskCount+" tasks · "+room.specialistCallCount+" specialist calls");
     button.append(title,meta);
     button.addEventListener("click",()=>{activeTeamRoomId=room.id;renderTeamBoard();});
     root.append(button);
@@ -347,6 +347,15 @@ function renderTeamBoard() {
     const item=make("div","team-task");
     item.append(make("strong","",task.title),make("small","",task.assignedTo+" · "+task.status));
     if(task.result) item.append(make("p","",task.result));
+    for(const call of (Array.isArray(task.specialistCalls)?task.specialistCalls:[])) {
+      const callRecord=make("div","team-call-record");
+      callRecord.append(
+        make("small","team-call-meta",call.specialistTool+" · "+call.outcome+" · coordinator-reported"),
+        make("p","team-call-summary",call.summary),
+        make("small","team-call-caveat","Agent identity and response correctness are not independently verified.")
+      );
+      item.append(callRecord);
+    }
     tasks.append(item);
   }
   const artifacts=make("div","team-room-artifacts");
