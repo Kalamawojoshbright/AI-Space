@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "../team-store.js";
+import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms, recordTeamSpecialistCall } from "../team-store.js";
 
 class MemoryStorage {
   constructor(){this.values=new Map();}
@@ -76,4 +76,33 @@ test("dependent tasks cannot run before prerequisites complete with a recorded r
   assert.equal(updateTeamTask(room.id,first.id,"completed",""),false,"completion needs a recorded output");
   assert.equal(updateTeamTask(room.id,first.id,"completed","Findings: three sources reviewed.").status,"completed");
   assert.equal(updateTeamTask(room.id,second.id,"running").status,"running");
+});
+
+test("records bounded coordinator-reported specialist calls only for the assigned role",()=>{
+  const room=createTeamRoom("Run a specialist task");
+  const task=assignTeamTask(room.id,"Design the workflow","Produce a testable architecture.","architect");
+  assert.equal(recordTeamSpecialistCall(room.id,task.id,"ai_space_architect","returned","Premature call"),false,
+    "a pending task cannot claim a specialist call");
+  assert.equal(updateTeamTask(room.id,task.id,"running").status,"running");
+  assert.equal(recordTeamSpecialistCall(room.id,task.id,"ai_space_builder","returned","Wrong role"),false,
+    "specialist tool must match the assigned role");
+  assert.equal(recordTeamSpecialistCall(room.id,task.id,"ai_space_architect","invented","Bad status"),false);
+  const call=recordTeamSpecialistCall(room.id,task.id,"ai_space_architect","returned","Returned a design proposal.");
+  assert.equal(call.specialistTool,"ai_space_architect");
+  assert.equal(call.outcome,"returned");
+  assert.equal(call.attribution,"coordinator-reported");
+  assert.equal(call.identityStatus,"unverified");
+  assert.equal(call.evidenceStatus,"unverified");
+  assert.equal(readTeamRoom(room.id).tasks[0].specialistCalls.length,1);
+});
+
+test("caps specialist call history and rejects calls for closed rooms",()=>{
+  const room=createTeamRoom("Bound specialist history");
+  const task=assignTeamTask(room.id,"Research sources","","researcher");
+  updateTeamTask(room.id,task.id,"running");
+  for(let i=0;i<5;i++) assert.ok(recordTeamSpecialistCall(room.id,task.id,"ai_space_researcher","returned","Attempt "+i));
+  assert.equal(recordTeamSpecialistCall(room.id,task.id,"ai_space_researcher","returned","Overflow"),false);
+  assert.equal(readTeamRoom(room.id).tasks[0].specialistCalls.length,5);
+  assert.equal(closeTeamRoom(room.id,"blocked").status,"blocked");
+  assert.equal(recordTeamSpecialistCall(room.id,task.id,"ai_space_researcher","returned","Closed"),false);
 });
