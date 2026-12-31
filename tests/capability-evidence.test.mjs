@@ -12,7 +12,7 @@ test("capability ledger records bounded metadata and excludes raw output or secr
  const item=listCapabilityEvidence({},storage).entries[0];
  assert.equal(item.role,"researcher");
  assert.equal(item.status,"returned");
- assert.equal(item.evidenceRefs[0],"https://example.org/report?token=private");
+ assert.equal(item.evidenceRefs[0],"https://example.org/report");
  assert.equal("rawOutput" in item,false);
  assert.equal("prompt" in item,false);
 });
@@ -23,11 +23,12 @@ test("invalid roles, tools and outcomes are rejected",()=>{
  assert.equal(normalizeCapabilityEvidence({role:"builder",toolName:"x",status:"success"}),null);
 });
 
-test("self-reported verification cannot be promoted without evidence references",()=>{
+test("submitted references and caller-supplied flags cannot promote verification status",()=>{
  const row=normalizeCapabilityEvidence({role:"reviewer",toolName:"audit",status:"returned",verificationStatus:"independently-verified"});
  assert.equal(row.verificationStatus,"unverified");
  const withRef=normalizeCapabilityEvidence({role:"reviewer",toolName:"audit",status:"returned",verificationStatus:"independently-verified",evidenceRefs:["https://example.org/ci"]});
- assert.equal(withRef.verificationStatus,"independently-verified");
+ assert.equal(withRef.verificationStatus,"unverified");
+ assert.equal(withRef.evidenceRefs[0],"https://example.org/ci");
 });
 
 test("summary groups outcomes and reports median duration without inventing a score",()=>{
