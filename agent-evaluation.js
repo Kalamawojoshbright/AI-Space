@@ -35,6 +35,19 @@ export function startEvaluationSession({task_id,candidates}={}){
  const rows=read();rows.push(session);if(!write(rows))throw new Error("Could not save the evaluation session in this browser.");
  return {sessionId:session.id,task:{id:task.id,title:task.title,prompt:task.prompt,criteria:task.criteria},candidates:session.candidates.map(({id,blindLabel})=>({id,blindLabel})),instruction:"Give every candidate the exact same prompt and conditions. AI Space does not contact candidates automatically."};
 }
+export function getEvaluationHandoffPacket({session_id,candidate_id}={}) {
+ const s=read().find(x=>x.id===session_id);
+ if(!s) throw new Error("Evaluation session not found.");
+ if(s.status!=="collecting") throw new Error("This session is no longer accepting candidate packets.");
+ const candidate=s.candidates.find(x=>x.id===candidate_id);
+ if(!candidate) throw new Error("Candidate does not belong to this session.");
+ if(s.submissions.some(x=>x.candidateId===candidate_id)) throw new Error("This candidate has already submitted a response.");
+ const task=taskFor(s.taskId);
+ if(!task) throw new Error("The benchmark definition is unavailable.");
+ const rubric=task.criteria.map((item,index)=>(index+1)+". "+item.label).join("\n");
+ const packet=["AI SPACE — STANDARDIZED AGENT EVALUATION TASK","Please complete the task below independently. Do not claim to have used tools, opened sources or executed code unless you actually did.","","TASK",task.prompt,"","REVIEW RUBRIC (for transparency)",rubric,"","RESPONSE RULES","- Answer the exact task; do not ask for hidden candidate information.","- Be explicit about uncertainty and limitations.","- Include only evidence you actually consulted.","- Do not claim execution or verification you did not perform.","- Return your complete answer as plain text; preserve JSON-only requirements if the task requests JSON."].join("\n");
+ return {sessionId:s.id,candidateId:candidate.id,packet,benchmarkId:task.id,benchmarkTitle:task.title,category:task.category,blindLabel:candidate.blindLabel,submissionInstructions:"Copy this exact packet to the selected external AI. Give every candidate the same prompt, context, tools and time conditions. Paste its complete answer into evaluation_submit_response. AI Space does not contact the provider.",trustBoundary:"Candidate labels are visitor-supplied. The packet does not authenticate provider identity or automatically connect to an AI service."};
+}
 export function submitEvaluationResponse({session_id,candidate_id,response,evidence_refs=[]}={}){
  const rows=read(),s=rows.find(x=>x.id===session_id);if(!s)throw new Error("Evaluation session not found.");
  if(s.status!=="collecting")throw new Error("This session is no longer accepting submissions.");
