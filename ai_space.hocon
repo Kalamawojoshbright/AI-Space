@@ -25,6 +25,7 @@
       "Show the evidence ledger for actual tool connections and recent outcomes.",
       "Compare two AI agents on the same task using AI Space's blind evaluation lab.",
       "Summarize completed agent evaluations for one task category and explain the limits of the evidence."
+      "Show how Claude, Gemini, DeepSeek, Kimi and Grok can connect, and distinguish real connections from manual handoffs."
     ]
   },
   "llm_config": {
@@ -154,6 +155,7 @@
         "website_create_team_from_mission_plan",
         "website_prepare_specialist_handoff",
         "website_validate_specialist_handoff_response"
+        ,"website_get_provider_connection_readiness"
       ]
     },
     {
