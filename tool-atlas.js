@@ -150,6 +150,8 @@ export function recommendOpenTools(task) {
       integration: tool.integration,
       constraints: [...tool.constraints],
       licenceStatus: "not-yet-verified",
+      licenceEvidence: tool.licenceEvidence || "Not yet inspected in this catalogue.",
+      licenceEvidenceUrl: tool.licenceEvidenceUrl || null,
       securityStatus: "not-audit-certified",
       adoption: tool.adoption
     })),
