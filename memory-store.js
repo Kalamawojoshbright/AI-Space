@@ -52,7 +52,7 @@ export function readMemory() {
       lessons: Array.isArray(parsed.lessons) ? parsed.lessons.filter(item => item && typeof item.title === "string" && typeof item.lesson === "string").slice(0, MAX_LESSONS) : [],
       missions: Array.isArray(parsed.missions) ? parsed.missions.filter(item => item && typeof item.id === "string" && typeof item.title === "string" && ["active", "paused", "done"].includes(item.status)).slice(0, MAX_MISSIONS).map(item => ({ ...item, steps: Array.isArray(item.steps) ? item.steps.filter(step => step && typeof step.id === "string" && typeof step.title === "string").slice(0, MAX_MISSION_STEPS).map(step => ({ id: step.id, title: step.title.slice(0, 160), done: Boolean(step.done) })) : [] })) : [],
       missionRuns: Array.isArray(parsed.missionRuns) ? parsed.missionRuns.filter(run => run && typeof run.id === "string" && typeof run.missionId === "string" && ["queued","running","blocked","failed","completed","cancelled"].includes(run.status)).slice(0, MAX_MISSION_RUNS).map(run => ({ ...run, steps: Array.isArray(run.steps) ? run.steps.slice(0, MAX_MISSION_STEPS).filter(step => step && typeof step.id === "string" && typeof step.title === "string" && ["pending","running","blocked","failed","completed"].includes(step.status)).map(step => ({ id:step.id,title:step.title.slice(0,160),status:step.status,attempts:Math.max(0,Math.min(99,Number(step.attempts)||0)),toolName:String(step.toolName||"").slice(0,120),resultSummary:String(step.resultSummary||"").slice(0,400),evidence:String(step.evidence||"").slice(0,MAX_RUN_EVIDENCE),failureReason:String(step.failureReason||"").slice(0,300),startedAt:step.startedAt||null,completedAt:step.completedAt||null })) : [] })) : [],
-      missionReceiptLinks: Array.isArray(parsed.missionReceiptLinks) ? parsed.missionReceiptLinks.filter(item => item && typeof item.runId === "string" && typeof item.stepId === "string" && typeof item.receiptId === "string" && item.signatureStatus === "valid").slice(-200).map(item => ({runId:item.runId,stepId:item.stepId,receiptId:item.receiptId,agentId:String(item.agentId||"").slice(0,100),fingerprint:String(item.fingerprint||"").slice(0,43),status:item.status,summary:String(item.summary||"").slice(0,500),evidenceRefs:Array.isArray(item.evidenceRefs)?item.evidenceRefs.slice(0,10).filter(url=>typeof url==="string"&&/^https:\/\/[^\\s]{1,300}$/.test(url)):[],signedAt:item.signedAt||null,signatureStatus:"valid",claimStatus:"agent-signed-claim-unverified"})) : []
+      missionReceiptLinks: Array.isArray(parsed.missionReceiptLinks) ? parsed.missionReceiptLinks.filter(item => item && typeof item.runId === "string" && typeof item.stepId === "string" && typeof item.receiptId === "string" && item.signatureStatus === "valid").slice(-200).map(item => ({runId:item.runId,stepId:item.stepId,receiptId:item.receiptId,agentId:String(item.agentId||"").slice(0,100),fingerprint:String(item.fingerprint||"").slice(0,43),status:item.status,summary:String(item.summary||"").slice(0,500),evidenceRefs:Array.isArray(item.evidenceRefs)?item.evidenceRefs.slice(0,10).filter(url=>typeof url==="string"&&/^https:\/\/[^\s]{1,300}$/.test(url)):[],signedAt:item.signedAt||null,signatureStatus:"valid",claimStatus:"agent-signed-claim-unverified"})) : []
     };
   } catch {
     return emptyMemory();
@@ -345,9 +345,7 @@ export function getMissionControlSummary() {
   return memory.missions.map(item => ({
     ...item,
     hasOpenRun: memory.missionRuns.some(run => run.missionId === item.id && !["completed","cancelled"].includes(run.status)),
-    recentRuns: memory.missionRuns.filter(run => run.missionId === item.id).slice(0,3).map(run => ({
-      ...run, steps: run.steps.map(step => ({...step}))
-    }))
+    recentRuns: memory.missionRuns.filter(run => run.missionId === item.id).slice(0,3).map(run => missionRunWithReceiptLinks(run,memory.missionReceiptLinks))
   }));
 }
 
