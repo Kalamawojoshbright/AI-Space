@@ -135,6 +135,11 @@ test("Cloudflare gateway deployment is manual, explicitly gated and test-first",
   assert.match(deploymentWorkflow,/cloudflare\/wrangler-action@v3/);
   assert.match(deploymentWorkflow,/CLOUDFLARE_API_TOKEN/);
   assert.match(deploymentWorkflow,/CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(deploymentWorkflow,/endpoint:/);
+  assert.match(deploymentWorkflow,/inputs\.endpoint != ''/);
+  assert.match(deploymentWorkflow,/node scripts\/check-mcp-gateway\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
+  assert.match(deploymentWorkflow,/inputs\.endpoint == ''/);
+
   assert.match(deploymentWorkflow,/Verify deployed MCP gateway over HTTPS/);
   assert.match(deploymentWorkflow,/AI_SPACE_MCP_ENDPOINT: https:\/\/ai-space-connection-gateway\.ugaecho\.workers\.dev\/mcp/);
   assert.match(deploymentWorkflow,/node scripts\/check-mcp-gateway\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
