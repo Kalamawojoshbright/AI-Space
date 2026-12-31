@@ -17,6 +17,7 @@ import {
   updateMissionStep,
   deleteMissionStep,
   createMissionRun,
+  approveMissionRunStep,
   updateMissionRunStep,
   updateMissionRunStatus,
   listMissionRuns
@@ -507,4 +508,40 @@ test("completed preflighted steps must report the exact planned tool", () => {
     resultSummary:"Read the saved mission list successfully.",
     evidence:"The local mission list tool returned the saved mission records."
   }),true);
+});
+
+test("external mission steps cannot start until the visitor approves them in Mission Control", () => {
+  createMission("Gate external actions");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Commit the approved change",toolName:"github_commit_files",risk:"irreversible",approval:"human-approval-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  const step=run.steps[0];
+  assert.equal(step.approvalStatus,"pending");
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),false);
+  assert.equal(approveMissionRunStep(run.id,step.id),true);
+  assert.equal(listMissionRuns(mission.id)[0].steps[0].approvalStatus,"approved");
+  assert.ok(listMissionRuns(mission.id)[0].steps[0].approvalAt);
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),true);
+  assert.equal(approveMissionRunStep(run.id,step.id),false);
+});
+
+test("local-read mission steps do not require an extra approval checkpoint", () => {
+  createMission("Read-only plan");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"List saved missions",toolName:"list_missions",risk:"local-read",approval:"not-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  assert.equal(run.steps[0].approvalStatus,"not-required");
+  assert.equal(updateMissionRunStep(run.id,run.steps[0].id,"running"),true);
+});
+
+test("approval checkpoint UI explains that runtime permissions still apply", async () => {
+  const fs=await import("node:fs/promises");
+  const ui=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
+  assert.match(ui,/Approve planned action/);
+  assert.match(ui,/runtime permission checks still apply/);
+  assert.match(ui,/approveMissionRunStep\(run\.id, runStep\.id\)/);
 });
