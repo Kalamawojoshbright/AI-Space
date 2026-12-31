@@ -127,6 +127,6 @@ test("MCP specialist dispatch refuses tasks whose dependencies are incomplete",a
   const second=assignTeamTask(room.id,"Second","Build","builder",[first.id]);
   await assert.rejects(actions().mcp_prepare_specialist_dispatch.execute({
     room_id:room.id,task_id:second.id,role:"builder",tool_name:"lookup"
-  }),/dependencies/);
+  }),/dependencies/i);
   disconnectMcpServer();
 });
