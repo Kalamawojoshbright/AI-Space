@@ -190,3 +190,66 @@ export function prepareSpecialistHandoffPacket({ roomId, taskId, role } = {}) {
     trustBoundary: "A copied prompt is not a provider connection or identity proof. The external AI's reply is an unverified claim until independently checked."
   };
 }
+
+
+/**
+ * Validate a manually returned specialist result against its exact task.
+ * Validation checks shape and routing only; it does not verify the truth of claims.
+ */
+export function validateSpecialistHandoffResponse({ roomId, taskId, role, response } = {}) {
+  const cleanRoomId = clean(roomId, 100);
+  const cleanTaskId = clean(taskId, 100);
+  const cleanRole = clean(role, 32).toLowerCase();
+  if (!cleanRoomId || !cleanTaskId || !ROLES.has(cleanRole)) {
+    throw new Error("A valid room ID, task ID and specialist role are required.");
+  }
+  if (!response || typeof response !== "object" || Array.isArray(response)) {
+    throw new Error("The specialist response must be a JSON object.");
+  }
+  const allowed = new Set(["protocol","roomId","taskId","role","status","summary","files","evidence"]);
+  if (Object.keys(response).some(key => !allowed.has(key))) {
+    throw new Error("The specialist response contains unsupported fields.");
+  }
+  if (response.protocol !== "ai-space-specialist-result/v1" ||
+      response.roomId !== cleanRoomId || response.taskId !== cleanTaskId ||
+      response.role !== cleanRole) {
+    throw new Error("The response protocol, room ID, task ID or role does not match this handoff.");
+  }
+  if (!["completed","blocked"].includes(response.status)) {
+    throw new Error("The specialist response status must be completed or blocked.");
+  }
+  const summary = clean(response.summary, 1000);
+  const evidence = clean(response.evidence, 1000);
+  if (!summary || typeof response.summary !== "string" || response.summary.length > 1000) {
+    throw new Error("A factual summary of at most 1000 characters is required.");
+  }
+  if (typeof response.evidence !== "string" || response.evidence.length > 1000) {
+    throw new Error("Evidence must be a string of at most 1000 characters.");
+  }
+  const files = response.files === undefined ? [] : response.files;
+  if (!Array.isArray(files) || files.length > 20 ||
+      files.some(file => typeof file !== "string" || !file.trim() || file.length > 240)) {
+    throw new Error("Files must be an array of at most 20 non-empty paths, each at most 240 characters.");
+  }
+  const room = readTeamRoom(cleanRoomId);
+  if (!room || room.status !== "active") throw new Error("The matching active team room was not found.");
+  const task = room.tasks.find(item => item.id === cleanTaskId);
+  if (!task || task.assignedTo !== cleanRole) throw new Error("The matching task and assigned role were not found.");
+  if (!["pending","running","blocked"].includes(task.status)) {
+    throw new Error("This task is not in a state that can accept a returned handoff.");
+  }
+  return {
+    protocol: response.protocol,
+    roomId: cleanRoomId,
+    taskId: cleanTaskId,
+    role: cleanRole,
+    status: response.status,
+    summary,
+    files: files.map(file => file.trim()),
+    evidence,
+    schemaStatus: "valid",
+    claimStatus: "unverified",
+    boardUpdated: false,
+    trustBoundary: "This confirms response shape and task routing only. It does not prove the work, files, commits, tests or evidence are genuine."
+  };
+}
