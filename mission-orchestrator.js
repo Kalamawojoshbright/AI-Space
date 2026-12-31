@@ -77,17 +77,21 @@ export function createMissionTeamRoom(plan) {
   const room = createTeamRoom(plan.goal);
   if (!room) throw new Error("Could not create a local team room. Check browser storage and room limits.");
   const created = [];
+  const taskIds = new Map();
   for (const step of plan.steps) {
+    const dependencyTaskIds = (step.dependsOn || []).map(dependency => taskIds.get(dependency));
+    if (dependencyTaskIds.some(taskId => !taskId)) throw new Error("A dependency does not reference an earlier planned task.");
     const description = [
       "Expected output: " + step.expectedOutput,
       "Plan step: " + step.id,
       "Provider preset: " + (step.providerPreset || "none") + " (connection " + (step.providerConnection || "not-verified") + ")",
       "Dependencies: " + (step.dependsOn?.join(", ") || "none"),
-      "Handoff rule: do not begin until all dependency tasks are completed and their outputs are recorded."
-    ].join("\\n");
-    const task = assignTeamTask(room.id, step.title, description, step.role);
+      "Handoff rule: the team board blocks this task from starting until every dependency is completed."
+    ].join("\n");
+    const task = assignTeamTask(room.id, step.title, description, step.role, dependencyTaskIds);
     if (!task) throw new Error("Could not add planned task " + step.id + " to the team room.");
-    created.push({ planStepId:step.id, taskId:task.id, role:step.role, status:task.status });
+    taskIds.set(step.id, task.id);
+    created.push({ planStepId:step.id, taskId:task.id, dependsOn:dependencyTaskIds, role:step.role, status:task.status });
   }
   postTeamMessage(room.id,"coordinator","plan-created",
     "A specialist work plan was added. Tasks are pending; no external provider was contacted and no task has started. Complete dependencies and record evidence before downstream handoffs.");
