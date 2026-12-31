@@ -2,7 +2,6 @@ const STORAGE_KEY = "ai-space.capability-evidence.v1";
 const MAX_ENTRIES = 300;
 const ROLES = new Set(["architect","researcher","builder","reviewer","tester"]);
 const STATUSES = new Set(["returned","failed","blocked"]);
-const VERIFICATION = new Set(["unverified","reviewed","independently-verified"]);
 
 function clean(value,max=160) {
   return String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g," ").trim().slice(0,max);
@@ -14,6 +13,7 @@ function safeEvidenceRefs(value) {
     try {
       const url=new URL(raw);
       if (!["https:","http:"].includes(url.protocol) || url.username || url.password) return "";
+      url.search=""; url.hash="";
       return url.href;
     } catch {
       return /^(?:[a-f0-9]{7,40}|[A-Z]{2,10}-\\d+)$/i.test(raw) ? raw : "";
@@ -33,11 +33,9 @@ export function normalizeCapabilityEvidence(input={}) {
   if (!role || !status || !toolName) return null;
   const duration=Number(input.durationMs);
   const timestamp=Number(input.timestamp);
-  const verificationStatus=VERIFICATION.has(input.verificationStatus)?input.verificationStatus:"unverified";
   const refs=safeEvidenceRefs(input.evidenceRefs);
-  // Independent verification must never be inferred from a submitted link or a tool response.
-  const safeVerification=verificationStatus==="independently-verified" && refs.length ? "independently-verified" :
-    verificationStatus==="reviewed" && refs.length ? "reviewed" : "unverified";
+  // This recorder cannot grant review status. Only a future dedicated review workflow may do so.
+  const safeVerification="unverified";
   return {
     id:clean(input.id,80)||"cap-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),
     adapterId:clean(input.adapterId||"mcp",40),
