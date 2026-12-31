@@ -133,6 +133,8 @@ function normalizeImportedRoom(raw){
     tasks.push({id:t.id,title,description:clean(t.description,1000),dependsOn:t.dependsOn.slice(),assignedTo:t.assignedTo,status:t.status,result,updatedAt:clean(t.updatedAt,40)||null});
   }
   for(const t of tasks) if(t.dependsOn.some(dep=>dep===t.id||!taskIds.has(dep))) return null;
+  const taskById=new Map(tasks.map(task=>[task.id,task]));
+  for(const task of tasks) if(["running","completed"].includes(task.status)&&task.dependsOn.some(dep=>taskById.get(dep)?.status!=="completed")) return null;
   const visiting=new Set(),visited=new Set();
   function hasCycle(taskId){
     if(visiting.has(taskId)) return true;
