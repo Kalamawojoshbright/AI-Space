@@ -50,7 +50,8 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, approveMissionRunStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
-import { listTeamRooms, readTeamRoom } from "./team-store.js";
+import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask } from "./team-store.js";
+import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
@@ -327,9 +328,7 @@ function renderTeamBoard() {
     const button=make("button","team-room-choice");
     button.type="button";
     button.classList.toggle("active",room.id===selected.id);
-    const title=make("strong","",room.goal);
-    const meta=make("small","",room.status+" · "+room.messageCount+" messages · "+room.taskCount+" tasks");
-    button.append(title,meta);
+    button.append(make("strong","",room.goal),make("small","",room.status+" · "+room.messageCount+" messages · "+room.taskCount+" tasks"));
     button.addEventListener("click",()=>{activeTeamRoomId=room.id;renderTeamBoard();});
     root.append(button);
   }
@@ -344,22 +343,106 @@ function renderTeamBoard() {
   if(!detail.messages.length) transcript.append(make("p","ai-live-empty","The team room is ready; waiting for the first specialist contribution."));
   const tasks=make("div","team-room-tasks");
   for(const task of detail.tasks) {
-    const item=make("div","team-task");
-    item.append(make("strong","",task.title),make("small","",task.assignedTo+" · "+task.status));
+    const item=make("article","team-task");
+    item.append(make("strong","",task.title),make("small","",task.assignedTo+" · "+task.status+" · "+task.id));
+    if(task.description) item.append(make("p","",task.description));
+    if(task.dependsOn.length) item.append(make("small","team-task-dependencies","Depends on: "+task.dependsOn.join(", ")));
     if(task.result) item.append(make("p","",task.result));
+    if(["pending","blocked"].includes(task.status)) {
+      const handoff=make("details","mission-handoff");
+      const summary=make("summary","","External AI handoff · "+task.assignedTo);
+      const intro=make("p","mission-handoff-note","Copy this exact assignment into another AI chat. It does not connect that AI or grant access to this team room.");
+      const prompt=make("textarea","mission-handoff-prompt");
+      prompt.readOnly=true;
+      prompt.rows=7;
+      prompt.placeholder="Prepare the handoff to generate a task-specific prompt.";
+      const copy=make("button","quiet-button","Prepare and copy prompt");
+      copy.type="button";
+      const responseLabel=make("label","mission-handoff-label","Paste the external AI's JSON response");
+      const response=make("textarea","mission-handoff-response");
+      response.rows=6;
+      response.spellcheck=false;
+      response.placeholder='{"protocol":"ai-space-specialist-result/v1", ...}';
+      const validate=make("button","quiet-button","Validate response");
+      validate.type="button";
+      const record=make("button","button primary mission-handoff-record","Record unverified result");
+      record.type="button";
+      record.hidden=true;
+      const status=make("p","mission-handoff-status","No external response validated yet.");
+      status.setAttribute("role","status");
+      status.setAttribute("aria-live","polite");
+      let checked=null;
+      copy.addEventListener("click",async()=>{
+        try {
+          const prepared=prepareSpecialistHandoffPacket({roomId:detail.id,taskId:task.id,role:task.assignedTo});
+          prompt.value=prepared.prompt;
+          await copyAgentConnectionText(prepared.prompt,status,"Handoff prompt copied. Paste it into your chosen external AI chat.");
+        } catch(error) {
+          status.textContent=String(error?.message||error).slice(0,220);
+          prompt.value="";
+        }
+      });
+      validate.addEventListener("click",()=>{
+        checked=null;
+        record.hidden=true;
+        try {
+          const parsed=JSON.parse(response.value);
+          checked=validateSpecialistHandoffResponse({roomId:detail.id,taskId:task.id,role:task.assignedTo,response:parsed});
+          status.textContent="Response structure and task match. Claims are still UNVERIFIED. Inspect files, commits and evidence before relying on them.";
+          record.hidden=false;
+        } catch(error) {
+          status.textContent="Not accepted: "+String(error?.message||error).slice(0,200);
+        }
+      });
+      record.addEventListener("click",()=>{
+        if(!checked) return;
+        const summaryText=checked.summary;
+        const evidenceText=checked.evidence;
+        const fileList=checked.files;
+        if(checked.status==="completed") {
+          if(task.status!=="running" && !updateTeamTask(detail.id,task.id,"running")) {
+            status.textContent="Could not start this task. Refresh and check its dependencies.";
+            return;
+          }
+          const artifact=submitTeamArtifact(detail.id,task.assignedTo,summaryText,fileList,evidenceText);
+          if(!artifact) {
+            status.textContent="Could not save the contribution. The task remains in progress.";
+            return;
+          }
+          postTeamMessage(detail.id,task.assignedTo,"external-handoff","External AI response pasted by visitor. Schema and task match only; claims remain unverified.");
+          if(!updateTeamTask(detail.id,task.id,"completed","Self-reported external result (unverified): "+summaryText)) {
+            status.textContent="Contribution saved, but task status could not be updated. Refresh to inspect the room.";
+            renderTeamBoard();
+            return;
+          }
+          status.textContent="Saved as a self-reported contribution. The task is marked submitted, not independently verified.";
+        } else {
+          if(task.status!=="blocked" && !updateTeamTask(detail.id,task.id,"blocked","External specialist reported a blocker: "+summaryText)) {
+            status.textContent="Could not record the blocker. Refresh and try again.";
+            return;
+          }
+          postTeamMessage(detail.id,task.assignedTo,"external-handoff","External AI reported a blocker: "+summaryText);
+          status.textContent="Blocker recorded. No work is marked complete.";
+        }
+        record.disabled=true;
+        renderTeamBoard();
+      });
+      handoff.append(summary,intro,copy,prompt,responseLabel,response,validate,record,status);
+      item.append(handoff);
+    }
     tasks.append(item);
   }
   const artifacts=make("div","team-room-artifacts");
   for(const artifact of detail.artifacts) {
-    const item=make("div","team-artifact");
-    item.append(make("strong","",artifact.agent+" contribution"),make("p","",artifact.summary));
-    if(artifact.files.length) item.append(make("small","", "Files: "+artifact.files.join(", ")));
-    if(artifact.evidence) item.append(make("small","", "Evidence: "+artifact.evidence));
-    artifacts.append(item);
+    const contribution=make("article","team-artifact");
+    contribution.append(make("strong","",artifact.agent+" contribution · "+artifact.evidenceStatus),make("p","",artifact.summary));
+    if(artifact.files.length) contribution.append(make("small","", "Files: "+artifact.files.join(", ")));
+    if(artifact.evidence) contribution.append(make("small","", "Evidence: "+artifact.evidence));
+    artifacts.append(contribution);
   }
   root.append(transcript);
-  if(detail.tasks.length) root.append(make("h4","team-room-subhead","Assignments"),tasks);
-  if(detail.artifacts.length) root.append(make("h4","team-room-subhead","Submitted work"),artifacts);
+  if(detail.tasks.length) root.append(make("h4","team-room-subhead","Assignments & external handoffs"),tasks);
+  if(detail.artifacts.length) root.append(make("h4","team-room-subhead","Submitted work · unverified by default"),artifacts);
 }
 $("#team-room-refresh")?.addEventListener("click",renderTeamBoard);
 window.addEventListener("ai-space-team-update",renderTeamBoard);
