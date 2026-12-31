@@ -5,7 +5,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { rememberTaskMatch, rememberToolCall, getMemorySummary, createMission, updateMissionStatus, addMissionStep, updateMissionStep, createMissionRun, updateMissionRunStep, updateMissionRunStatus, listMissionRuns, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
-import { verifySignedMissionReceipt, listSignedMissionReceipts } from "./mission-receipts.js";
+import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -52,6 +52,16 @@ function trackedRegistry(actions) {
 
 export function registerActions(actions) {
 
+  actions.register({
+    name:"create_mission_receipt_draft",
+    description:"Prepare a five-minute signed mission receipt request for an agent whose key has already passed Agent Key Proof. Returns a receipt template and exact canonical signing text; it does not sign the receipt or prove task completion.",
+    effect:"read",
+    inputSchema:{type:"object",required:["agentId","missionId","taskId"],properties:{
+      agentId:{type:"string",minLength:1,maxLength:100},missionId:{type:"string",minLength:1,maxLength:100},
+      taskId:{type:"string",minLength:1,maxLength:100},status:{type:"string",enum:["completed","blocked","failed","in_progress"]}
+    },additionalProperties:false},
+    execute:args=>createMissionReceiptDraft(args)
+  });
   actions.register({
     name:"verify_signed_mission_receipt",
     description:"Verify an agent-signed mission receipt against a browser-local public key that has already passed Agent Key Proof. A valid signature proves the key signed the receipt fields; it does not prove the task was completed or that evidence is truthful.",
