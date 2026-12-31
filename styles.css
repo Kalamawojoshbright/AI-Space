@@ -903,3 +903,9 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .mission-run-receipt-summary{margin:0;color:#d7dced;font-size:9px;line-height:1.5}
 .mission-run-receipt-meta{color:var(--muted)!important;font-size:9px}
 .mission-run-receipt-link{color:var(--space-cyan);font-size:9px;text-decoration:underline;width:max-content;max-width:100%;overflow-wrap:anywhere}
+
+.agent-receipt-panel{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid rgba(115,242,220,.18);border-radius:10px;background:rgba(115,242,220,.035)}
+.agent-receipt-panel>strong{font-size:11px;color:#e8f5f7}
+.agent-receipt-panel>small{font-size:9px;color:var(--muted);line-height:1.5}
+.agent-receipt-panel textarea{width:100%;min-height:78px;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical}
+.agent-receipt-panel button{justify-self:start}
