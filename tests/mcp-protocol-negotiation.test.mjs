@@ -20,6 +20,7 @@ test("MCP client uses the server-negotiated protocol version after initialize",a
     assert.equal(url,"https://gateway.example/mcp");
     if(body.method==="initialize"){
       assert.equal(version,undefined,"initialize must negotiate before sending the version header");
+      assert.equal(body.params.protocolVersion,"2025-11-25");
       return json({jsonrpc:"2.0",id:body.id,result:{
         protocolVersion:"2025-11-25",
         capabilities:{tools:{listChanged:false}},
@@ -73,4 +74,31 @@ test("MCP client stops when the initialized notification fails",async()=>{
   const client=new McpClient({url:"https://gateway.example/mcp"});
   await assert.rejects(()=>client.listTools(),/HTTP 403 while sending initialized notification/);
   assert.equal(calls,2);
+});
+
+test("MCP client supports an older negotiated handshake version",async()=>{
+  const calls=[];
+  globalThis.fetch=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    calls.push({method:body.method,version:init.headers["MCP-Protocol-Version"]});
+    if(body.method==="initialize") return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-06-18",capabilities:{},serverInfo:{name:"legacy"}}});
+    if(body.method==="notifications/initialized") return new Response(null,{status:202});
+    if(body.method==="tools/list") return json({jsonrpc:"2.0",id:body.id,result:{tools:[]}});
+    throw new Error("Unexpected MCP method: "+body.method);
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  assert.deepEqual(await client.listTools(),[]);
+  assert.deepEqual(calls.map(call=>call.version),[undefined,"2025-06-18","2025-06-18"]);
+});
+
+test("MCP client disconnects when the server negotiates an unsupported protocol version",async()=>{
+  let calls=0;
+  globalThis.fetch=async(url,init)=>{
+    calls++;
+    const body=JSON.parse(init.body);
+    return json({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2026-07-28",capabilities:{},serverInfo:{name:"modern-only"}}});
+  };
+  const client=new McpClient({url:"https://gateway.example/mcp"});
+  await assert.rejects(()=>client.listTools(),/unsupported protocol version: 2026-07-28/);
+  assert.equal(calls,1);
 });
