@@ -154,8 +154,8 @@
         "website_plan_mission_collaboration",
         "website_create_team_from_mission_plan",
         "website_prepare_specialist_handoff",
-        "website_validate_specialist_handoff_response"
-        ,"website_get_provider_connection_readiness"
+        "website_validate_specialist_handoff_response",
+        "website_get_provider_connection_readiness"
       ]
     },
     {
