@@ -34,6 +34,8 @@ test("verifies an agent-signed receipt only against a previously verified local 
   assert.equal(result.claimStatus,"agent-signed-claim-unverified");
   assert.match(result.trustBoundary,/not independently confirmed/);
   assert.equal(listSignedMissionReceipts({storage}).receipts[0].signatureStatus,"valid");
+  assert.equal(listSignedMissionReceipts({storage}).receipts[0].receipt.summary,receipt.summary);
+  assert.equal(listSignedMissionReceipts({storage}).receipts[0].signature,signature);
 });
 
 test("rejects replayed receipt IDs and nonces", async()=>{
