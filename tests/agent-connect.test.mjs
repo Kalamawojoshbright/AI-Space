@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const script=readFileSync(new URL("../site.js",import.meta.url),"utf8");
 const manifest=JSON.parse(readFileSync(new URL("../agent-manifest.json",import.meta.url),"utf8"));
+const hocon=JSON.parse(readFileSync(new URL("../ai_space.hocon",import.meta.url),"utf8"));
 
 test("AI Space exposes a shareable no-API agent connection",()=>{
   assert.match(html,/id="agent-connect-title">Connect another AI to AI Space/);
@@ -32,4 +33,11 @@ test("evaluation backup controls are present and wired to local export and resto
   assert.match(script,/importEvaluationBackup\(\{backup:await file\.text\(\),mode\}\)/);
   assert.ok(manifest.actions.agentTools.includes("evaluation_export_backup"));
   assert.ok(manifest.actions.agentTools.includes("evaluation_import_backup"));
+});
+
+test("evaluation backup actions are published to the front-agent tool list",()=>{
+  const frontAgent=hocon.tools.find(tool=>tool.name==="ai_space_guide");
+  assert.ok(frontAgent);
+  assert.ok(frontAgent.tools.includes("website_evaluation_export_backup"));
+  assert.ok(frontAgent.tools.includes("website_evaluation_import_backup"));
 });
