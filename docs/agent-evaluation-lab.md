@@ -24,3 +24,8 @@ The Evaluation Lab runs small, repeatable, blind comparisons between two to four
 ## Task-fit evidence summaries
 
 Use `evaluation_summarize_task_fit` to summarize fully reviewed sessions for one fixed benchmark. It groups only by the exact visitor-supplied candidate label and that benchmark, reports sample size, median and score range, per-criterion averages, and a small number of reviewer rationales/evidence references. Incomplete sessions are excluded. This is a local, descriptive aid for choosing a specialist on a similar task; it is not a universal leaderboard, authenticated provider ranking or guarantee of future performance. Different model versions, tools and evaluation conditions can affect results.
+
+
+## Choosing a specialist from prior evidence
+
+When asked to select a candidate for a task, compare only fully reviewed sessions for the same fixed benchmark with `evaluation_summarize_task_fit`. Report the sample size, score range, per-criterion averages and reviewer notes. If there is no relevant evidence or the sample is too small, say so and run a fresh blind comparison. Candidate labels are unauthenticated visitor input and scores are visitor-entered; this summary is not a universal leaderboard, identity proof or safety certification.
