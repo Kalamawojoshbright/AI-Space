@@ -125,3 +125,16 @@ test("team backup import rejects cyclic task dependencies",()=>{
   assert.equal(listTeamRooms().length,1);
   assert.equal(readTeamRoom(room.id).tasks[0].dependsOn.length,0);
 });
+
+test("team backup merge preserves existing rooms when local capacity is full",()=>{
+  for(let i=0;i<12;i++) assert.ok(createTeamRoom("Existing room "+i));
+  const before=listTeamRooms().map(room=>room.id);
+  const payload=JSON.parse(exportTeamBackup().backup);
+  payload.rooms.push({id:"team-imported123",goal:"An extra imported room",status:"active",createdAt:null,updatedAt:null,messages:[],tasks:[],artifacts:[]});
+  const result=importTeamBackup({backup:JSON.stringify(payload)});
+  assert.equal(result.duplicates,12);
+  assert.equal(result.capacitySkipped,1);
+  assert.equal(result.totalRooms,12);
+  assert.deepEqual(new Set(listTeamRooms().map(room=>room.id)),new Set(before));
+  assert.throws(()=>importTeamBackup({backup:JSON.stringify({format:"ai-space-team-backup",version:1,rooms:Array.from({length:13},(_,i)=>({id:"team-imported"+String(i).padStart(4,"0"),goal:"Imported room "+i,status:"active",messages:[],tasks:[],artifacts:[]}))}),mode:"replace"}),/at most 12 rooms/);
+});
