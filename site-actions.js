@@ -12,7 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
-import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults } from "./agent-evaluation.js";
+import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults, summarizeEvaluationTaskFit } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {
@@ -595,6 +595,12 @@ export function registerActions(actions) {
     description:"Reveal candidate labels and a within-session comparison only after every candidate response has been submitted and reviewed. This is not a general capability leaderboard or authenticated provider ranking.",
     effect:"read",inputSchema:{type:"object",required:["session_id"],properties:{session_id:{type:"string",minLength:1,maxLength:100}},additionalProperties:false},
     execute:args=>revealEvaluationResults(args.session_id)
+  });
+  actions.register({
+    name:"evaluation_summarize_task_fit",
+    description:"Summarize completed human-reviewed comparisons for the same fixed benchmark and visitor-supplied candidate label. This is descriptive task-specific evidence, not a universal capability score or authenticated provider ranking.",
+    effect:"read",inputSchema:{type:"object",properties:{task_id:{type:"string",enum:["source-check-v1","structured-extraction-v1","code-review-v1"]}},additionalProperties:false},
+    execute:summarizeEvaluationTaskFit
   });
   actions.register({
     name:"evaluation_list_sessions",
