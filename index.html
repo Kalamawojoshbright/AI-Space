@@ -250,7 +250,10 @@
                     <div class="agent-receipt-panel">
                       <strong>Verify a signed mission receipt</strong>
                       <small>Paste the agent's receipt and signature after its key has been proved.</small>
-                      <label for="agent-receipt-response">Receipt response (JSON)</label>
+                      <label for="agent-receipt-request">Signing request to send to the proved agent</label>
+                      <textarea id="agent-receipt-request" rows="4" readonly spellcheck="false" placeholder="Choose Prepare agent receipt on a mission step."></textarea>
+                      <button class="quiet-button" id="agent-receipt-copy-request" type="button">Copy signing request</button>
+                      <label for="agent-receipt-response">Paste the agent's receipt response (JSON)</label>
                       <textarea id="agent-receipt-response" rows="4" spellcheck="false" placeholder='{"receipt":{...},"signature":"base64url-signature"}'></textarea>
                       <button class="quiet-button" id="agent-receipt-verify" type="button">Verify and link to mission history</button>
                       <p id="agent-receipt-status" class="agent-proof-status" aria-live="polite">No signed mission receipt checked yet.</p>
