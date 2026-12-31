@@ -37,7 +37,6 @@ test("human rubric review requires every criterion, bounded scores and rationale
  const session=startEvaluationSession({task_id:"code-review-v1",candidates:["Agent A","Agent B"]});
  const sub=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"Review response"});
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Collect every candidate response/);
- submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second review response"});
  const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="code-review-v1").criteria;
  const second=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second review response"});
  assert.throws(()=>revealEvaluationResults(session.sessionId),/every candidate response has been reviewed/);
