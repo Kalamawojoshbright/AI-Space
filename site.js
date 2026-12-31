@@ -53,7 +53,7 @@ import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpC
 import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
-import { prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
+import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
 import { listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
@@ -461,6 +461,8 @@ function renderTeamBoard() {
       prompt.placeholder="Prepare the handoff to generate a task-specific prompt.";
       const copy=make("button","quiet-button","Prepare and copy prompt");
       copy.type="button";
+      const responseTemplate=make("button","quiet-button","Copy response template");
+      responseTemplate.type="button";
       const responseLabel=make("label","mission-handoff-label","Paste the external AI's JSON response");
       const response=make("textarea","mission-handoff-response");
       response.rows=6;
@@ -483,6 +485,14 @@ function renderTeamBoard() {
         } catch(error) {
           status.textContent=String(error?.message||error).slice(0,220);
           prompt.value="";
+        }
+      });
+      responseTemplate.addEventListener("click",async()=>{
+        try {
+          const template=createSpecialistResponseTemplate({roomId:detail.id,taskId:task.id,role:task.assignedTo});
+          await copyAgentConnectionText(JSON.stringify(template,null,2),status,"Task-specific response template copied. Replace every placeholder before submitting it.");
+        } catch(error) {
+          status.textContent=String(error?.message||error).slice(0,220);
         }
       });
       validate.addEventListener("click",()=>{
@@ -517,7 +527,7 @@ function renderTeamBoard() {
           status.textContent="Import failed: "+String(error?.message||error).slice(0,220);
         }
       });
-      handoff.append(summary,intro,copy,prompt,responseLabel,response,validate,record,status);
+      handoff.append(summary,intro,copy,prompt,responseTemplate,responseLabel,response,validate,record,status);
       item.append(handoff);
     }
     tasks.append(item);
