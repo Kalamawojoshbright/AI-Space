@@ -166,7 +166,7 @@ test("live MCP verifier completes initialize, notification, tools and resource c
 
 test("live MCP verifier rejects insecure, malformed and non-endpoint URLs",async()=>{
   const {verifyGateway}=await import("../scripts/check-mcp-gateway.mjs");
-  for(const endpoint of ["http://gateway.example/mcp","https://gateway.example/","https://user:pass@gateway.example/mcp","https://gateway.example/mcp?token=x"]){
+  for(const endpoint of ["http://gateway.example/mcp","https://gateway.example/","https://user:pass@gateway.example/mcp","https://gateway.example/mcp?token=x","https://127.0.0.1/mcp","https://localhost/mcp","https://[::1]/mcp","https://service.internal/mcp"]){
     await assert.rejects(()=>verifyGateway(endpoint),/Gateway URL must be HTTPS/);
   }
 });
