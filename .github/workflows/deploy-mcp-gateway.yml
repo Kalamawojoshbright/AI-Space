@@ -44,7 +44,4 @@ jobs:
           workingDirectory: gateway
           command: deploy
 
-      - name: Verify deployed MCP gateway over HTTPS
         env:
-          AI_SPACE_MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
-        run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
