@@ -253,7 +253,8 @@ export async function dispatchMcpSpecialistTask({room_id,task_id,role,tool_name,
   return {roomId:room.id,taskId:task.id,role,toolName:tool_name,serverOrigin:origin,status:"completed",claimStatus:"unverified",result:String(result||"").slice(0,18000),artifactId:artifact.id,identityStatus:"unverified"};
 }
 
-export function registerMcpActions(actions) {\n  actions.register({
+export function registerMcpActions(actions) {
+  actions.register({
     name:"mcp_recommend_tools_for_specialist",
     description:"Rank tools on the connected MCP server against a specialist role and task using transparent keyword overlap. This is discovery only: it does not prove tool capability or safety and does not execute anything.",
     effect:"read",
