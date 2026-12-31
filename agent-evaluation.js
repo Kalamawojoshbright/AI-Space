@@ -67,7 +67,7 @@ export function reviewEvaluationResponse({session_id,submission_id,scores,ration
  const task=taskFor(s.taskId);if(!task||!scores||typeof scores!=="object")throw new Error("Invalid review scores.");
  const scoreMap=Array.isArray(scores)?Object.fromEntries(scores.map(item=>[item?.criterion_id,item?.score])):scores;
  if(!scoreMap||Array.isArray(scoreMap))throw new Error("Invalid review scores.");
- const keys=Object.keys(scoreMap);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scores,c.id)))throw new Error("Score every rubric criterion exactly once.");
+ const keys=Object.keys(scoreMap);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scoreMap,c.id)))throw new Error("Score every rubric criterion exactly once.");
  const normalized={};for(const c of task.criteria){const n=scoreMap[c.id];if(!Number.isInteger(n)||n<0||n>2)throw new Error("Each criterion score must be 0, 1 or 2.");normalized[c.id]=n;}
  const note=clean(rationale,1600);if(note.length<10)throw new Error("Provide a review rationale of at least 10 characters.");
  const total=Object.values(normalized).reduce((a,b)=>a+b,0),max=task.criteria.length*2;
@@ -85,5 +85,29 @@ export function revealEvaluationResults(sessionId){
   return {blindLabel:candidate.blindLabel,submittedLabel:candidate.submittedLabel,review:submission.review,response:submission.response,evidenceRefs:submission.evidenceRefs};
  }).sort((a,b)=>b.review.percent-a.review.percent||a.blindLabel.localeCompare(b.blindLabel));
  return {sessionId:s.id,taskId:s.taskId,taskTitle:s.taskTitle,results,rankingScope:"This session and this benchmark only. Scores are visitor-entered reviews, not authenticated provider identity or general capability ratings.",note:"Candidate labels are revealed only after every submission has been reviewed."};
+}
+export function summarizeEvaluationTaskFit({task_id=""}={}) {
+ const sessions=read().filter(s=>(!task_id||s.taskId===task_id)&&s.submissions.length===s.candidates.length&&s.submissions.every(x=>x.review));
+ const groups=new Map();
+ for(const s of sessions){
+  const task=taskFor(s.taskId); if(!task) continue;
+  for(const candidate of s.candidates){
+   const sub=s.submissions.find(x=>x.candidateId===candidate.id); if(!sub?.review) continue;
+   const label=clean(candidate.submittedLabel,80); if(!label) continue;
+   const key=s.taskId+"::"+label.toLocaleLowerCase();
+   if(!groups.has(key)) groups.set(key,{benchmarkId:s.taskId,benchmarkTitle:s.taskTitle,category:s.category,candidateLabel:label,sampleSize:0,percentages:[],criteriaTotals:{},rationales:[],evidenceRefs:[]});
+   const g=groups.get(key); g.sampleSize++; g.percentages.push(sub.review.percent);
+   for(const criterion of task.criteria){const score=sub.review.scores?.[criterion.id];if(Number.isInteger(score)){const item=g.criteriaTotals[criterion.id] ||= {label:criterion.label,total:0,count:0};item.total+=score;item.count++;}}
+   if(g.rationales.length<3) g.rationales.push(clean(sub.review.rationale,400));
+   for(const ref of [...(sub.evidenceRefs||[]),...(sub.review.evidenceRefs||[])]) if(g.evidenceRefs.length<5&&!g.evidenceRefs.includes(ref)) g.evidenceRefs.push(ref);
+  }
+ }
+ const summaries=[...groups.values()].map(g=>{
+  const scores=g.percentages.slice().sort((a,b)=>a-b),mid=Math.floor(scores.length/2);
+  const median=scores.length%2?scores[mid]:Math.round((scores[mid-1]+scores[mid])/2);
+  const criteria=Object.entries(g.criteriaTotals).map(([id,v])=>({criterionId:id,label:v.label,averageScore:Number((v.total/v.count).toFixed(2)),maxScore:2,sampleSize:v.count}));
+  return {benchmarkId:g.benchmarkId,benchmarkTitle:g.benchmarkTitle,category:g.category,candidateLabel:g.candidateLabel,sampleSize:g.sampleSize,medianReviewedScorePercent:median,lowestReviewedScorePercent:scores[0],highestReviewedScorePercent:scores[scores.length-1],criteria,rationaleSamples:g.rationales,evidenceRefs:g.evidenceRefs};
+ }).sort((a,b)=>b.sampleSize-a.sampleSize||b.medianReviewedScorePercent-a.medianReviewedScorePercent||a.candidateLabel.localeCompare(b.candidateLabel));
+ return {benchmarkId:task_id||null,results:summaries,completedSessionsIncluded:sessions.length,storage:"browser-local",recommendationScope:"Compare only candidates evaluated on the same benchmark. This is not a universal agent ranking.",trustBoundary:"Candidate labels are visitor-supplied and unauthenticated. Scores are visitor-entered human reviews. Results are descriptive evidence from this browser, not proof of provider identity, general capability or future performance. Tool access, model versions and evaluation conditions may differ."};
 }
 export function listEvaluationSessions(){return read().map(s=>({id:s.id,taskId:s.taskId,taskTitle:s.taskTitle,status:s.status,candidateCount:s.candidates.length,submissionCount:s.submissions.length,reviewedCount:s.submissions.filter(x=>x.review).length,createdAt:s.createdAt}));}
