@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 #!/usr/bin/env node
 /**
  * Verify a deployed AI Space public MCP gateway using real HTTP requests.
@@ -14,8 +15,13 @@ const EXPECTED_TOOLS = [
 function validateEndpoint(value) {
   let url;
   try { url = new URL(value); } catch { throw new Error("Provide a valid absolute gateway URL."); }
-  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/mcp") {
-    throw new Error("Gateway URL must be HTTPS, contain no credentials/query/fragment, and end exactly in /mcp.");
+  const hostname = url.hostname.replace(/^\\[|\\]$/g, "").replace(/\\.$/, "").toLowerCase();
+  const localHost = hostname === "localhost" || hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") || hostname.endsWith(".internal") ||
+    hostname.endsWith(".test") || !hostname.includes(".");
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+      url.pathname !== "/mcp" || isIP(hostname) || localHost) {
+    throw new Error("Gateway URL must use HTTPS, a public DNS hostname, no credentials/query/fragment, and end exactly in /mcp.");
   }
   return url.href;
 }
