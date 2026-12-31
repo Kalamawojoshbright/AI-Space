@@ -179,7 +179,7 @@ test("agent key proof panel prepares copyable executable instructions without ex
   const js=await fs.readFile(new URL("../site.js",import.meta.url),"utf8");
   assert.match(html,/id="agent-proof-prompt"/);
   assert.match(html,/id="agent-proof-copy-prompt"/);
-  assert.match(js,/Run this Node\\.js code with top-level await/);
+  assert.match(js,/Run this Node\.js code with top-level await/);
   assert.match(js,/do not return it or expose its JWK/);
-  assert.match(js,/Keep pair\\.privateKey available in this same session/);
+  assert.match(js,/Keep pair\.privateKey available in this same session/);
 });
