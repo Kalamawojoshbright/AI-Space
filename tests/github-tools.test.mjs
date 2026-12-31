@@ -223,6 +223,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
     if(url.endsWith("/issues/2/comments?per_page=10")) return json([{
       id:9,user:{login:"owner"},body:"hello",created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
     }]);
+    if(url.endsWith("/issues/2/comments?per_page=100")) return json([]);
     if(url.endsWith("/issues/2/comments") && method==="POST") {
       assert.match(JSON.parse(init.body).body,/aispace-mission/);
       return json({id:10,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:01:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-10"});
@@ -236,7 +237,7 @@ test("PR mission tools use the saved exact PR and post only the configured missi
   assert.equal(posted.posted,true);
   assert.equal(posted.pr_number,2);
   assert.equal(posted.comment_id,10);
-  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","GET","POST"]);
+  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","GET","GET","POST"]);
   const wrongMission=body.replace("mission-001","mission-002");
   await assert.rejects(registered.github_post_pr_mission_comment.execute({body:wrongMission}),/configured mission ID/);
   await assert.rejects(registered.github_post_pr_mission_comment.execute({body:"ordinary comment"}),/exactly one aispace-mission/);
@@ -379,6 +380,7 @@ test("mission posting refuses a GitHub token whose account does not own the clai
   let posts = 0;
   globalThis.fetch = async (url, init={}) => {
     if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if (url.endsWith("/issues/2/comments?per_page=100")) return json([]);
     if (url === "https://api.github.com/user") return json({login:"claude-bot"});
     if (init.method === "POST") posts++;
     throw new Error("Unexpected GitHub endpoint: "+url);
@@ -398,4 +400,28 @@ test("mission channel rejects duplicate role accounts and roles outside the allo
   configureMissionChannel({role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"outside-owner"},allowed_authors:["owner","chatgpt-bot","claude-bot"]});
   const outside = await actions().github_mission_channel_status.execute({});
   assert.equal(outside.configured,false);
+});
+
+test("mission posting rejects reused IDs and replies with the wrong role direction",async()=>{
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const registered=actions();
+  const parent={v:1,id:"msg-parent01",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review the gateway.",refs:[]};
+  const block=value=>"\x60\x60\x60aispace-mission\n"+JSON.stringify(value)+"\n\x60\x60\x60";
+  const comments=[{user:{login:"chatgpt-bot"},body:block(parent),created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}];
+  let posts=0;
+  globalThis.fetch=async(url,init={})=>{
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.endsWith("/issues/2/comments?per_page=100")) return json(comments);
+    if(url==="https://api.github.com/user") return json({login:"chatgpt-bot"});
+    if(init.method==="POST"){posts++;return json({id:99,user:{login:"chatgpt-bot"}});}
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  const duplicate={...parent,to:"owner"};
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:block(duplicate)}),/already been used/);
+  const wrongDirection={v:1,id:"msg-reply001",mission:"mission-001",from:"chatgpt",to:"claude",type:"message",body:"Replying in the wrong direction.",refs:[],re:"msg-parent01"};
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:block(wrongDirection)}),/inverse of the referenced message/);
+  const selfMessage={v:1,id:"msg-self0001",mission:"mission-001",from:"chatgpt",to:"chatgpt",type:"message",body:"Self message.",refs:[]};
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:block(selfMessage)}),/fields are invalid/);
+  assert.equal(posts,0);
 });
