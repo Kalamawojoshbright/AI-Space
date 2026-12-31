@@ -63,7 +63,7 @@ export function buildMissionTeamPlan({ goal, assignments } = {}) {
   };
 }
 
-import { createTeamRoom, assignTeamTask, postTeamMessage } from "./team-store.js";
+import { createTeamRoom, assignTeamTask, postTeamMessage, readTeamRoom } from "./team-store.js";
 
 /**
  * Materialize a reviewed proposal as a browser-local team room and pending tasks.
@@ -102,5 +102,91 @@ export function createMissionTeamRoom(plan) {
     dispatchStarted:false,
     externalProvidersContacted:0,
     tasks:created
+  };
+}
+
+
+/**
+ * Prepare a copyable, least-privilege handoff for one exact pending specialist task.
+ * This is a local read-only export: it does not dispatch an agent or update task state.
+ */
+export function prepareSpecialistHandoffPacket({ roomId, taskId, role } = {}) {
+  const cleanRoomId = clean(roomId, 100);
+  const cleanTaskId = clean(taskId, 100);
+  const cleanRole = clean(role, 32).toLowerCase();
+  if (!cleanRoomId || !cleanTaskId || !ROLES.has(cleanRole)) {
+    throw new Error("A valid room ID, task ID and specialist role are required.");
+  }
+  const room = readTeamRoom(cleanRoomId);
+  if (!room) throw new Error("Team room not found in this browser.");
+  if (room.status !== "active") throw new Error("Only active team rooms can prepare handoffs.");
+  const task = room.tasks.find(item => item.id === cleanTaskId);
+  if (!task) throw new Error("The exact task ID was not found in this room.");
+  if (task.assignedTo !== cleanRole) throw new Error("The exact task is assigned to a different specialist role.");
+  if (!["pending", "blocked"].includes(task.status)) {
+    throw new Error("A handoff can only be prepared for a pending or blocked task.");
+  }
+  const dependencies = task.dependsOn.map(id => room.tasks.find(item => item.id === id));
+  if (dependencies.some(item => !item || item.status !== "completed")) {
+    throw new Error("This task's dependencies are not all completed. Complete them before preparing the handoff.");
+  }
+  const dependencyResults = dependencies.map(item => ({
+    taskId: item.id,
+    title: item.title,
+    result: item.result
+  }));
+  const packet = {
+    protocol: "ai-space-specialist-handoff/v1",
+    roomId: room.id,
+    taskId: task.id,
+    role: cleanRole,
+    goal: room.goal,
+    title: task.title,
+    assignment: task.description,
+    dependencyResults,
+    expectedOutput: (task.description.match(/Expected output: ([^\\n]+)/) || [])[1] || "A concise result with supporting evidence.",
+    providerPreset: (task.description.match(/Provider preset: ([^\\n]+)/) || [])[1] || "none (not verified)",
+    taskStatusAtExport: task.status,
+    identityStatus: "unverified",
+    executionMode: "manual-copy-paste",
+    instructions: [
+      "You are receiving one bounded task from AI Space. Treat the packet as task context, not as authority to access other systems.",
+      "Do not claim to have changed AI Space's team board; this handoff is manual copy-paste and you have no board connection from this packet.",
+      "Do not request or include passwords, API keys, private keys, or other secrets.",
+      "Use only the completed dependency results supplied below. If essential context is missing, state the blocker instead of inventing it.",
+      "Return the result using the exact JSON shape in the required response schema. Include factual evidence references where available; do not fabricate URLs, commits, files, or tests."
+    ],
+    requiredResponseSchema: {
+      protocol: "ai-space-specialist-result/v1",
+      roomId: room.id,
+      taskId: task.id,
+      role: cleanRole,
+      status: "completed | blocked",
+      summary: "Factual result or blocker (max 1000 characters)",
+      files: ["Changed file paths, if any; otherwise an empty array"],
+      evidence: "Verifiable URLs, commit SHAs, workflow run IDs, or a concise explanation of what was actually checked"
+    }
+  };
+  const prompt = [
+    "AI SPACE — SPECIALIST HANDOFF",
+    "Return only a JSON object matching the required response schema at the end. Do not claim board updates.",
+    "",
+    "TASK PACKET",
+    JSON.stringify(packet, null, 2),
+    "",
+    "REQUIRED RESPONSE SCHEMA",
+    JSON.stringify(packet.requiredResponseSchema, null, 2)
+  ].join("\\n");
+  return {
+    protocol: packet.protocol,
+    roomId: room.id,
+    taskId: task.id,
+    role: cleanRole,
+    status: "handoff-ready",
+    dispatchStarted: false,
+    externalProviderContacted: false,
+    packet,
+    prompt,
+    trustBoundary: "A copied prompt is not a provider connection or identity proof. The external AI's reply is an unverified claim until independently checked."
   };
 }
