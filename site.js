@@ -236,7 +236,18 @@ $("#agent-proof-issue")?.addEventListener("click",()=>{
     currentAgentProofChallengeId=challenge.challengeId;
     const output=$("#agent-proof-challenge");
     if(output) output.value=JSON.stringify(challenge,null,2);
-    if(status) status.textContent="Challenge created. Copy it to the external agent and ask it to sign the exact message with its own P-256 key. Expires in five minutes.";
+    const prompt=$("#agent-proof-prompt");
+    if(prompt) prompt.value = [
+      "AI Space external-agent key-possession test.",
+      "Please run this in a Node.js 22 environment using Web Crypto. If you cannot execute code, say so and do not invent a signature.",
+      "Generate a P-256 ECDSA key pair. Keep the private key only in this session/runtime; do not return it or expose its JWK.",
+      "Sign the exact UTF-8 message shown in the challenge JSON below with ECDSA/SHA-256.",
+      "Return JSON only with publicKeyJwk (the public key JWK) and signature (64-byte signature encoded as unpadded base64url).",
+      "Keep the same private key available in this session for a later AI Space mission-receipt signing request.",
+      "Challenge JSON:",
+      JSON.stringify(challenge)
+    ].join("\n");
+    if(status) status.textContent="Challenge and ready-to-send agent instructions created. The challenge expires in five minutes.";
   } catch(error) {if(status) status.textContent=String(error?.message||error).slice(0,220);}
 });
 $("#agent-proof-copy")?.addEventListener("click",async()=>{
@@ -246,6 +257,14 @@ $("#agent-proof-copy")?.addEventListener("click",async()=>{
     if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Challenge copied. Send it to the external agent."; }
     else {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it."; }
   } catch {output.focus();output.select();if(status) status.textContent="Challenge selected. Long-press and copy it.";}
+});
+$("#agent-proof-copy-prompt")?.addEventListener("click",async()=>{
+  const output=$("#agent-proof-prompt"),status=$("#agent-proof-status");
+  if(!output?.value) {if(status) status.textContent="Create a challenge first.";return;}
+  try {
+    if(navigator.clipboard?.writeText) {await navigator.clipboard.writeText(output.value);if(status) status.textContent="Agent instructions copied. Paste them into the same external agent chat."; }
+    else {output.focus();output.select();if(status) status.textContent="Instructions selected. Long-press and copy them."; }
+  } catch {output.focus();output.select();if(status) status.textContent="Instructions selected. Long-press and copy them.";}
 });
 $("#agent-proof-verify")?.addEventListener("click",async()=>{
   const status=$("#agent-proof-status"),response=$("#agent-proof-response");
