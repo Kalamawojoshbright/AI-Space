@@ -158,7 +158,9 @@
       "get_integration_summary",
       "issue_agent_identity_challenge",
       "verify_agent_identity_proof",
-      "list_agent_identity_proofs"
+      "list_agent_identity_proofs",
+      "verify_signed_mission_receipt",
+      "list_signed_mission_receipts"
     ]
   }
 }
