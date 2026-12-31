@@ -1401,7 +1401,7 @@ evaluationBackupFile?.addEventListener("change", async () => {
     const mode = evaluationBackupMode?.value || "merge";
     if (mode === "replace" && !window.confirm("Replace all evaluation sessions saved in this browser? This cannot be undone unless you have a backup.")) return;
     const result = importEvaluationBackup({backup:await file.text(),mode});
-    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restored " + result.imported + " session(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid record(s) skipped. " + result.totalSessions + " session(s) now saved on this device.";
+    if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restored " + result.imported + " session(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid and " + result.capacitySkipped + " capacity-limited record(s) skipped. " + result.totalSessions + " session(s) now saved on this device.";
   } catch (error) {
     if (evaluationBackupStatus) evaluationBackupStatus.textContent = "Restore failed: " + String(error?.message || error).slice(0,180);
   } finally {
