@@ -129,6 +129,7 @@
         "website_get_integration_summary",
         "website_evaluation_list_benchmarks",
         "website_evaluation_start_session",
+        "website_evaluation_get_handoff_packet",
         "website_evaluation_submit_response",
         "website_evaluation_review_response",
         "website_evaluation_reveal_results",
