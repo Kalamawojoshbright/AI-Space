@@ -146,6 +146,20 @@
         <div id="task-match-status" class="muted" role="status"></div>
         <div id="task-match-results" class="task-match-results" aria-live="polite"></div>
       </section>
+      <section class="tool-atlas-panel" aria-labelledby="tool-atlas-title">
+        <div class="task-match-copy">
+          <p class="eyebrow">OPEN-SOURCE ENGINEERING RADAR</p>
+          <h3 id="tool-atlas-title">AI Space Tool Atlas</h3>
+          <p>Explore real open-source building blocks that could strengthen AI Space. Each candidate includes an intended use, integration constraints and upstream licence evidence.</p>
+        </div>
+        <div class="tool-atlas-search">
+          <label for="tool-atlas-query">Find a capability or project</label>
+          <input id="tool-atlas-query" type="search" maxlength="120" placeholder="Try: MCP, orchestration, browser automation…" autocomplete="off">
+          <span id="tool-atlas-count" class="muted" role="status">Loading curated projects…</span>
+        </div>
+        <div id="tool-atlas-results" class="tool-atlas-grid" aria-live="polite"></div>
+        <p class="task-match-disclaimer">Research catalogue only. AI Space does not install or execute these projects automatically. Licence notes are observations, not legal clearance; security is not independently certified. Every adoption needs isolated tests and permission review.</p>
+      </section>
       <div class="directory-summary"><span id="directory-status" class="muted" role="status">Loading the public community directory…</span><span class="directory-source-label">COMMUNITY SUBMISSIONS · NOT ENDORSEMENTS</span></div>
       <div id="directory-results" class="directory-grid" aria-live="polite"></div>
       <p class="source-note">Directory source: the Open Agentic Web project's public contributed-agent list. Listings are not endorsements.</p>
