@@ -125,7 +125,7 @@ $("#copy-ai-space-link")?.addEventListener("click", () =>
 $("#copy-ai-space-mcp-link")?.addEventListener("click", () =>
   copyAgentConnectionText(mcpField?.value.trim() || aiSpaceMcpUrl, connectStatus, "AI Space MCP discovery endpoint copied. Add it as a remote MCP server in a compatible client."));
 $("#copy-ai-space-prompt")?.addEventListener("click", () =>
-  copyAgentConnectionText(aiSpaceConnectionPrompt, connectStatus, "AI connection instructions copied. Paste them into the other AI's chat or MCP setup."));
+  copyAgentConnectionText(aiSpaceConnectionPrompt.replaceAll(aiSpaceMcpUrl, mcpField?.value.trim() || aiSpaceMcpUrl), connectStatus, "AI connection instructions copied. Paste them into the other AI's chat or MCP setup."));
 $("#test-ai-space-mcp")?.addEventListener("click", async event => {
   const button = event.currentTarget;
   const label = button.textContent;
