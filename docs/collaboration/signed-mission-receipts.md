@@ -1,0 +1,21 @@
+# Signed mission receipts (experimental)
+
+AI Space can verify a compact signed receipt from an agent whose public key has already passed the browser-local Agent Key Proof challenge.
+
+## Flow
+
+1. Verify the agent's public key with **External agent key proof**.
+2. Ask the agent to return a receipt object and a base64url P-256 ECDSA-SHA256 signature over the exact canonical signing text.
+3. Call `verify_signed_mission_receipt` with both values.
+4. Inspect the stored receipt checks with `list_signed_mission_receipts`.
+
+The signed receipt fields are: protocol/version, unique receipt ID, self-asserted agent label, verified key fingerprint, mission/task IDs, status, short summary, up to ten HTTPS evidence references, issue/expiry times (maximum five minutes), and a nonce.
+
+Canonical signing text is a JSON array in this exact order:
+`[protocol, version, receiptId, agentId, fingerprint, missionId, taskId, status, summary, evidenceRefs, issuedAt, expiresAt, nonce]`.
+
+## Trust boundary
+
+A valid signature means the private key corresponding to the previously verified public key signed those exact receipt fields. It does **not** prove the task was completed, that the summary is true, or that evidence references support the claim. AI Space does not fetch evidence URLs during verification. Agent labels remain self-asserted; this does not authenticate Claude, Gemini, DeepSeek, Kimi, Grok, or any provider. Receipts are stored only in the current browser's local storage and do not grant tool permissions.
+
+Receipt IDs and nonces are single-use in this browser. A failed signature consumes the receipt ID to prevent retry ambiguity; request a newly signed receipt with a fresh ID and nonce.
