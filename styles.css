@@ -915,3 +915,7 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 #agent-proof-prompt{width:100%;min-height:110px;padding:9px;border:1px solid var(--space-line);border-radius:8px;background:#091321;color:#d9e6f5;font:10px/1.5 ui-monospace,monospace;resize:vertical}
 
 .mission-run-plan-meta{color:#a9c8da!important;font-size:9px;line-height:1.5}
+
+.mission-step-approve{width:max-content;max-width:100%;border-color:rgba(94,234,212,.35);color:var(--space-cyan)}
+.mission-run-approval-note{color:#e5c98b!important;font-size:9px;line-height:1.5}
+.mission-run-approval-note.approved{color:#8de0c5!important}
