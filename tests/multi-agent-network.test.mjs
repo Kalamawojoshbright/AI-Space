@@ -29,3 +29,17 @@ test("AI Space exposes a front agent and a dedicated software builder",()=>{
   assert.match(guide.instructions,/real tool name, result summary and evidence/i);
   assert.match(guide.instructions,/For simple questions, answer directly/i);
 });
+
+test("front-agent instructions stay within budget and route Agent Customs with consent",()=>{
+  const guide=config.tools.find(agent=>agent.name==="ai_space_guide");
+  let expanded=guide.instructions;
+  for(const [name,value] of Object.entries(config.commondefs.replacement_strings)){
+    expanded=expanded.replaceAll(`{${name}}`,value);
+  }
+  assert.doesNotMatch(expanded, /\\{[A-Za-z0-9_]+\\}/, "all instruction placeholders must resolve");
+  assert.ok(expanded.length<=5000, `expanded guide is ${expanded.length} characters`);
+  assert.match(guide.instructions,/only for a requested security review after approval/);
+  assert.match(guide.instructions,/agent_customs_agent_customs once/);
+  assert.match(guide.instructions,/website_get_agent_customs_link/);
+});
+
