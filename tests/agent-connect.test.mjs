@@ -40,4 +40,6 @@ test("evaluation backup actions are published to the front-agent tool list",()=>
   assert.ok(frontAgent);
   assert.ok(frontAgent.tools.includes("website_evaluation_export_backup"));
   assert.ok(frontAgent.tools.includes("website_evaluation_import_backup"));
+  assert.match(frontAgent.instructions,/backups contain pasted AI responses/);
+  assert.match(frontAgent.instructions,/Default to merge for restore/);
 });
