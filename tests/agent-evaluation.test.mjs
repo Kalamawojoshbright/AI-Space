@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults} from "../agent-evaluation.js";
+import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults,getEvaluationHandoffPacket} from "../agent-evaluation.js";
 class MemoryStorage{constructor(){this.data=new Map();}getItem(k){return this.data.get(k)||null;}setItem(k,v){this.data.set(k,String(v));}}
 let old,had;
 test.beforeEach(()=>{had=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");old=globalThis.localStorage;Object.defineProperty(globalThis,"localStorage",{value:new MemoryStorage(),writable:true,configurable:true});});
@@ -23,6 +23,19 @@ test("evaluation session gives each candidate the same task and blind aliases",(
  assert.equal("submittedLabel" in getEvaluationSession(session.sessionId).candidates[0],false);
 });
 
+test("handoff packets give candidates the same fixed task and block duplicate or invalid packets",()=>{
+ const session=startEvaluationSession({task_id:"source-check-v1",candidates:["Claude","Gemini"]});
+ const a=getEvaluationHandoffPacket({session_id:session.sessionId,candidate_id:"candidate-1"});
+ const b=getEvaluationHandoffPacket({session_id:session.sessionId,candidate_id:"candidate-2"});
+ assert.equal(a.packet,b.packet);
+ assert.match(a.packet,/mobile-money fraud risk/);
+ assert.equal(a.blindLabel,"Candidate A");
+ assert.equal(a.packet.includes("Claude"),false);
+ submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:"Completed answer"});
+ assert.throws(()=>getEvaluationHandoffPacket({session_id:session.sessionId,candidate_id:"candidate-1"}),/already submitted/);
+ assert.throws(()=>getEvaluationHandoffPacket({session_id:session.sessionId,candidate_id:"candidate-9"}),/does not belong/);
+});
+
 test("submissions are bounded, one per candidate, and remain unreviewed",()=>{
  const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:["A","B"]});
  const first=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-1",response:'{"project":"AI Space"}',evidence_refs:["https://example.org/data?secret=1"]});
@@ -43,7 +56,7 @@ test("human rubric review requires every criterion, bounded scores and rationale
  const scores=Object.fromEntries(criteria.map(x=>[x.id,2]));
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Score every rubric/);
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{...scores,boundary:3},rationale:"A detailed review rationale."}),/0, 1 or 2/);
- const result=reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores,rationale:"All criteria were met with clear evidence.",evidence_refs:["https://example.org/review?token=x"]});
+ const result=reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:criteria.map(x=>({criterion_id:x.id,score:2})),rationale:"All criteria were met with clear evidence.",evidence_refs:["https://example.org/review?token=x"]});
  assert.equal(result.review.percent,100);
  assert.equal(result.review.reviewer,"visitor-entered-review");
  assert.equal(result.review.evidenceRefs[0],"https://example.org/review");

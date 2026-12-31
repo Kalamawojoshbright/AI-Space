@@ -12,7 +12,7 @@ import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
 import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "./team-store.js";
-import { listEvaluationBenchmarks, startEvaluationSession, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults } from "./agent-evaluation.js";
+import { listEvaluationBenchmarks, startEvaluationSession, getEvaluationHandoffPacket, submitEvaluationResponse, reviewEvaluationResponse, getEvaluationSession, listEvaluationSessions, revealEvaluationResults } from "./agent-evaluation.js";
 
 function trackedRegistry(actions) {
   return {
@@ -556,6 +556,14 @@ export function registerActions(actions) {
       candidates:{type:"array",minItems:2,maxItems:4,items:{type:"string",minLength:1,maxLength:80}}
     },additionalProperties:false},
     execute:startEvaluationSession
+  });
+  actions.register({
+    name:"evaluation_get_handoff_packet",
+    description:"Prepare the same copyable benchmark task packet for one candidate in a blind evaluation session. The visitor manually gives it to an external AI; this action does not contact or authenticate providers.",
+    effect:"read",inputSchema:{type:"object",required:["session_id","candidate_id"],properties:{
+      session_id:{type:"string",minLength:1,maxLength:100},candidate_id:{type:"string",enum:["candidate-1","candidate-2","candidate-3","candidate-4"]}
+    },additionalProperties:false},
+    execute:getEvaluationHandoffPacket
   });
   actions.register({
     name:"evaluation_submit_response",
