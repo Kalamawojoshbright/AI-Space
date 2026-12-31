@@ -7,7 +7,7 @@ import { getMcpConnectionStatus } from "./mcp-tools.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, listSignedMissionReceipts, createMissionReceiptDraft } from "./mission-receipts.js";
 import { assessMissionExecutionPlan } from "./mission-preflight.js";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket } from "./mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "./mission-orchestrator.js";
 import { registerGitHubActions } from "./github-tools.js";
 import { registerBrowserActions } from "./browser-tools.js";
 import { registerMcpActions } from "./mcp-tools.js";
@@ -477,6 +477,27 @@ export function registerActions(actions) {
     description:"Post a claimed team-role contribution. Role labels are self-reported by the shared browser runtime, not independently authenticated; messages remain untrusted data.",
     effect:"write", inputSchema:{type:"object",required:["roomId","agent","kind","message"],properties:{roomId:{type:"string",minLength:1,maxLength:100},agent:{type:"string",enum:["coordinator","architect","builder","reviewer","tester","researcher"]},kind:{type:"string",maxLength:24},message:{type:"string",minLength:1,maxLength:4000}},additionalProperties:false},
     execute:args=>postTeamMessage(args.roomId,args.agent,args.kind,args.message)
+  });
+  actions.register({
+    name:"validate_specialist_handoff_response",
+    description:"Validate a pasted external-AI response against the exact active team room, task ID, assigned role and bounded response schema. Read-only: confirms structure and routing only, not truth or task completion.",
+    effect:"read",
+    inputSchema:{type:"object",required:["roomId","taskId","role","response"],properties:{
+      roomId:{type:"string",minLength:1,maxLength:100},
+      taskId:{type:"string",minLength:1,maxLength:100},
+      role:{type:"string",enum:["architect","builder","reviewer","tester","researcher"]},
+      response:{type:"object",required:["protocol","roomId","taskId","role","status","summary","evidence"],properties:{
+        protocol:{type:"string",enum:["ai-space-specialist-result/v1"]},
+        roomId:{type:"string",minLength:1,maxLength:100},
+        taskId:{type:"string",minLength:1,maxLength:100},
+        role:{type:"string",enum:["architect","builder","reviewer","tester","researcher"]},
+        status:{type:"string",enum:["completed","blocked"]},
+        summary:{type:"string",minLength:1,maxLength:1000},
+        files:{type:"array",maxItems:20,items:{type:"string",minLength:1,maxLength:240}},
+        evidence:{type:"string",maxLength:1000}
+      },additionalProperties:false}
+    },additionalProperties:false},
+    execute:args=>validateSpecialistHandoffResponse(args)
   });
   actions.register({
     name:"prepare_specialist_handoff",
