@@ -64,4 +64,13 @@ export function reviewEvaluationResponse({session_id,submission_id,scores,ration
  return {submissionId:sub.id,candidateId:sub.candidateId,blindLabel:s.candidates.find(c=>c.id===sub.candidateId)?.blindLabel,review:sub.review,sessionStatus:s.status,trustBoundary:"Scores are manually entered by the visitor and are not independently authenticated. They apply only to this task and session, not general agent capability."};
 }
 export function getEvaluationSession(sessionId){const s=read().find(x=>x.id===sessionId);if(!s)return false;return {...s,candidates:s.candidates.map(({id,blindLabel})=>({id,blindLabel})),task:taskFor(s.taskId)||null,trustBoundary:"Candidate labels are self-reported. Reviews are visitor-entered. A single task score is not a general capability rating or proof of provider identity."};}
+export function revealEvaluationResults(sessionId){
+ const s=read().find(x=>x.id===sessionId);if(!s)throw new Error("Evaluation session not found.");
+ if(s.submissions.length!==s.candidates.length||!s.submissions.every(x=>x.review))throw new Error("Reveal is locked until every candidate has submitted and every response has been reviewed.");
+ const results=s.candidates.map(candidate=>{
+  const submission=s.submissions.find(x=>x.candidateId===candidate.id);
+  return {blindLabel:candidate.blindLabel,submittedLabel:candidate.submittedLabel,review:submission.review,response:submission.response,evidenceRefs:submission.evidenceRefs};
+ }).sort((a,b)=>b.review.percent-a.review.percent||a.blindLabel.localeCompare(b.blindLabel));
+ return {sessionId:s.id,taskId:s.taskId,taskTitle:s.taskTitle,results,rankingScope:"This session and this benchmark only. Scores are visitor-entered reviews, not authenticated provider identity or general capability ratings.",note:"Candidate labels are revealed only after every submission has been reviewed."};
+}
 export function listEvaluationSessions(){return read().map(s=>({id:s.id,taskId:s.taskId,taskTitle:s.taskTitle,status:s.status,candidateCount:s.candidates.length,submissionCount:s.submissions.length,reviewedCount:s.submissions.filter(x=>x.review).length,createdAt:s.createdAt}));}
