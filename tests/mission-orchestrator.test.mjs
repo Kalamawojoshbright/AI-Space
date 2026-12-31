@@ -218,7 +218,7 @@ test("imports a specialist reply as blocked and does not unlock dependent work",
     assert.equal(room.tasks[0].status,"blocked");
     assert.match(room.tasks[0].result,/UNVERIFIED EXTERNAL RESPONSE/);
     assert.equal(updateTeamTask(created.roomId,second.taskId,"running"),false,"dependent task remains locked");
-    assert.equal(room.messages.at(-1).kind,"external-response-imported");
+    assert.equal(room.messages.at(-1).kind,"external-response-import");
     assert.throws(()=>importSpecialistHandoffResponse({roomId:created.roomId,taskId:first.taskId,role:"researcher",response:{...response,taskId:"wrong-task"}}),/does not match/);
   } finally {
     if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
