@@ -14,7 +14,7 @@ Choose the backup file in **Restore team JSON** or call `team_import_backup`.
 
 - **Merge** is the default. It preserves existing rooms and ignores duplicate room IDs.
 - **Replace** requires explicit confirmation in the interface and is all-or-nothing: if any room is invalid, existing rooms remain unchanged.
-- Imports are bounded by room, message, task, artifact and file limits. Unknown formats, malformed JSON and invalid IDs or dependencies are rejected or reported.
+- Imports are bounded by room, message, task, artifact and file limits. Unknown formats, malformed JSON, invalid IDs, missing dependencies and cyclic task dependencies are rejected or reported.
 - Imported messages remain attributed to self-reported roles. Imported artifacts are always marked unverified. A backup does not authenticate a provider, verify a commit or create live cross-device collaboration.
 
 A team backup is a manual portability mechanism, not cloud synchronization.
