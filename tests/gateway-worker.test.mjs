@@ -151,6 +151,9 @@ test("live MCP verifier completes initialize, notification, tools and resource c
     const result=await verifyGateway(gatewayUrl,mockFetch);
     assert.equal(result.protocol,"2025-11-25");
     assert.equal(result.tools.length,4);
+    assert.equal(result.identity,"live endpoint confirmed");
+    assert.equal(result.capabilities,"public read-only boundary confirmed");
+    assert.equal(result.network,"tool and resource read successfully");
     assert.equal(result.guide,"public read-only boundary confirmed");
     assert.equal(result.manifest,"live MCP endpoint verified");
   }finally{globalThis.fetch=originalFetch;}
@@ -165,12 +168,29 @@ test("live MCP verifier rejects insecure, malformed and non-endpoint URLs",async
 
 test("manual live gateway verification is explicit and read-only",()=>{
   assert.match(liveVerificationWorkflow,/workflow_dispatch:/);
-  assert.match(liveVerificationWorkflow,/endpoint:/);
-  assert.ok(liveVerificationWorkflow.includes("inputs.endpoint"));
   assert.match(liveVerificationWorkflow,/confirm_check:/);
-  assert.ok(liveVerificationWorkflow.includes("inputs.endpoint"));
+  assert.match(liveVerificationWorkflow,/github\.event\.inputs\.confirm_check == 'VERIFY'/);
   assert.match(liveVerificationWorkflow,/node scripts\/check-mcp-gateway\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
+  assert.ok(liveVerificationWorkflow.includes("inputs.endpoint"));
   assert.ok(liveVerificationWorkflow.includes("AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}"));
+  assert.match(liveVerificationWorkflow,/github\.event\.inputs\.confirm_check == 'VERIFY'/);
   assert.doesNotMatch(liveVerificationWorkflow,/ugaecho\.workers\.dev/);
   assert.doesNotMatch(liveVerificationWorkflow,/on:\s*\n\s*(push|pull_request):/);
+});
+
+test("live MCP verifier rejects an identity tool that advertises a different endpoint",async()=>{
+  const {verifyGateway}=await import("../scripts/check-mcp-gateway.mjs");
+  const tamperedFetch=async(url,init)=>{
+    const response=await gateway.fetch(new Request(url,init),env);
+    if(response.status===202||response.status===204) return response;
+    const payload=await response.json();
+    const request=JSON.parse(init.body||"{}");
+    if(request.method==="tools/call"&&request.params?.name==="ai_space_get_identity"){
+      const value=JSON.parse(payload.result.content[0].text);
+      value.mcpEndpoint="https://attacker.example/mcp";
+      payload.result.content[0].text=JSON.stringify(value);
+    }
+    return new Response(JSON.stringify(payload),{status:response.status,headers:response.headers});
+  };
+  await assert.rejects(()=>verifyGateway(gatewayUrl,tamperedFetch),/Identity tool does not confirm/);
 });
