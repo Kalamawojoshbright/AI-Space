@@ -895,3 +895,11 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 .agent-proof-state{font-size:8px;color:#f3c36c;text-align:right}
 .agent-proof-warning{margin:2px 0 0;font-size:8px;line-height:1.5;color:#879bb2}
 @media(max-width:520px){.agent-proof-controls{flex-wrap:wrap}.agent-proof-controls input{flex-basis:100%}.agent-proof-record{flex-direction:column}.agent-proof-state{text-align:left}}
+
+
+/* Agent-signed mission claims remain visually distinct from verified execution evidence. */
+.mission-run-receipt{display:grid;gap:5px;margin-top:7px;padding:8px;border:1px solid rgba(184,162,255,.22);border-radius:8px;background:rgba(184,162,255,.055);overflow-wrap:anywhere}
+.mission-run-receipt-label{color:#c6b6ff!important;font-size:9px;line-height:1.5}
+.mission-run-receipt-summary{margin:0;color:#d7dced;font-size:9px;line-height:1.5}
+.mission-run-receipt-meta{color:var(--muted)!important;font-size:9px}
+.mission-run-receipt-link{color:var(--space-cyan);font-size:9px;text-decoration:underline;width:max-content;max-width:100%;overflow-wrap:anywhere}
