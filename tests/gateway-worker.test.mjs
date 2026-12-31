@@ -12,7 +12,7 @@ function makeRequest(method,body,options={}){
   if(body!==undefined&&body!==null&&!headers.has("accept")) headers.set("accept","application/json, text/event-stream");
   if(options.origin!==false&&!headers.has("origin")) headers.set("origin",options.origin||siteOrigin);
   if(options.protocol!==false&&!headers.has("mcp-protocol-version")) headers.set("mcp-protocol-version","2025-11-25");
-  return new Request(options.url||gatewayUrl,{method,headers,body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
+  return new Request(options.url||gatewayUrl,{method,headers,body:body===undefined||body===null?undefined:typeof body==="string"?body:JSON.stringify(body)});
 }
 async function call(method,body,options={}){
   const response=await gateway.fetch(makeRequest(method,body,options),env);
