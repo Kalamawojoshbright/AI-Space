@@ -35,9 +35,9 @@ export class McpClient {
       const headers = {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
-        "MCP-Protocol-Version": this.protocolVersion || PROTOCOL_VERSION,
         ...this.headers,
       };
+      if (method !== "initialize") headers["MCP-Protocol-Version"] = this.protocolVersion || PROTOCOL_VERSION;
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
       const resp = await fetch(this.url, {
         method: "POST", headers, body: JSON.stringify(body), redirect: "error",
@@ -45,7 +45,11 @@ export class McpClient {
       });
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
-      if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }
+      if (notification) {
+        if (!resp.ok) throw new Error("MCP HTTP " + resp.status + " while sending initialized notification.");
+        this.trace?.end(span, { status: "ok", notification: true });
+        return null;
+      }
       if (!resp.ok) {
         const text = await resp.text();
         throw new Error("MCP HTTP " + resp.status + ": " + text.slice(0, 200));
