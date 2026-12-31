@@ -487,3 +487,24 @@ test("Mission Control visibly distinguishes planned tool risk from actual execut
   assert.match(ui,/runStep\.approval/);
   assert.match(ui,/Tool: " \+ runStep\.toolName/);
 });
+
+test("completed preflighted steps must report the exact planned tool", () => {
+  createMission("Enforce planned tool identity");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Read saved missions",toolName:"list_missions",risk:"local-read",approval:"not-required"
+  }]),true);
+  const run=listMissionRuns(mission.id)[0];
+  const step=run.steps[0];
+  assert.equal(updateMissionRunStep(run.id,step.id,"running"),true);
+  assert.equal(updateMissionRunStep(run.id,step.id,"completed",{
+    toolName:"github_list_repositories",
+    resultSummary:"Read the repository list successfully.",
+    evidence:"The tool returned the accessible repository names."
+  }),false);
+  assert.equal(updateMissionRunStep(run.id,step.id,"completed",{
+    toolName:"list_missions",
+    resultSummary:"Read the saved mission list successfully.",
+    evidence:"The local mission list tool returned the saved mission records."
+  }),true);
+});
