@@ -152,6 +152,14 @@ function renderToolAtlas(query = "") {
     const integration = document.createElement("p");
     integration.className = "tool-atlas-integration";
     integration.textContent = entry.integration;
+    if (entry.versionFit) {
+      const versionFit = document.createElement("p");
+      versionFit.className = "tool-atlas-version-fit";
+      versionFit.textContent = "Compatibility: " + entry.versionFit;
+      card.append(heading, purpose, capabilities, integration, versionFit);
+    } else {
+      card.append(heading, purpose, capabilities, integration);
+    }
     const licence = document.createElement("p");
     licence.className = "tool-atlas-licence";
     licence.textContent = entry.licenceEvidence || "Licence not yet inspected in this catalogue.";
@@ -172,7 +180,7 @@ function renderToolAtlas(query = "") {
     const evidence = document.createElement("span");
     evidence.textContent = "Security not audit-certified";
     footer.append(link, evidence);
-    card.append(heading, purpose, capabilities, integration, licence, constraints, footer);
+    card.append(licence, constraints, footer);
     return card;
   }));
   if (toolAtlasCount) toolAtlasCount.textContent = result.matched + " of " + result.total + " curated projects";
