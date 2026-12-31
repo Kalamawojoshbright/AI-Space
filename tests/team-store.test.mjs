@@ -121,7 +121,7 @@ test("team backup import rejects cyclic task dependencies",()=>{
   const second=assignTeamTask(room.id,"Second","B","builder",[first.id]);
   const payload=JSON.parse(exportTeamBackup().backup);
   payload.rooms[0].tasks[0].dependsOn=[second.id];
-  assert.equal(importTeamBackup({backup:JSON.stringify(payload)}).skipped,1);
+  assert.throws(()=>importTeamBackup({backup:JSON.stringify(payload)}),/No valid team rooms/);
   assert.equal(listTeamRooms().length,1);
   assert.equal(readTeamRoom(room.id).tasks[0].dependsOn.length,0);
 });
