@@ -94,6 +94,7 @@ test("records bounded coordinator-reported specialist calls only for the assigne
   assert.equal(call.identityStatus,"unverified");
   assert.equal(call.evidenceStatus,"unverified");
   assert.equal(readTeamRoom(room.id).tasks[0].specialistCalls.length,1);
+  assert.equal(listTeamRooms()[0].specialistCallCount,1);
 });
 
 test("records a coordinator-reported runtime error even when dispatch never starts the task",()=>{
