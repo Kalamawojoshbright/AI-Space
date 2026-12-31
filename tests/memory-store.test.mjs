@@ -426,3 +426,55 @@ test("deleting a mission also deletes its local execution runs", () => {
   assert.equal(deleteMission(mission.id), true);
   assert.equal(listMissionRuns(mission.id).length, 0);
 });
+
+test("preflighted mission run stores exact tools, risk classes and approval requirements", async () => {
+  createMission("Build a verified feature");
+  const mission = getMemorySummary().missions[0];
+  const {registerActions}=await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const action=actions.find(item=>item.name==="create_preflighted_mission_run");
+  assert.ok(action);
+  const result=await action.execute({missionId:mission.id,steps:[
+    {title:"Read saved mission history",toolName:"list_missions"},
+    {title:"Commit the reviewed implementation",toolName:"github_commit_files"}
+  ]});
+  assert.equal(result.created,true);
+  assert.equal(result.preflight.status,"approval-required");
+  const run=listMissionRuns(mission.id)[0];
+  assert.equal(run.planProtocol,"ai-space-mission-preflight/v1");
+  assert.equal(run.steps[0].plannedToolName,"list_missions");
+  assert.equal(run.steps[0].plannedRisk,"local-read");
+  assert.equal(run.steps[0].approval,"not-required");
+  assert.equal(run.steps[1].plannedToolName,"github_commit_files");
+  assert.equal(run.steps[1].plannedRisk,"irreversible");
+  assert.equal(run.steps[1].approval,"human-approval-required");
+  assert.equal(run.status,"queued");
+  assert.equal(run.steps.every(step=>step.status==="pending"),true);
+});
+
+test("preflighted mission run refuses unknown tools without saving a run", async () => {
+  createMission("Do not run unknown tools");
+  const mission=getMemorySummary().missions[0];
+  const {registerActions}=await import("../site-actions.js");
+  const actions=[];
+  registerActions({register:action=>actions.push(action)});
+  const action=actions.find(item=>item.name==="create_preflighted_mission_run");
+  const result=await action.execute({missionId:mission.id,steps:[
+    {title:"Run an unknown action",toolName:"unknown_execute"}
+  ]});
+  assert.equal(result.created,false);
+  assert.equal(result.preflight.status,"blocked-unknown-tools");
+  assert.equal(listMissionRuns(mission.id).length,0);
+});
+
+test("mission run storage validates preflight metadata instead of trusting arbitrary labels", () => {
+  createMission("Validate plan metadata");
+  const mission=getMemorySummary().missions[0];
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Unsafe label",toolName:"github_commit_files",risk:"local-read",approval:"not-required"
+  }]),false);
+  assert.equal(createMissionRun(mission.id,[{
+    title:"Unknown tool",toolName:"unknown_execute",risk:"unknown",approval:"blocked-unrecognized-tool"
+  }]),false);
+});
