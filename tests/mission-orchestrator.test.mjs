@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildMissionTeamPlan, createMissionTeamRoom } from "../mission-orchestrator.js";
-import { readTeamRoom } from "../team-store.js";
+import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
   { title:"Research the problem", role:"researcher", provider:"gemini", expectedOutput:"Source-backed findings" },
@@ -69,6 +69,12 @@ test("materializes a validated plan as pending tasks with dependency handoff rul
     assert.match(room.tasks[2].description,/do not begin until all dependency tasks are completed/);
     assert.equal(room.tasks[2].assignedTo,"builder");
     assert.equal(room.messages[0].kind,"plan-created");
+    const firstTask = result.tasks[0].taskId;
+    const secondTask = result.tasks[1].taskId;
+    assert.equal(updateTeamTask(result.roomId,secondTask,"running"),false,"dependent work must remain blocked");
+    assert.equal(updateTeamTask(result.roomId,firstTask,"running").status,"running");
+    assert.equal(updateTeamTask(result.roomId,firstTask,"completed","Research findings recorded.").status,"completed");
+    assert.equal(updateTeamTask(result.roomId,secondTask,"running").status,"running","dependent work unlocks only after completion");
   } finally {
     if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
     else delete globalThis.localStorage;
