@@ -16,6 +16,7 @@ test("MCP client uses the server-negotiated protocol version after initialize",a
   const calls=[];
   globalThis.fetch=async(url,init)=>{
     const body=JSON.parse(init.body);
+    assert.equal(init.credentials,"omit","MCP requests must not send ambient browser cookies");
     const version=init.headers["MCP-Protocol-Version"];
     calls.push({method:body.method,version});
     assert.equal(url,"https://gateway.example/mcp");
