@@ -133,6 +133,16 @@ function normalizeImportedRoom(raw){
     tasks.push({id:t.id,title,description:clean(t.description,1000),dependsOn:t.dependsOn.slice(),assignedTo:t.assignedTo,status:t.status,result,updatedAt:clean(t.updatedAt,40)||null});
   }
   for(const t of tasks) if(t.dependsOn.some(dep=>dep===t.id||!taskIds.has(dep))) return null;
+  const visiting=new Set(),visited=new Set();
+  function hasCycle(taskId){
+    if(visiting.has(taskId)) return true;
+    if(visited.has(taskId)) return false;
+    visiting.add(taskId);
+    const task=tasks.find(item=>item.id===taskId);
+    for(const dep of task.dependsOn) if(hasCycle(dep)) return true;
+    visiting.delete(taskId);visited.add(taskId);return false;
+  }
+  for(const task of tasks) if(hasCycle(task.id)) return null;
   const artifacts=[];
   for(const a of raw.artifacts){
     if(!a||!validTeamId(a.id,"artifact")||artifactIds.has(a.id)||!ROLES.has(a.agent)||!Array.isArray(a.files)||a.files.length>20) return null;
