@@ -51,9 +51,11 @@ export function reviewEvaluationResponse({session_id,submission_id,scores,ration
  if(s.submissions.length!==s.candidates.length)throw new Error("Collect every candidate response before reviewing this blind comparison.");
  const sub=s.submissions.find(x=>x.id===submission_id);if(!sub)throw new Error("Submission not found.");
  if(sub.review)throw new Error("This submission already has a review. Create a new session for a fresh independent review.");
- const task=taskFor(s.taskId);if(!task||!scores||typeof scores!=="object"||Array.isArray(scores))throw new Error("Invalid review scores.");
- const keys=Object.keys(scores);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scores,c.id)))throw new Error("Score every rubric criterion exactly once.");
- const normalized={};for(const c of task.criteria){const n=scores[c.id];if(!Number.isInteger(n)||n<0||n>2)throw new Error("Each criterion score must be 0, 1 or 2.");normalized[c.id]=n;}
+ const task=taskFor(s.taskId);if(!task||!scores||typeof scores!=="object")throw new Error("Invalid review scores.");
+ const scoreMap=Array.isArray(scores)?Object.fromEntries(scores.map(item=>[item?.criterion_id,item?.score])):scores;
+ if(!scoreMap||Array.isArray(scoreMap))throw new Error("Invalid review scores.");
+ const keys=Object.keys(scoreMap);if(keys.length!==task.criteria.length||task.criteria.some(c=>!Object.prototype.hasOwnProperty.call(scores,c.id)))throw new Error("Score every rubric criterion exactly once.");
+ const normalized={};for(const c of task.criteria){const n=scoreMap[c.id];if(!Number.isInteger(n)||n<0||n>2)throw new Error("Each criterion score must be 0, 1 or 2.");normalized[c.id]=n;}
  const note=clean(rationale,1600);if(note.length<10)throw new Error("Provide a review rationale of at least 10 characters.");
  const total=Object.values(normalized).reduce((a,b)=>a+b,0),max=task.criteria.length*2;
  sub.review={scores:normalized,total,max,percent:Math.round(total/max*100),rationale:note,evidenceRefs:refs(evidence_refs),reviewedAt:new Date().toISOString(),reviewer:"visitor-entered-review"};
