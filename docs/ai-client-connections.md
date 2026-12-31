@@ -20,7 +20,7 @@ A provider account or subscription may still be required. The connection uses in
 
 ## Connect Claude
 
-1. Deploy the AI Space Worker and verify the exact endpoint with the live gateway checker.
+1. Deploy the AI Space Worker. In AI Space's assistant connection panel, click **Test live gateway** and continue only if it reports a live gateway. Use **Copy MCP link** to copy the exact endpoint.
 2. Open Claude's Connectors settings.
 3. Choose **Add** → **Add custom connector**.
 4. Paste the Worker URL ending in `/mcp`.
