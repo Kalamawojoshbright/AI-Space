@@ -148,6 +148,7 @@
       "team_read_room",
       "team_assign_task",
       "team_update_task",
+      "team_record_specialist_call",
       "team_submit_artifact",
       "team_close_room",
       "discover_open_tools",
