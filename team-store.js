@@ -111,7 +111,8 @@ export function recordTeamSpecialistCall(roomId, taskId, specialistTool, outcome
   if (!expectedRole || !["returned","runtime-error"].includes(outcome) || !cleanSummary) return false;
   const data=read(),room=findRoom(data,roomId),task=room?.tasks.find(item=>item.id===taskId);
   if (!task || room.status!=="active" || task.assignedTo!==expectedRole ||
-      !["running","completed","blocked"].includes(task.status)) return false;
+      (outcome==="returned" && !["running","completed","blocked"].includes(task.status)) ||
+      (outcome==="runtime-error" && task.status==="completed")) return false;
   const calls=Array.isArray(task.specialistCalls)?task.specialistCalls:[];
   if (calls.length>=MAX_SPECIALIST_CALLS_PER_TASK) return false;
   const item={
