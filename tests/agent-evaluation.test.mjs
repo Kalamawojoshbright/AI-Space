@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults,getEvaluationHandoffPacket} from "../agent-evaluation.js";
+import {listEvaluationBenchmarks,startEvaluationSession,submitEvaluationResponse,reviewEvaluationResponse,getEvaluationSession,listEvaluationSessions,revealEvaluationResults,getEvaluationHandoffPacket,summarizeEvaluationTaskFit} from "../agent-evaluation.js";
 class MemoryStorage{constructor(){this.data=new Map();}getItem(k){return this.data.get(k)||null;}setItem(k,v){this.data.set(k,String(v));}}
 let old,had;
 test.beforeEach(()=>{had=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");old=globalThis.localStorage;Object.defineProperty(globalThis,"localStorage",{value:new MemoryStorage(),writable:true,configurable:true});});
@@ -69,6 +69,28 @@ test("human rubric review requires every criterion, bounded scores and rationale
  assert.equal(revealed.results[0].blindLabel,"Candidate A");
  assert.equal(revealed.results[0].review.percent,100);
  assert.match(revealed.rankingScope,/this benchmark only/);
+});
+
+test("task-fit summaries aggregate only fully reviewed sessions for the same benchmark and candidate label",()=>{
+ const complete=(labels,scores)=>{
+  const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:labels});
+  const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="structured-extraction-v1").criteria;
+  for(let i=0;i<labels.length;i++) submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-"+(i+1),response:"Response from "+labels[i]});
+  for(let i=0;i<labels.length;i++){const id=getEvaluationSession(session.sessionId).submissions[i].id;reviewEvaluationResponse({session_id:session.sessionId,submission_id:id,scores:criteria.map(x=>({criterion_id:x.id,score:scores[i]})),rationale:"A sufficiently detailed review rationale."});}
+  return session;
+ };
+ complete(["Claude","Gemini"],[2,1]);
+ complete(["claude","Other"],[1,0]);
+ const incomplete=startEvaluationSession({task_id:"structured-extraction-v1",candidates:["Claude","Another"]});
+ submitEvaluationResponse({session_id:incomplete.sessionId,candidate_id:"candidate-1",response:"Not complete"});
+ const result=summarizeEvaluationTaskFit({task_id:"structured-extraction-v1"});
+ const claude=result.results.find(x=>x.candidateLabel==="Claude");
+ assert.equal(claude.sampleSize,2);
+ assert.equal(claude.medianReviewedScorePercent,75);
+ assert.equal(result.results.some(x=>x.candidateLabel==="Gemini"),true);
+ assert.equal(result.results.some(x=>x.candidateLabel==="Another"),false);
+ assert.match(result.trustBoundary,/unauthenticated/);
+ assert.match(result.recommendationScope,/same benchmark/);
 });
 
 test("session list reports progress without claiming a capability score",()=>{
