@@ -41,7 +41,7 @@ export class McpClient {
       if (method !== "initialize") headers["MCP-Protocol-Version"] = this.protocolVersion || PROTOCOL_VERSION;
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
       const resp = await fetch(this.url, {
-        method: "POST", headers, body: JSON.stringify(body), redirect: "error",
+        method: "POST", headers, body: JSON.stringify(body), redirect: "error", credentials: "omit",
         ...(controller ? {signal:controller.signal} : {})
       });
       const sid = resp.headers.get("Mcp-Session-Id");
