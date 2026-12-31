@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import gateway from "../gateway/worker.js";
+import {verifyGateway} from "../scripts/check-mcp-gateway.mjs";
 
 const gatewayUrl="https://gateway.example/mcp";
 const siteOrigin="https://ai-space-6xp.pages.dev";
@@ -133,4 +134,26 @@ test("Cloudflare gateway deployment is manual, explicitly gated and test-first",
   assert.match(deploymentWorkflow,/CLOUDFLARE_API_TOKEN/);
   assert.match(deploymentWorkflow,/CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(deploymentWorkflow,/on:\s*\n\s*(push|pull_request):/);
+});
+
+
+test("live MCP verifier completes initialize, notification, tools and resource checks against a mock transport",async()=>{
+  const {verifyGateway}=await import("../scripts/check-mcp-gateway.mjs");
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({name:"AI Space",agent_mcp:{available:false}}),{status:200,headers:{"content-type":"application/json"}});
+  const mockFetch=(url,init)=>gateway.fetch(new Request(url,init),env);
+  try{
+    const result=await verifyGateway(gatewayUrl,mockFetch);
+    assert.equal(result.protocol,"2025-11-25");
+    assert.equal(result.tools.length,4);
+    assert.equal(result.guide,"public read-only boundary confirmed");
+    assert.equal(result.manifest,"read successfully");
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("live MCP verifier rejects insecure, malformed and non-endpoint URLs",async()=>{
+  const {verifyGateway}=await import("../scripts/check-mcp-gateway.mjs");
+  for(const endpoint of ["http://gateway.example/mcp","https://gateway.example/","https://user:pass@gateway.example/mcp","https://gateway.example/mcp?token=x"]){
+    await assert.rejects(()=>verifyGateway(endpoint),/Gateway URL must be HTTPS/);
+  }
 });
