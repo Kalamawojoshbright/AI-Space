@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan, createMissionTeamRoom } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, validateSpecialistHandoffResponse } from "../mission-orchestrator.js";
 import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
@@ -83,4 +83,110 @@ test("materializes a validated plan as pending tasks with dependency handoff rul
 
 test("refuses malformed or already-started plans before creating a room", () => {
   assert.throws(()=>createMissionTeamRoom({protocol:"ai-space-team-plan/v1",goal:"Bad",status:"proposal-only",executionStarted:true,steps:[]}),/valid, unstarted/);
+});
+
+
+test("prepares a copyable handoff for the exact assigned task without dispatching it", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const plan = buildMissionTeamPlan({goal:"Build a safe feature",assignments});
+    const created = createMissionTeamRoom(plan);
+    const first = created.tasks[0];
+    const handoff = prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:first.taskId,role:"researcher"});
+    assert.equal(handoff.status,"handoff-ready");
+    assert.equal(handoff.dispatchStarted,false);
+    assert.equal(handoff.externalProviderContacted,false);
+    assert.equal(handoff.taskId,first.taskId);
+    assert.equal(handoff.packet.role,"researcher");
+    assert.equal(handoff.packet.identityStatus,"unverified");
+    assert.match(handoff.prompt,/AI SPACE — SPECIALIST HANDOFF/);
+    assert.match(handoff.prompt,new RegExp(first.taskId));
+    assert.ok(handoff.prompt.includes("\nTASK PACKET"),"prompt uses readable line breaks");
+    assert.equal(readTeamRoom(created.roomId).tasks[0].status,"pending","preparing a prompt must not start the task");
+    assert.throws(()=>prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:first.taskId,role:"builder"}),/different specialist role/);
+    assert.throws(()=>prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:"task-not-in-room",role:"researcher"}),/not found/);
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+test("handoff export blocks tasks until all exact dependencies are completed", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const created = createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const research = created.tasks[0], design = created.tasks[1];
+    assert.throws(()=>prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:design.taskId,role:"architect"}),/dependencies are not all completed/);
+    updateTeamTask(created.roomId,research.taskId,"running");
+    updateTeamTask(created.roomId,research.taskId,"completed","Reviewed three primary sources.");
+    const handoff = prepareSpecialistHandoffPacket({roomId:created.roomId,taskId:design.taskId,role:"architect"});
+    assert.equal(handoff.packet.dependencyResults.length,1);
+    assert.equal(handoff.packet.dependencyResults[0].result,"Reviewed three primary sources.");
+    assert.equal(handoff.packet.expectedOutput,"Architecture and interfaces");
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+
+test("validates an external result against the exact room, task and role without trusting its claims", () => {
+  const hadStorage = Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>values.get(key) ?? null,
+    setItem:(key,value)=>values.set(key,String(value))
+  }});
+  try {
+    const created = createMissionTeamRoom(buildMissionTeamPlan({goal:"Build a safe feature",assignments}));
+    const task = created.tasks[0];
+    const response = {
+      protocol:"ai-space-specialist-result/v1",
+      roomId:created.roomId,
+      taskId:task.taskId,
+      role:"researcher",
+      status:"completed",
+      summary:"Collected three useful references.",
+      files:[],
+      evidence:"Three source URLs were reviewed."
+    };
+    const checked = validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response});
+    assert.equal(checked.schemaStatus,"valid");
+    assert.equal(checked.claimStatus,"unverified");
+    assert.equal(checked.boardUpdated,false);
+    assert.equal(readTeamRoom(created.roomId).tasks[0].status,"pending");
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"builder",response}),/does not match/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:"another-task",role:"researcher",response}),/does not match/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response:{...response,admin:true}}),/unsupported fields/);
+    assert.throws(()=>validateSpecialistHandoffResponse({roomId:created.roomId,taskId:task.taskId,role:"researcher",response:{...response,files:["x".repeat(241)]}}),/Files must be/);
+  } finally {
+    if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
+    else delete globalThis.localStorage;
+  }
+});
+
+test("site action registry exposes copyable handoff and exact response validation as read-only tools", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const actions = [];
+  registerActions({register:action=>actions.push(action)});
+  const prepare = actions.find(action=>action.name==="prepare_specialist_handoff");
+  const validate = actions.find(action=>action.name==="validate_specialist_handoff_response");
+  assert.ok(prepare);
+  assert.ok(validate);
+  assert.equal(prepare.effect,"read");
+  assert.equal(validate.effect,"read");
+  assert.deepEqual(validate.inputSchema.required,["roomId","taskId","role","response"]);
 });
