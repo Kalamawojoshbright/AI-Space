@@ -87,7 +87,8 @@ test("objective structured-extraction checks validate JSON keys and exact values
  const sub=submitEvaluationResponse({session_id:other.sessionId,candidate_id:"candidate-1",response:"Answer"});
  assert.throws(()=>checkObjectiveEvaluationResponse({session_id:other.sessionId,submission_id:sub.submissionId}),/no deterministic objective checker/);
 });
-\ntest("task-fit summaries aggregate only fully reviewed sessions for the same benchmark and candidate label",()=>{
+
+test("task-fit summaries aggregate only fully reviewed sessions for the same benchmark and candidate label",()=>{
  const complete=(labels,scores)=>{
   const session=startEvaluationSession({task_id:"structured-extraction-v1",candidates:labels});
   const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="structured-extraction-v1").criteria;
