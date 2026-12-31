@@ -169,3 +169,15 @@ test("evaluation backup import rejects duplicate submission identifiers without 
  assert.equal(listEvaluationSessions().length,1);
  assert.equal(listEvaluationSessions()[0].id,session.sessionId);
 });
+
+test("replace import is atomic and preserves existing sessions when any backup record is invalid",()=>{
+ const existing=startEvaluationSession({task_id:"source-check-v1",candidates:["Local A","Local B"]});
+ const backup={format:"ai-space-evaluation-backup",version:1,sessions:[
+  {id:"invalid-record",taskId:"source-check-v1"},
+  {id:"also-invalid",taskId:"unknown-benchmark",candidates:[],submissions:[],reviews:[]}
+ ]};
+ assert.throws(()=>importEvaluationBackup({backup:JSON.stringify(backup),mode:"replace"}),/existing evaluations were left unchanged/);
+ const sessions=listEvaluationSessions();
+ assert.equal(sessions.length,1);
+ assert.equal(sessions[0].id,existing.sessionId);
+});
