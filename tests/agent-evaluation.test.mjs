@@ -39,7 +39,7 @@ test("human rubric review requires every criterion, bounded scores and rationale
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Collect every candidate response/);
  const criteria=listEvaluationBenchmarks().benchmarks.find(x=>x.id==="code-review-v1").criteria;
  const second=submitEvaluationResponse({session_id:session.sessionId,candidate_id:"candidate-2",response:"Second review response"});
- assert.throws(()=>revealEvaluationResults(session.sessionId),/every candidate response has been reviewed/);
+ assert.throws(()=>revealEvaluationResults(session.sessionId),/every response has been reviewed/);
  const scores=Object.fromEntries(criteria.map(x=>[x.id,2]));
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{},rationale:"Too short"}),/Score every rubric/);
  assert.throws(()=>reviewEvaluationResponse({session_id:session.sessionId,submission_id:sub.submissionId,scores:{...scores,boundary:3},rationale:"A detailed review rationale."}),/0, 1 or 2/);
