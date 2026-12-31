@@ -8,13 +8,32 @@ function json(data,status=200,headers={}) {
 }
 function rpc(id,result) { return {jsonrpc:"2.0",id,result}; }
 function error(id,code,message) { return {jsonrpc:"2.0",id,error:{code,message}}; }
+function privateIPv4(host) {
+  const match=host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if(!match) return false;
+  const octets=match.slice(1).map(Number);
+  if(octets.some(n=>n>255)) return true;
+  const [a,b]=octets;
+  return a===0 || a===10 || a===127 || a>=224 ||
+    (a===100&&b>=64&&b<=127) ||
+    (a===169&&b===254) ||
+    (a===172&&b>=16&&b<=31) ||
+    (a===192&&b===168);
+}
 function safeOrigin(origin) {
   if (!origin) return true;
   try {
     const u=new URL(origin);
-    if (u.protocol!=="https:" || u.username || u.password) return false;
-    const h=u.hostname.toLowerCase();
-    if (h==="localhost" || h.endsWith(".localhost") || h==="127.0.0.1" || h==="0.0.0.0" || h==="::1" || h.startsWith("10.") || h.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
+    if (u.protocol!=="https:" || u.username || u.password || u.port && !/^\d+$/.test(u.port)) return false;
+    const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+    if (!h || h==="localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
+        h.endsWith(".internal") || h.endsWith(".lan") || h.endsWith(".test") ||
+        privateIPv4(h)) return false;
+    if (h.includes(":")) {
+      // Only global-unicast IPv6 origins are eligible; this blocks loopback,
+      // unspecified, link-local, unique-local and IPv4-mapped local addresses.
+      if (!/^2[0-9a-f]{3}:/i.test(h) || /^2001:db8:/i.test(h)) return false;
+    }
     return true;
   } catch { return false; }
 }
