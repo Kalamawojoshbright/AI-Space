@@ -138,6 +138,29 @@ export default {
         const paths={"aispace://identity":"agent-manifest.json","aispace://manifest":"agent-manifest.json","aispace://network":"ai_space.network.json"};
         if (!paths[uri]) return json(error(id,-32602,"Unknown resource URI"),400,headers);
         const data=await readPublicAsset(base,paths[uri],MAX_NETWORK);
+        if (uri==="aispace://identity") {
+          const identity={
+            name:"AI Space",
+            description:data.networks?.[0]?.description || "An agentic AI workspace.",
+            website:base,
+            manifestUrl:base+"/agent-manifest.json",
+            networkUrl:base+"/ai_space.network.json",
+            mcpEndpoint:endpoint,
+            connectionMode:"public-read-only-discovery"
+          };
+          return json(rpc(id,{contents:[{uri,mimeType:"application/json",text:JSON.stringify(identity)}]}),200,headers);
+        }
+        if (uri==="aispace://manifest") {
+          data.agent_mcp={
+            ...(data.agent_mcp||{}),
+            protocol:"ai-space-agent-mcp/v1",
+            available:true,
+            endpoint,
+            transport:"MCP Streamable HTTP",
+            connection_mode:"public-read-only-discovery"
+          };
+          delete data.agent_mcp.reason;
+        }
         return json(rpc(id,{contents:[{uri,mimeType:"application/json",text:JSON.stringify(data)}]}),200,headers);
       }
       if (body.method==="tools/call") {
@@ -157,7 +180,7 @@ export default {
           data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery"};
         } else if (name==="ai_space_get_capabilities") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
-          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:manifest.agent_mcp?.available ?? false,limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway."]};
+          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery",limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway."]};
         } else if (name==="ai_space_get_connection_guide") {
           data={
             endpoint,
