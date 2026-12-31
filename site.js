@@ -50,7 +50,7 @@ import { getAgentDirectory, inspectAgentSite, recommendAgentsForTask } from "./a
 import { readMemory, getMemorySummary, getMissionControlSummary, rememberTaskMatch, rememberPartnerCall, setMemoryPreference, clearMemory, rememberLesson, deleteLesson, createMission, updateMissionStatus, deleteMission, addMissionStep, updateMissionStep, deleteMissionStep, approveMissionRunStep, linkVerifiedReceiptToMissionRun } from "./memory-store.js";
 import { connectGitHubToken, disconnectGitHub, getGitHubConnectionStatus, testGitHubConnection } from "./github-tools.js";
 import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpConnection } from "./mcp-tools.js";
-import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
+import { verifyAiSpaceGateway } from "./skills/agentify-website/runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
 import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
