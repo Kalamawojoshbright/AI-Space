@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "../mission-orchestrator.js";
+import { buildMissionTeamPlan, createMissionTeamRoom, prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "../mission-orchestrator.js";
 import { readTeamRoom, updateTeamTask } from "../team-store.js";
 
 const assignments = [
@@ -115,6 +115,16 @@ test("prepares a copyable handoff for the exact assigned task without dispatchin
     if(hadStorage) Object.defineProperty(globalThis,"localStorage",{configurable:true,value:previous});
     else delete globalThis.localStorage;
   }
+});
+
+test("specialist response parser accepts raw or fully fenced JSON but rejects surrounding prose", () => {
+  const payload={protocol:"ai-space-specialist-result/v1",status:"blocked"};
+  const raw=JSON.stringify(payload);
+  assert.deepEqual(parseSpecialistResponseJson(raw),payload);
+  assert.deepEqual(parseSpecialistResponseJson("```json\\n"+raw+"\\n```"),payload);
+  assert.throws(()=>parseSpecialistResponseJson("Here is the result: "+raw),/valid JSON/);
+  assert.throws(()=>parseSpecialistResponseJson("[]"),/JSON object/);
+  assert.throws(()=>parseSpecialistResponseJson(""),/Paste the specialist JSON/);
 });
 
 test("response template is bound to the exact task and defaults to blocked", () => {
