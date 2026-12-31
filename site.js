@@ -136,7 +136,7 @@ $("#test-ai-space-mcp")?.addEventListener("click", async event => {
     const result = await verifyAiSpaceGateway(mcpField?.value.trim() || aiSpaceMcpUrl);
     if (connectStatus) connectStatus.textContent = "Gateway is live. " + result.toolCount + " read-only tools advertised; identity and capability limits confirmed using MCP " + result.protocol + ". This does not connect another AI or expose private chat.";
   } catch (error) {
-    if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " The Worker may not be deployed yet.";
+    if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " Check that the Worker is deployed, the URL is correct and this site origin is allowed.";
   } finally {
     button.disabled = false;
     button.textContent = label;
