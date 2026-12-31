@@ -6,6 +6,7 @@ import {
   getMcpConnectionStatus,
   registerMcpActions
 } from "../mcp-tools.js";
+import { createTeamRoom, assignTeamTask, readTeamRoom } from "../team-store.js";
 
 class SessionStorage {
   constructor(){this.values=new Map();}
@@ -13,16 +14,20 @@ class SessionStorage {
   setItem(key,value){this.values.set(key,String(value));}
   removeItem(key){this.values.delete(key);}
 }
-let oldStorage,oldFetch,hadStorage;
+let oldStorage,oldLocalStorage,oldFetch,hadStorage,hadLocalStorage;
 test.beforeEach(()=>{
   hadStorage=Object.prototype.hasOwnProperty.call(globalThis,"sessionStorage");
-  oldStorage=globalThis.sessionStorage;oldFetch=globalThis.fetch;
+  hadLocalStorage=Object.prototype.hasOwnProperty.call(globalThis,"localStorage");
+  oldStorage=globalThis.sessionStorage;oldLocalStorage=globalThis.localStorage;oldFetch=globalThis.fetch;
   Object.defineProperty(globalThis,"sessionStorage",{value:new SessionStorage(),writable:true,configurable:true});
+  Object.defineProperty(globalThis,"localStorage",{value:new SessionStorage(),writable:true,configurable:true});
 });
 test.afterEach(()=>{
   globalThis.fetch=oldFetch;
   if(hadStorage)Object.defineProperty(globalThis,"sessionStorage",{value:oldStorage,writable:true,configurable:true});
   else delete globalThis.sessionStorage;
+  if(hadLocalStorage)Object.defineProperty(globalThis,"localStorage",{value:oldLocalStorage,writable:true,configurable:true});
+  else delete globalThis.localStorage;
 });
 function actions(){const rows=[];registerMcpActions({register:item=>rows.push(item)});return Object.fromEntries(rows.map(item=>[item.name,item]));}
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json"}});
@@ -79,4 +84,48 @@ test("MCP tools cannot be listed or called without a connection",async()=>{
   await assert.rejects(actions().mcp_list_tools.execute({}),/No MCP server is connected/);
   await assert.rejects(actions().mcp_call_tool.execute({tool_name:"lookup",arguments_json:"{}"}),/No MCP server is connected/);
   assert.equal(calls,0);
+});
+
+test("MCP specialist dispatch validates exact task and records the result as unverified",async()=>{
+  const calls=mockMcp();
+  await connectMcpServer("https://mcp.example.com/mcp");
+  const room=createTeamRoom("Research a safe integration");
+  const task=assignTeamTask(room.id,"Research integration","Return source-backed findings","researcher");
+  const actionsMap=actions();
+  assert.equal(actionsMap.mcp_prepare_specialist_dispatch.effect,"read");
+  assert.equal(actionsMap.mcp_dispatch_specialist_task.effect,"irreversible");
+  await assert.rejects(actionsMap.mcp_prepare_specialist_dispatch.execute({
+    room_id:room.id,task_id:task.id,role:"builder",tool_name:"lookup"
+  }),/does not match/);
+  const proposal=await actionsMap.mcp_prepare_specialist_dispatch.execute({
+    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup"
+  });
+  assert.equal(proposal.protocol,"ai-space-mcp-specialist-dispatch/v1");
+  assert.equal(proposal.executionMode,"visitor-approved-mcp-call");
+  assert.equal(proposal.identityStatus,"unverified");
+  assert.equal(calls.some(call=>call.body.method==="tools/call"),false);
+  const result=await actionsMap.mcp_dispatch_specialist_task.execute({
+    room_id:room.id,task_id:task.id,role:"researcher",tool_name:"lookup",arguments_json:'{"id":"task-brief"}'
+  });
+  assert.equal(result.status,"completed");
+  assert.equal(result.claimStatus,"unverified");
+  assert.equal(result.identityStatus,"unverified");
+  assert.equal(result.result,"MCP tool result");
+  const updated=readTeamRoom(room.id);
+  assert.equal(updated.tasks[0].status,"completed");
+  assert.equal(updated.artifacts.length,1);
+  assert.match(updated.artifacts[0].evidence,/MCP server https:\/\/mcp.example.com/);
+  assert.equal(calls.some(call=>call.body.method==="tools/call"&&call.body.params.name==="lookup"),true);
+  disconnectMcpServer();
+});
+
+test("MCP specialist dispatch refuses tasks whose dependencies are incomplete",async()=>{
+  await connectMcpServer("https://mcp.example.com/mcp");
+  const room=createTeamRoom("Dependency gate");
+  const first=assignTeamTask(room.id,"First","Research","researcher");
+  const second=assignTeamTask(room.id,"Second","Build","builder",[first.id]);
+  await assert.rejects(actions().mcp_prepare_specialist_dispatch.execute({
+    room_id:room.id,task_id:second.id,role:"builder",tool_name:"lookup"
+  }),/dependencies/);
+  disconnectMcpServer();
 });
