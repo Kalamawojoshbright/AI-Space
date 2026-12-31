@@ -138,3 +138,13 @@ test("team backup merge preserves existing rooms when local capacity is full",()
   assert.deepEqual(new Set(listTeamRooms().map(room=>room.id)),new Set(before));
   assert.throws(()=>importTeamBackup({backup:JSON.stringify({format:"ai-space-team-backup",version:1,rooms:Array.from({length:13},(_,i)=>({id:"team-imported"+String(i).padStart(4,"0"),goal:"Imported room "+i,status:"active",messages:[],tasks:[],artifacts:[]}))}),mode:"replace"}),/at most 12 rooms/);
 });
+
+test("team backup import cannot mark a dependent task running before its prerequisite completes",()=>{
+  const room=createTeamRoom("Preserve task dependency enforcement");
+  const first=assignTeamTask(room.id,"Prerequisite","Not yet complete.","researcher");
+  const second=assignTeamTask(room.id,"Dependent","Must wait.","builder",[first.id]);
+  const payload=JSON.parse(exportTeamBackup().backup);
+  payload.rooms[0].tasks.find(task=>task.id===second.id).status="running";
+  assert.throws(()=>importTeamBackup({backup:JSON.stringify(payload)}),/No valid team rooms/);
+  assert.equal(readTeamRoom(room.id).tasks.find(task=>task.id===second.id).status,"pending");
+});
