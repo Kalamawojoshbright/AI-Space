@@ -59,6 +59,7 @@ import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
 import { getProviderConnectionReadiness } from "./provider-connection-readiness.js";
+import { getOpenToolCatalog } from "./tool-atlas.js";
 
 const $ = selector => document.querySelector(selector);
 const directoryRoot = $("#directory-results");
@@ -121,6 +122,64 @@ mcpField?.addEventListener("change", () => {
   try { sessionStorage.setItem("ai-space.mcp-endpoint.session.v1", mcpField.value.trim()); } catch {}
 });
 if (networkOpen) networkOpen.href = aiSpaceNetworkUrl;
+
+const toolAtlasRoot = $("#tool-atlas-results");
+const toolAtlasQuery = $("#tool-atlas-query");
+const toolAtlasCount = $("#tool-atlas-count");
+function renderToolAtlas(query = "") {
+  if (!toolAtlasRoot) return;
+  const result = getOpenToolCatalog(query);
+  toolAtlasRoot.replaceChildren(...result.entries.map(entry => {
+    const card = document.createElement("article");
+    card.className = "tool-atlas-card";
+    const heading = document.createElement("div");
+    heading.className = "tool-atlas-card-heading";
+    const title = document.createElement("h4");
+    title.textContent = entry.name;
+    const adoption = document.createElement("span");
+    adoption.className = "tool-atlas-adoption";
+    adoption.textContent = entry.adoption.replaceAll("-", " ");
+    heading.append(title, adoption);
+    const purpose = document.createElement("p");
+    purpose.textContent = entry.purpose;
+    const capabilities = document.createElement("div");
+    capabilities.className = "tool-atlas-tags";
+    entry.capabilities.slice(0, 6).forEach(value => {
+      const tag = document.createElement("span");
+      tag.textContent = value;
+      capabilities.append(tag);
+    });
+    const integration = document.createElement("p");
+    integration.className = "tool-atlas-integration";
+    integration.textContent = entry.integration;
+    const licence = document.createElement("p");
+    licence.className = "tool-atlas-licence";
+    licence.textContent = entry.licenceEvidence || "Licence not yet inspected in this catalogue.";
+    const constraints = document.createElement("ul");
+    constraints.className = "tool-atlas-constraints";
+    entry.constraints.slice(0, 2).forEach(value => {
+      const item = document.createElement("li");
+      item.textContent = value;
+      constraints.append(item);
+    });
+    const footer = document.createElement("div");
+    footer.className = "tool-atlas-card-footer";
+    const link = document.createElement("a");
+    link.href = entry.repository;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Inspect upstream repository ↗";
+    const evidence = document.createElement("span");
+    evidence.textContent = "Security not audit-certified";
+    footer.append(link, evidence);
+    card.append(heading, purpose, capabilities, integration, licence, constraints, footer);
+    return card;
+  }));
+  if (toolAtlasCount) toolAtlasCount.textContent = result.matched + " of " + result.total + " curated projects";
+}
+toolAtlasQuery?.addEventListener("input", () => renderToolAtlas(toolAtlasQuery.value));
+renderToolAtlas();
+
 const providerReadinessRoot = $("#provider-readiness-list");
 if (providerReadinessRoot) {
   const readiness = getProviderConnectionReadiness();
