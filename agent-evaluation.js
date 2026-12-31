@@ -48,6 +48,7 @@ export function submitEvaluationResponse({session_id,candidate_id,response,evide
 }
 export function reviewEvaluationResponse({session_id,submission_id,scores,rationale,evidence_refs=[]}={}){
  const rows=read(),s=rows.find(x=>x.id===session_id);if(!s)throw new Error("Evaluation session not found.");
+ if(s.submissions.length!==s.candidates.length)throw new Error("Collect every candidate response before reviewing this blind comparison.");
  const sub=s.submissions.find(x=>x.id===submission_id);if(!sub)throw new Error("Submission not found.");
  if(sub.review)throw new Error("This submission already has a review. Create a new session for a fresh independent review.");
  const task=taskFor(s.taskId);if(!task||!scores||typeof scores!=="object"||Array.isArray(scores))throw new Error("Invalid review scores.");
@@ -60,5 +61,5 @@ export function reviewEvaluationResponse({session_id,submission_id,scores,ration
  if(!write(rows))throw new Error("Could not save the review.");
  return {submissionId:sub.id,candidateId:sub.candidateId,blindLabel:s.candidates.find(c=>c.id===sub.candidateId)?.blindLabel,review:sub.review,sessionStatus:s.status,trustBoundary:"Scores are manually entered by the visitor and are not independently authenticated. They apply only to this task and session, not general agent capability."};
 }
-export function getEvaluationSession(sessionId){const s=read().find(x=>x.id===sessionId);if(!s)return false;return {...s,task:taskFor(s.taskId)||null,trustBoundary:"Candidate labels are self-reported. Reviews are visitor-entered. A single task score is not a general capability rating or proof of provider identity."};}
+export function getEvaluationSession(sessionId){const s=read().find(x=>x.id===sessionId);if(!s)return false;return {...s,candidates:s.candidates.map(({id,blindLabel})=>({id,blindLabel})),task:taskFor(s.taskId)||null,trustBoundary:"Candidate labels are self-reported. Reviews are visitor-entered. A single task score is not a general capability rating or proof of provider identity."};}
 export function listEvaluationSessions(){return read().map(s=>({id:s.id,taskId:s.taskId,taskTitle:s.taskTitle,status:s.status,candidateCount:s.candidates.length,submissionCount:s.submissions.length,reviewedCount:s.submissions.filter(x=>x.review).length,createdAt:s.createdAt}));}
