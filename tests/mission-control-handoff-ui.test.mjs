@@ -18,7 +18,7 @@ test("Mission Control renders task-specific manual handoff controls", () => {
 test("Mission Control records external results as unverified claims", () => {
   assert.match(site, /Self-reported external result \(unverified\)/);
   assert.match(site, /evidenceStatus/);
-  assert.match(site, /claims are still UNVERIFIED/);
+  assert.match(site, /Claims are still UNVERIFIED/);
   assert.match(site, /does not connect that AI or grant access to this team room/);
   assert.match(site, /visitor/);
 });
