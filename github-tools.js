@@ -161,7 +161,7 @@ function validateMissionComment(body) {
       typeof message.id !== "string" || !id.test(message.id) ||
       typeof message.mission !== "string" || !id.test(message.mission) ||
       !["chatgpt","claude","owner"].includes(message.from) ||
-      !["chatgpt","claude","owner"].includes(message.to) ||
+      !["chatgpt","claude","owner"].includes(message.to) || message.from === message.to ||
       !["message","task","status","evidence"].includes(message.type) ||
       typeof message.body !== "string" || !message.body.trim() || message.body.length > 4000 ||
       (message.re !== undefined && (typeof message.re !== "string" || !id.test(message.re))) ||
@@ -540,6 +540,14 @@ export function registerGitHubActions(actions) {
       if (!pr?.number || pr.number !== config.pr_number || pr.state !== "open") throw new Error("GitHub did not confirm the configured open pull request.");
       const message = validateMissionComment(args.body);
       if (message.mission !== config.mission_id) throw new Error("Mission message does not match the configured mission ID.");
+      const existingComments = await githubRequest(root + "/issues/" + config.pr_number + "/comments?per_page=100");
+      const existingLog = readMissionCommentLog(existingComments || [], config.mission_id, config.allowed_authors, config.role_accounts);
+      if (existingLog.accepted.some(item => item.id === message.id)) throw new Error("Mission message ID has already been used.");
+      if (message.re) {
+        const parent = existingLog.accepted.find(item => item.id === message.re);
+        if (!parent) throw new Error("Reply must reference an existing validated mission message.");
+        if (parent.from !== message.to || parent.to !== message.from) throw new Error("Reply sender and recipient must be the inverse of the referenced message.");
+      }
       const authenticatedUser = await githubRequest("/user");
       if (!authenticatedUser?.login || authenticatedUser.login.toLowerCase() !== config.role_accounts[message.from].toLowerCase()) {
         throw new Error("The connected GitHub account is not the authenticated account assigned to the claimed sender role.");
