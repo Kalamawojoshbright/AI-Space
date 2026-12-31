@@ -9,7 +9,7 @@
 // headers can be supplied via sly_data.http_headers[serverUrl].
 
 const PROTOCOL_VERSION = "2025-11-25";
-const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18"]);
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18","2025-03-26"]);
 
 export class McpClient {
   constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {
