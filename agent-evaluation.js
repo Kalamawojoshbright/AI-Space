@@ -142,11 +142,13 @@ function normalizeImportedSession(raw) {
  if(labels.some(x=>!x)||new Set(labels.map(x=>x.toLowerCase())).size!==labels.length) return null;
  const candidates=raw.candidates.map((c,i)=>({id:"candidate-"+(i+1),blindLabel:"Candidate "+String.fromCharCode(65+i),submittedLabel:labels[i]}));
  const seen=new Set();
+ const submissionIds=new Set();
  const submissions=[];
  for(const sub of raw.submissions){
   const index=Number(String(sub?.candidateId||"").replace("candidate-",""))-1;
-  if(!Number.isInteger(index)||index<0||index>=candidates.length||seen.has(index)||typeof sub.response!=="string"||!sub.response.trim()||sub.response.length>12000||typeof sub.id!=="string"||!/^eval-[a-z0-9-]{8,80}$/i.test(sub.id)) return null;
+  if(!Number.isInteger(index)||index<0||index>=candidates.length||seen.has(index)||typeof sub.response!=="string"||!sub.response.trim()||sub.response.length>12000||typeof sub.id!=="string"||!/^eval-[a-z0-9-]{8,80}$/i.test(sub.id)||submissionIds.has(sub.id)) return null;
   seen.add(index);
+  submissionIds.add(sub.id);
   const evidenceRefs=refs(sub.evidenceRefs);
   let review=null;
   if(sub.review!==null&&sub.review!==undefined){
