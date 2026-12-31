@@ -131,21 +131,19 @@ export function registerActions(actions) {
   });
   actions.register({
     name:"create_team_from_mission_plan",
-    description:"Create a browser-local team room and pending specialist tasks from an AI Space mission plan. This creates a work board only; it does not dispatch agents, contact providers, start tasks or approve external actions.",
+    description:"Create a browser-local team room and pending specialist tasks from a validated goal and assignment list. This creates a work board only; it does not dispatch agents, contact providers, start tasks or approve external actions.",
     effect:"write",
-    inputSchema:{type:"object",required:["plan"],properties:{plan:{type:"object",required:["protocol","goal","status","executionStarted","steps"],properties:{
-      protocol:{type:"string",enum:["ai-space-team-plan/v1"]},goal:{type:"string",minLength:3,maxLength:500},
-      status:{type:"string",enum:["proposal-only"]},executionStarted:{type:"boolean",enum:[false]},
-      steps:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["id","title","role","expectedOutput","dependsOn"],properties:{
-        id:{type:"string",minLength:1,maxLength:80},title:{type:"string",minLength:1,maxLength:160},
+    inputSchema:{type:"object",required:["goal","assignments"],properties:{
+      goal:{type:"string",minLength:3,maxLength:500},
+      assignments:{type:"array",minItems:2,maxItems:12,items:{type:"object",required:["title","role","expectedOutput"],properties:{
+        title:{type:"string",minLength:1,maxLength:160},
         role:{type:"string",enum:["architect","researcher","builder","reviewer","tester"]},
-        providerPreset:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
-        providerConnection:{type:"string",enum:["not-selected","not-verified"]},
-        expectedOutput:{type:"string",minLength:1,maxLength:240},
-        dependsOn:{type:"array",maxItems:11,items:{type:"string",minLength:1,maxLength:80}}
+        provider:{type:"string",enum:["none","gemini","claude","deepseek","kimi","grok","other"]},
+        dependsOn:{type:"array",maxItems:11,items:{type:"integer",minimum:0,maximum:11}},
+        expectedOutput:{type:"string",minLength:1,maxLength:240}
       },additionalProperties:false}}
-    },additionalProperties:false}},additionalProperties:false},
-    execute:({plan})=>createMissionTeamRoom(plan)
+    },additionalProperties:false},
+    execute:args=>createMissionTeamRoom(buildMissionTeamPlan(args))
   });
   actions.register({
     name:"assess_mission_execution_plan",
