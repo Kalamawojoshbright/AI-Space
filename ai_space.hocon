@@ -23,7 +23,8 @@
       "Recommend reusable open-source components for a task and explain licence and integration checks.",
       "Assess whether a discovered tool fits my declared runtime and produce a safe compatibility test plan.",
       "Show the evidence ledger for actual tool connections and recent outcomes.",
-      "Compare two AI agents on the same task using AI Space's blind evaluation lab."
+      "Compare two AI agents on the same task using AI Space's blind evaluation lab.",
+      "Summarize completed agent evaluations for one task category and explain the limits of the evidence."
     ]
   },
   "llm_config": {
@@ -130,6 +131,7 @@
         "website_evaluation_list_benchmarks",
         "website_evaluation_start_session",
         "website_evaluation_get_handoff_packet",
+        "website_evaluation_summarize_task_fit",
         "website_evaluation_submit_response",
         "website_evaluation_review_response",
         "website_evaluation_reveal_results",
