@@ -55,3 +55,14 @@ test("tool recommendations carry upstream evidence without claiming legal cleara
   assert.equal(sdk.licenceStatus, "not-yet-verified");
   assert.equal(sdk.securityStatus, "not-audit-certified");
 });
+
+test("Tool Atlas records MCP spec and runtime compatibility before adoption", () => {
+  const result = getOpenToolCatalog();
+  const sdk = result.entries.find(item => item.id === "mcp-typescript-sdk");
+  const graph = result.entries.find(item => item.id === "langgraph-js");
+  const playwright = result.entries.find(item => item.id === "playwright-mcp");
+  assert.ok(sdk.versionFit.includes("2025-11-25"));
+  assert.ok(sdk.versionFit.includes("2026-07-28"));
+  assert.ok(graph.versionFit.includes("Node.js"));
+  assert.ok(playwright.versionFit.includes("alpha"));
+});
