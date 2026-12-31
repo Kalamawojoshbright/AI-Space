@@ -182,3 +182,17 @@ test("replace import is atomic and preserves existing sessions when any backup r
  assert.equal(sessions.length,1);
  assert.equal(sessions[0].id,existing.sessionId);
 });
+
+test("evaluation backup merge preserves existing sessions at capacity",()=>{
+ for(let i=0;i<40;i++) startEvaluationSession({task_id:"source-check-v1",candidates:["Candidate A","Candidate B"]});
+ const before=listEvaluationSessions().map(x=>x.id);
+ const payload=JSON.parse(exportEvaluationBackup().backup);
+ payload.sessions.push({...payload.sessions[0],id:"eval-imported12345678"});
+ const result=importEvaluationBackup({backup:JSON.stringify(payload)});
+ assert.equal(result.duplicates,40);
+ assert.equal(result.capacitySkipped,1);
+ assert.equal(result.totalSessions,40);
+ assert.deepEqual(new Set(listEvaluationSessions().map(x=>x.id)),new Set(before));
+ const tooMany=Array.from({length:41},(_,i)=>({...payload.sessions[0],id:"eval-imported"+String(i).padStart(5,"0")}));
+ assert.throws(()=>importEvaluationBackup({backup:JSON.stringify({format:"ai-space-evaluation-backup",version:1,sessions:tooMany}),mode:"replace"}),/at most 40 sessions/);
+});
