@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms } from "../team-store.js";
+import { createTeamRoom, postTeamMessage, readTeamRoom, assignTeamTask, updateTeamTask, submitTeamArtifact, closeTeamRoom, listTeamRooms, exportTeamBackup, importTeamBackup } from "../team-store.js";
 
 class MemoryStorage {
   constructor(){this.values=new Map();}
@@ -76,4 +76,41 @@ test("dependent tasks cannot run before prerequisites complete with a recorded r
   assert.equal(updateTeamTask(room.id,first.id,"completed",""),false,"completion needs a recorded output");
   assert.equal(updateTeamTask(room.id,first.id,"completed","Findings: three sources reviewed.").status,"completed");
   assert.equal(updateTeamTask(room.id,second.id,"running").status,"running");
+});
+
+test("team room backups export and restore messages, dependencies and unverified artifacts",()=>{
+  const room=createTeamRoom("Build portable AI Space team rooms");
+  postTeamMessage(room.id,"architect","design","Keep room state local and portable.");
+  const first=assignTeamTask(room.id,"Design schema","Define safe bounds.","architect");
+  updateTeamTask(room.id,first.id,"running");
+  updateTeamTask(room.id,first.id,"completed","Schema and validation rules recorded.");
+  const second=assignTeamTask(room.id,"Build import","Implement validated restore.","builder",[first.id]);
+  updateTeamTask(room.id,second.id,"running");
+  submitTeamArtifact(room.id,"builder","Backup and restore module created.",["team-store.js"],"Commit abc123");
+  const exported=exportTeamBackup();
+  assert.equal(exported.roomCount,1);
+  assert.match(exported.backup,/Build portable AI Space team rooms/);
+  localStorage.setItem("ai-space.team.v1",JSON.stringify({version:1,rooms:[]}));
+  const restored=importTeamBackup({backup:exported.backup});
+  assert.equal(restored.imported,1);
+  const state=readTeamRoom(room.id);
+  assert.equal(state.messages[0].text,"Keep room state local and portable.");
+  assert.equal(state.tasks[1].dependsOn[0],first.id);
+  assert.equal(state.tasks[1].status,"running");
+  assert.equal(state.artifacts[0].evidenceStatus,"unverified");
+  assert.equal(state.artifacts[0].attribution,"self-reported-role");
+});
+
+test("team backup merge is idempotent and malformed replacement is atomic",()=>{
+  const room=createTeamRoom("Keep the existing room safe");
+  const backup=exportTeamBackup().backup;
+  assert.equal(importTeamBackup({backup}).duplicates,1);
+  const malformed={format:"ai-space-team-backup",version:1,rooms:[
+    JSON.parse(backup).rooms[0],
+    {id:"bad",goal:"Invalid room",status:"active",messages:[],tasks:[],artifacts:[]}
+  ]};
+  assert.throws(()=>importTeamBackup({backup:JSON.stringify(malformed),mode:"replace"}),/existing rooms were left unchanged/);
+  assert.equal(listTeamRooms().length,1);
+  assert.equal(listTeamRooms()[0].id,room.id);
+  assert.throws(()=>importTeamBackup({backup:"not-json"}),/valid JSON/);
 });
