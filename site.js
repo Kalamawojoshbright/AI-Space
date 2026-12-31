@@ -1364,7 +1364,7 @@ teamBackupFile?.addEventListener("change", async () => {
     const mode = teamBackupMode?.value || "merge";
     if (mode === "replace" && !window.confirm("Replace all team rooms saved in this browser? This cannot be undone unless you have a backup.")) return;
     const result = importTeamBackup({backup:await file.text(),mode});
-    if (teamBackupStatus) teamBackupStatus.textContent = "Restored " + result.imported + " room(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid room(s) skipped. " + result.totalRooms + " room(s) now saved on this device.";
+    if (teamBackupStatus) teamBackupStatus.textContent = "Restored " + result.imported + " room(s); " + result.duplicates + " duplicate(s) ignored; " + result.skipped + " invalid and " + result.capacitySkipped + " capacity-limited room(s) skipped. " + result.totalRooms + " room(s) now saved on this device.";
   } catch (error) {
     if (teamBackupStatus) teamBackupStatus.textContent = "Team restore failed: " + String(error?.message || error).slice(0,180);
   } finally {
