@@ -64,7 +64,7 @@ try{
   assert.match(prompt.messages[0].content.text,/public, read-only MCP discovery gateway/);
   console.log("OFFICIAL MCP SDK INTEROPERABILITY PASSED");
   console.log(JSON.stringify({
-    sdk:"@modelcontextprotocol/sdk",
+    sdk:"@modelcontextprotocol/sdk@1.32.3",
     protocol:"2025-11-25",
     tools:listed.tools.map(tool=>tool.name),
     resources:resources.resources.map(resource=>resource.uri),
