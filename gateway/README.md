@@ -73,3 +73,8 @@ The repository also includes a manually gated workflow at **Actions → Deploy A
 4. Review the workflow log for the deployed Worker URL, then append `/mcp` and verify a real MCP handshake before sharing the endpoint.
 
 The workflow runs the site's build and tests before deploying. It does not run on ordinary pushes or pull requests. Do not add credentials to source files, chat messages or the public manifest. Creating this workflow does not deploy anything; a maintainer must explicitly trigger it.
+
+
+## Run a live check without redeploying
+
+Use **Actions → Verify AI Space public MCP gateway → Run workflow** and type `VERIFY`. This manually runs the real-network verifier against the documented Worker endpoint. It sends no credentials and calls only the public read-only discovery surface. A passing check confirms MCP protocol negotiation and public resources/tools; it does not prove Claude/Gemini identity, private pairing or write-capable collaboration. If the Worker is not deployed or the endpoint has changed, the check fails with the exact verification stage.
