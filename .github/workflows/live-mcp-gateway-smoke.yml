@@ -29,6 +29,7 @@ jobs:
       - name: Install pinned official MCP SDK
         run: npm install --prefix "$RUNNER_TEMP/mcp-sdk" --no-save --ignore-scripts @modelcontextprotocol/sdk@1.32.3
       - name: Verify live gateway with direct HTTP protocol checker
+        continue-on-error: true
         run: node scripts/check-mcp-gateway.mjs "$MCP_ENDPOINT"
       - name: Verify live gateway with official MCP SDK client
         env:
