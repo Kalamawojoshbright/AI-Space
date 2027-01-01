@@ -16,6 +16,9 @@ test("creates a five-stage project blueprint with dependency-ordered specialists
   assert.equal(blueprint.externalWritesMade, 0);
   assert.equal(blueprint.stages.length, 5);
   assert.deepEqual(blueprint.teamPlan.steps.map(step => step.role), ["researcher", "architect", "builder", "tester", "reviewer"]);
+  assert.deepEqual(blueprint.teamPlan.steps.map(step => step.providerPreset), ["gemini", "kimi", "claude", "deepseek", "grok"]);
+  assert.ok(blueprint.teamPlan.steps.every(step => step.providerConnection === "not-verified" && step.agentIdentity === "unverified"));
+  assert.deepEqual(blueprint.providerStrategy.map(item => item.connectionStatus), ["not-verified", "not-verified", "not-verified", "not-verified", "not-verified"]);
   assert.deepEqual(blueprint.teamPlan.steps[4].dependsOn, ["team-step-4"]);
   assert.equal(validateProjectBlueprint(blueprint).status, "valid-proposal");
 });
