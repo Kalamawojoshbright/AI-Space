@@ -294,6 +294,8 @@ export class LlmClient {
           handleChunk(event);
         }
       }
+      // Flush any buffered UTF-8 bytes before processing a final unterminated SSE line.
+      buf += dec.decode();
       // Some compatible providers omit the final newline after their last SSE data line.
       const trailing = buf.trim();
       if (trailing.startsWith("data:")) {

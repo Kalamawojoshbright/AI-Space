@@ -97,6 +97,8 @@ jobs:
           node-version: 22
       - name: Build and validate the production bundle
         run: bash scripts/build-site.sh
+      - name: Compile root Wrangler static-assets configuration without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/ai-space-wrangler-dry-run"
       - name: Compile the public MCP Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --config gateway/wrangler.toml
       - name: Syntax-check live MCP SDK verifier
