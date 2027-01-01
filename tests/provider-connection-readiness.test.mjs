@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getProviderConnectionReadiness} from "../provider-connection-readiness.js";
+import {getProviderConnectionReadiness,getManualProviderLaunch} from "../provider-connection-readiness.js";
 
 test("provider readiness reports compatibility without claiming live connections",()=>{
   const result=getProviderConnectionReadiness();
