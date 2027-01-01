@@ -55,3 +55,13 @@ test("caps optional project metadata to safe bounded lists", () => {
   assert.equal(blueprint.project.constraints.length, 8);
   assert.equal(blueprint.project.successCriteria.length, 8);
 });
+
+test("rejects provider identity or connection claims injected into a project plan", () => {
+  const blueprint = createProjectBlueprint({ idea: "Build a safe community health information portal" });
+  const connected = structuredClone(blueprint);
+  connected.teamPlan.steps[0].providerConnection = "connected";
+  assert.throws(() => validateProjectBlueprint(connected), /routing must preserve/);
+  const attributed = structuredClone(blueprint);
+  attributed.providerStrategy[0].identityStatus = "verified";
+  assert.throws(() => validateProjectBlueprint(attributed), /routing must preserve/);
+});
