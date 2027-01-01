@@ -8,7 +8,8 @@ const build = readFileSync(new URL("../scripts/build-site.sh", import.meta.url),
 
 test("Project Factory workspace exposes bounded inputs and explicit local actions", () => {
   for (const id of [
-    "project-factory-form",\n    "project-factory-example",
+    "project-factory-form",
+    "project-factory-example",
     "project-factory-idea",
     "project-factory-audience",
     "project-factory-constraints",
@@ -18,7 +19,9 @@ test("Project Factory workspace exposes bounded inputs and explicit local action
     "project-factory-status",
     "project-factory-result"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI control: " + id);
-  assert.match(html, /No AI provider is contacted/);\n  assert.match(source, /Load a sample project/);\n  assert.match(source, /Sample project loaded/);
+  assert.match(html, /No AI provider is contacted/);
+  assert.match(html, /Load a sample project/);
+  assert.match(source, /Sample project loaded/);
 });
 
 test("Project Factory UI validates proposals before creating a local team room", () => {
@@ -41,6 +44,7 @@ test("production build checks and ships the Project Factory module and guide", (
 test("build progress board exposes Project Factory and honest multi-AI status", () => {
   assert.match(html, /<strong>Project Factory<\/strong>/);
   assert.match(html, /<strong>Multi-AI specialist routing<\/strong>/);
+  assert.match(html, /One-tap specialist handoff/);
   assert.match(html, /Provider identities and connections remain unverified/);
   assert.match(html, /Project Factory PR/);
   assert.match(html, /Multi-AI routing PR/);
