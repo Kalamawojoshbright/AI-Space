@@ -17,7 +17,7 @@ const LOCAL_WRITE = new Set([
   "verify_signed_mission_receipt"
 ]);
 const IRREVERSIBLE = new Set([
-  "github_commit_files","github_write_file","github_post_pr_mission_comment","inspect_agent_site"
+  "github_commit_files","github_write_file","github_create_pull_request","github_post_pr_mission_comment","inspect_agent_site"
 ]);
 const EXTERNAL_READ = new Set([
   "browser_search_web","browser_open_page","browser_navigate_same_site","browser_click_link",

@@ -200,6 +200,59 @@ test("multi-file builder refuses the default branch and secret paths", async () 
   }),/Secret and credential/);
 });
 
+test("pull request creation is confirmation-gated and targets a feature branch", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const registered=actions();
+  const create=registered.github_create_pull_request;
+  assert.equal(create.effect,"irreversible");
+  const calls=[];
+  globalThis.fetch=async (url,init={})=>{
+    calls.push([url,init.method || "GET"]);
+    if(url==="https://api.github.com/repos/owner/project") return json({default_branch:"main"});
+    if(url==="https://api.github.com/repos/owner/project/pulls"){
+      assert.equal(init.method,"POST");
+      assert.deepEqual(JSON.parse(init.body),{
+        title:"Add feature",head:"feature/add-feature",base:"main",body:"Summary for reviewers.",draft:true
+      });
+      return json({number:12,title:"Add feature",state:"open",draft:true,head:{ref:"feature/add-feature"},base:{ref:"main"},html_url:"https://github.com/owner/project/pull/12"});
+    }
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  const result=await create.execute({
+    owner:"owner",repo:"project",head:"feature/add-feature",title:" Add feature ",
+    body:"Summary for reviewers.",draft:true
+  });
+  assert.deepEqual(result,{
+    created:true,number:12,title:"Add feature",state:"open",draft:true,
+    head:"feature/add-feature",base:"main",url:"https://github.com/owner/project/pull/12"
+  });
+  assert.deepEqual(calls,[
+    ["https://api.github.com/repos/owner/project","GET"],
+    ["https://api.github.com/repos/owner/project/pulls","POST"]
+  ]);
+});
+
+test("pull request creation rejects default, identical, and blank-title branches before posting", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  const create=actions().github_create_pull_request;
+  let posts=0;
+  globalThis.fetch=async (url,init={})=>{
+    if(url==="https://api.github.com/repos/owner/project") return json({default_branch:"main"});
+    if(init.method==="POST") posts++;
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  await assert.rejects(create.execute({
+    owner:"owner",repo:"project",head:"main",title:"Unsafe"
+  }),/feature branch/);
+  await assert.rejects(create.execute({
+    owner:"owner",repo:"project",head:"feature/one",base:"feature/one",title:"No-op"
+  }),/must differ/);
+  await assert.rejects(create.execute({
+    owner:"owner",repo:"project",head:"feature/one",title:"   "
+  }),/cannot be blank/);
+  assert.equal(posts,0);
+});
+
 test("GitHub tools refuse calls without a session connection", async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return json({}); };

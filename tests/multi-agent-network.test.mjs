@@ -18,9 +18,11 @@ test("AI Space exposes a front agent and a dedicated software builder",()=>{
   assert.match(guide.instructions,/shared team room/i);
   assert.ok(builder.tools.includes("website_github_list_files"));
   assert.ok(builder.tools.includes("website_github_commit_files"));
+  assert.ok(builder.tools.includes("website_github_create_pull_request"));
   assert.ok(builder.tools.includes("website_github_list_workflow_runs"));
   assert.match(builder.instructions,/feature branch/i);
   assert.match(builder.instructions,/visitor confirmation/i);
+  assert.match(builder.instructions,/Never merge a pull request/i);
   assert.ok(builder.tools.includes("website_team_read_room"));
   assert.ok(config.tools.find(agent=>agent.name==="ai_space_reviewer").tools.includes("website_github_get_file"));
   assert.ok(config.tools.find(agent=>agent.name==="ai_space_tester").tools.includes("website_github_list_workflow_runs"));

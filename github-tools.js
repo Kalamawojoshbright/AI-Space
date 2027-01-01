@@ -461,6 +461,58 @@ export function registerGitHubActions(actions) {
   });
 
   actions.register({
+    name: "github_create_pull_request",
+    description: "Open a pull request from an existing feature branch. This publishes a repository change and always requires explicit visitor confirmation. Never merge the pull request.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      required: ["owner", "repo", "head", "title"],
+      properties: {
+        owner: { type: "string", minLength: 1, maxLength: 100 },
+        repo: { type: "string", minLength: 1, maxLength: 100 },
+        head: { type: "string", minLength: 1, maxLength: 100 },
+        base: { type: "string", maxLength: 120 },
+        title: { type: "string", minLength: 1, maxLength: 256 },
+        body: { type: "string", maxLength: 20000 },
+        draft: { type: "boolean" }
+      },
+      additionalProperties: false
+    },
+    execute: async args => {
+      if (!args.title.trim()) throw new Error("Pull request title cannot be blank.");
+      const root = repoPath(args.owner, args.repo);
+      const head = branchName(args.head);
+      const repository = await githubRequest(root);
+      const base = branchName(args.base || repository.default_branch);
+      if (head === repository.default_branch) throw new Error("I only open pull requests from a feature branch, not the default branch.");
+      if (head === base) throw new Error("A pull request source branch must differ from its base branch.");
+      const result = await githubRequest(root + "/pulls", {
+        method: "POST",
+        body: {
+          title: args.title.trim(),
+          head,
+          base,
+          body: args.body || "",
+          draft: args.draft === true
+        }
+      });
+      if (!Number.isInteger(result?.number) || typeof result.html_url !== "string") {
+        throw new Error("GitHub did not return a valid pull request number and URL.");
+      }
+      return {
+        created: true,
+        number: result.number,
+        title: result.title,
+        state: result.state,
+        draft: result.draft === true,
+        head: result.head?.ref || head,
+        base: result.base?.ref || base,
+        url: result.html_url
+      };
+    }
+  });
+
+  actions.register({
     name: "github_list_workflow_runs",
     description: "Read recent GitHub Actions workflow runs for a repository to verify build and test results. Requires Actions read permission in the visitor's GitHub token.",
     effect: "read",
