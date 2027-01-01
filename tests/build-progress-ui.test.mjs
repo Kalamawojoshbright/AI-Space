@@ -25,7 +25,8 @@ test("progress board distinguishes preview evidence from production connection",
   assert.match(html, /Pages preview builds/);
   assert.match(html, /No provider is marked connected yet/);
   assert.match(html, /draft PRs are merged/);
-  assert.match(html, /pull\/54/);
+  assert.match(html, /pull\/60/);
+  assert.match(html, /pull\/59/);
 });
 
 test("progress board has responsive mobile styling", () => {
