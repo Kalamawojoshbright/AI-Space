@@ -199,6 +199,7 @@ export class LlmClient {
     // byId: each call id -> its slot.
     const slots = { byIndex: new Map(), byId: new Map() };
     let finishReason = null;
+    let sawDone = false;
     let usage = null;
     let model = null;
     // Keep provider reasoning metadata internal to the tool loop. Kimi and DeepSeek
@@ -274,16 +275,51 @@ export class LlmClient {
           buf = buf.slice(nl + 1);
           if (!line || !line.startsWith("data:")) continue;
           const payload = line.slice(5).trim();
-          if (payload === "[DONE]") continue;
-          try {
-            handleChunk(JSON.parse(payload));
-          } catch {
-            /* ignore malformed keep-alive lines */
+          if (payload === "[DONE]") {
+            sawDone = true;
+            continue;
           }
+          let event;
+          try {
+            event = JSON.parse(payload);
+          } catch {
+            /* Ignore non-JSON SSE keep-alive or comment payloads. */
+            continue;
+          }
+          if (event?.error) {
+            await cancel();
+            throw new Error("The AI provider reported an error partway through its reply. Try again.");
+          }
+          // Do not swallow parser/runtime errors from a valid JSON event.
+          handleChunk(event);
+        }
+      }
+      // Some compatible providers omit the final newline after their last SSE data line.
+      const trailing = buf.trim();
+      if (trailing.startsWith("data:")) {
+        const payload = trailing.slice(5).trim();
+        if (payload === "[DONE]") {
+          sawDone = true;
+        } else if (payload) {
+          let event;
+          try {
+            event = JSON.parse(payload);
+          } catch {
+            event = null;
+          }
+          if (event?.error) {
+            await cancel();
+            throw new Error("The AI provider reported an error partway through its reply. Try again.");
+          }
+          if (event) handleChunk(event);
         }
       }
     } finally {
       signal?.removeEventListener("abort", cancel);
+    }
+
+    if (!finishReason && !sawDone) {
+      throw new Error("The AI provider stream ended before a completion signal was received. Try again.");
     }
 
     // A call with no arguments can arrive as ""; send it back as valid JSON.

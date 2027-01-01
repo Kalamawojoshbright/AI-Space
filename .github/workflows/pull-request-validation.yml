@@ -129,6 +129,19 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
+  test-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run complete unit and integration suite
+        run: node --test tests/*.test.mjs
+
   preview-conformance:
     if: github.event_name == 'pull_request'
     needs: validate
