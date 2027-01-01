@@ -38,3 +38,10 @@ jobs:
         env:
           AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
         run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
+      - name: Install pinned official MCP SDK
+        run: npm install --prefix "$RUNNER_TEMP/mcp-sdk" --no-save --ignore-scripts @modelcontextprotocol/sdk@1.32.3
+      - name: Verify live gateway with official MCP SDK client
+        env:
+          MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
+          AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
+        run: node scripts/check-mcp-sdk-live.mjs "$AI_SPACE_MCP_ENDPOINT"
