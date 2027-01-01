@@ -17,6 +17,10 @@ The gateway currently implements:
 
 It does not execute AI Space's private model or browser session, access visitor memory or credentials, or provide write-capable actions. The endpoint does not create a connection merely because its URL is pasted into an ordinary chat; the client must support remote MCP Streamable HTTP.
 
+## Continuous integration
+
+GitHub Actions runs a Wrangler dry-run bundle check for this Worker alongside the static-site build. This catches Worker bundling/configuration errors without requiring Cloudflare credentials and without deploying to production. A successful CI run is not proof that the Worker is live; deployment and a real MCP client handshake must still be verified separately.
+
 ## Deploy to Cloudflare Workers
 
 Deployment is a one-time action by someone with access to the target Cloudflare account:
