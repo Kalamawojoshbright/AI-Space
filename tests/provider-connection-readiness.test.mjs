@@ -33,3 +33,16 @@ test("readiness response states public MCP is read-only discovery",()=>{
   assert.match(result.safety,/read-only discovery/i);
   assert.match(result.safety,/not a live connection/i);
 });
+
+
+test("manual provider launch links are allowlisted and never claim a live connection",()=>{
+  for (const id of ["claude","kimi","gemini","deepseek","grok"]) {
+    const launch=getManualProviderLaunch(id);
+    assert.equal(launch.provider,id);
+    assert.match(launch.url,/^https:\/\//);
+    assert.equal(launch.mode,"manual-copy-paste");
+    assert.equal(launch.connectionVerified,false);
+  }
+  assert.equal(getManualProviderLaunch("javascript:alert(1)"),null);
+  assert.equal(getManualProviderLaunch("unknown"),null);
+});
