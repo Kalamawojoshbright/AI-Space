@@ -23,48 +23,66 @@ const {Client}=await import(pathToFileURL(require.resolve("@modelcontextprotocol
 const {StreamableHTTPClientTransport}=await import(pathToFileURL(require.resolve("@modelcontextprotocol/sdk/client/streamableHttp.js")));
 const transport=new StreamableHTTPClientTransport(new URL(endpoint));
 const client=new Client({name:"ai-space-live-interop-verifier",version:"1.0.0"});
+const failures=[];
+const report={sdk:"@modelcontextprotocol/sdk@1.32.3",endpoint,protocol:"MCP Streamable HTTP",tools:[],resources:[],capabilities:null,manifest:null,prompt:false};
 try{
   await client.connect(transport);
   const listed=await client.listTools();
-  assert.deepEqual(listed.tools.map(t=>t.name),[
-    "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network","ai_space_get_connection_guide"
-  ]);
+  const expectedTools=["ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network","ai_space_get_connection_guide"];
+  report.tools=listed.tools.map(t=>t.name);
+  if(JSON.stringify(report.tools)!==JSON.stringify(expectedTools)) failures.push("unexpected tool list");
+
   const resources=await client.listResources();
-  assert.deepEqual(resources.resources.map(r=>r.uri),["aispace://identity","aispace://manifest","aispace://network"]);
+  const expectedResources=["aispace://identity","aispace://manifest","aispace://network"];
+  report.resources=resources.resources.map(r=>r.uri);
+  if(JSON.stringify(report.resources)!==JSON.stringify(expectedResources)) failures.push("unexpected resource list");
+
   const parseTool=async name=>{
     const result=await client.callTool({name,arguments:{}});
-    assert.notEqual(result.isError,true,name+" returned an MCP tool error");
+    if(result.isError===true) failures.push(name+" returned an MCP tool error");
     const item=result.content.find(x=>x.type==="text");
     assert.ok(item?.text,name+" returned no text content");
     return JSON.parse(item.text);
   };
   const identity=await parseTool("ai_space_get_identity");
-  assert.equal(identity.mcpEndpoint,endpoint);
-  assert.equal(identity.connectionMode,"public-read-only-discovery");
+  if(identity.mcpEndpoint!==endpoint||identity.connectionMode!=="public-read-only-discovery") failures.push("identity endpoint/read-only mode mismatch");
+
   const capabilities=await parseTool("ai_space_get_capabilities");
-  assert.equal(capabilities.mcpAvailable,true);
-  assert.ok(capabilities.limitations.some(x=>x.includes("private browser workspace")));
+  report.capabilities={mcpAvailable:capabilities.mcpAvailable,connectionMode:capabilities.connectionMode,limitations:capabilities.limitations};
+  if(capabilities.mcpAvailable!==true) failures.push("capabilities response does not set mcpAvailable=true");
+  if(capabilities.mcpEndpoint!==endpoint) failures.push("capabilities endpoint mismatch");
+  if(capabilities.connectionMode!=="public-read-only-discovery") failures.push("capabilities connection mode mismatch");
+  if(!capabilities.limitations?.some(x=>x.toLowerCase().includes("private browser"))) failures.push("private browser limitation missing");
+  if(!capabilities.limitations?.some(x=>x.toLowerCase().includes("external systems"))) failures.push("external side-effect limitation missing");
+
   const network=await parseTool("ai_space_get_network");
-  assert.ok(network&&typeof network==="object"&&!Array.isArray(network));
+  if(!network||typeof network!=="object"||Array.isArray(network)) failures.push("network tool did not return an object");
   const guide=await parseTool("ai_space_get_connection_guide");
-  assert.equal(guide.endpoint,endpoint);
-  assert.ok(guide.limitations.some(x=>x.includes("public and read-only")));
+  if(guide.endpoint!==endpoint) failures.push("connection guide endpoint mismatch");
+  if(!guide.limitations?.some(x=>x.toLowerCase().includes("public and read-only"))) failures.push("connection guide omitted public read-only limitation");
+
   const manifest=await client.readResource({uri:"aispace://manifest"});
-  const publicManifest=JSON.parse(manifest.contents[0].text);
-  assert.equal(publicManifest.agent_mcp.endpoint,endpoint);
-  assert.equal(publicManifest.agent_mcp.transport,"MCP Streamable HTTP");
+  const publicManifest=JSON.parse(manifest.contents.find(x=>x.uri==="aispace://manifest").text);
+  report.manifest={available:publicManifest.agent_mcp?.available,endpoint:publicManifest.agent_mcp?.endpoint,transport:publicManifest.agent_mcp?.transport};
+  if(publicManifest.agent_mcp?.available!==true) failures.push("manifest does not set agent_mcp.available=true");
+  if(publicManifest.agent_mcp?.endpoint!==endpoint) failures.push("manifest endpoint mismatch");
+  if(publicManifest.agent_mcp?.transport!=="MCP Streamable HTTP") failures.push("manifest transport mismatch");
+
   const identityResource=await client.readResource({uri:"aispace://identity"});
-  assert.equal(JSON.parse(identityResource.contents[0].text).mcpEndpoint,endpoint);
+  if(JSON.parse(identityResource.contents[0].text).mcpEndpoint!==endpoint) failures.push("identity resource endpoint mismatch");
+  const networkResource=await client.readResource({uri:"aispace://network"});
+  if(!JSON.parse(networkResource.contents[0].text)) failures.push("network resource empty");
+
   const prompt=await client.getPrompt({name:"collaborate_with_ai_space",arguments:{}});
-  assert.match(prompt.messages[0].content.text,/public, read-only MCP discovery gateway/);
+  report.prompt=Boolean(prompt.messages?.length);
+  if(!prompt.messages?.[0]?.content?.text?.includes("public, read-only MCP discovery gateway")) failures.push("prompt omitted public read-only boundary");
+
+  report.scope="public read-only discovery only";
+  report.providerIdentity="not asserted";
+  report.privateWorkspaceAccess=false;
+  report.writeAccess=false;
+  report.failures=failures;
+  console.log(JSON.stringify(report,null,2));
+  if(failures.length) throw new Error("Live gateway failed "+failures.length+" deployment/contract checks.");
   console.log("LIVE OFFICIAL MCP SDK INTEROPERABILITY PASSED");
-  console.log(JSON.stringify({
-    sdk:"@modelcontextprotocol/sdk@1.32.3",
-    endpoint,
-    protocol:"MCP Streamable HTTP handshake succeeded",
-    tools:listed.tools.map(t=>t.name),
-    resources:resources.resources.map(r=>r.uri),
-    checks:["initialize","tools/list","tools/call","resources/list","resources/read","prompts/get"],
-    access:"public read-only"
-  },null,2));
 }finally{await client.close().catch(()=>{});}
