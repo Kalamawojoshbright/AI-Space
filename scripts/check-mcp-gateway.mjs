@@ -97,11 +97,24 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
   }
 
   const capabilities = await readToolJson("ai_space_get_capabilities");
-  if (capabilities.mcpAvailable !== true || capabilities.mcpEndpoint !== endpoint ||
-      capabilities.connectionMode !== "public-read-only-discovery" ||
-      !capabilities.limitations?.some(item => item.includes("private browser workspace")) ||
-      !capabilities.limitations?.some(item => item.includes("changes external systems"))) {
-    throw new Error("Capabilities tool does not confirm live availability and the read-only boundary.");
+  const capabilityChecks = {
+    liveAvailable: capabilities.mcpAvailable === true,
+    endpointMatches: capabilities.mcpEndpoint === endpoint,
+    readOnlyMode: capabilities.connectionMode === "public-read-only-discovery",
+    privateWorkspaceBoundary: Array.isArray(capabilities.limitations) &&
+      capabilities.limitations.some(item => typeof item === "string" && item.includes("private browser workspace")),
+    externalWriteBoundary: Array.isArray(capabilities.limitations) &&
+      capabilities.limitations.some(item => typeof item === "string" && item.includes("changes external systems"))
+  };
+  if (Object.values(capabilityChecks).some(value => value !== true)) {
+    throw new Error("Capabilities tool failed live/read-only checks: " +
+      Object.entries(capabilityChecks).filter(([, passed]) => !passed).map(([name]) => name).join(", ") +
+      ". Safe response summary: " + JSON.stringify({
+        mcpAvailable: capabilities.mcpAvailable ?? null,
+        mcpEndpoint: typeof capabilities.mcpEndpoint === "string" ? capabilities.mcpEndpoint : null,
+        connectionMode: capabilities.connectionMode ?? null,
+        limitationsCount: Array.isArray(capabilities.limitations) ? capabilities.limitations.length : null
+      }));
   }
 
   const network = await readToolJson("ai_space_get_network");
