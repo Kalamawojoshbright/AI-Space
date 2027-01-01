@@ -225,3 +225,18 @@ test("public asset fetches use a five-second abort timeout",async()=>{
     AbortSignal.timeout=originalTimeout;
   }
 });
+
+
+test("gateway rejects link-local, shared IPv4 and private IPv6 origins",async()=>{
+  for (const origin of [
+    "https://169.254.1.2",
+    "https://100.64.0.1",
+    "https://172.20.0.5",
+    "https://[::1]",
+    "https://[fc00::1]",
+    "https://[fe80::1]"
+  ]) {
+    const response=await call({jsonrpc:"2.0",id:22,method:"tools/list",params:{}},origin);
+    assert.equal(response.status,403,origin);
+  }
+});
