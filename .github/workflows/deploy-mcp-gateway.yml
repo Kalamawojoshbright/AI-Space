@@ -17,10 +17,19 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.inputs.confirm_deploy == 'DEPLOY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Require exact deployment confirmation
+        shell: bash
+        env:
+          CONFIRM_DEPLOY: ${{ inputs.confirm_deploy }}
+        run: |
+          if [[ "$CONFIRM_DEPLOY" != "DEPLOY" ]]; then
+            echo "::error::Confirmation must be exactly DEPLOY. No deployment was attempted."
+            exit 1
+          fi
+
       - name: Check out source
         uses: actions/checkout@v6
 
