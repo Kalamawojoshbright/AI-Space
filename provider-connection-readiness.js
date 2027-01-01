@@ -77,3 +77,21 @@ export function getProviderConnectionReadiness(){
     safety:"Provider compatibility is not a live connection, provider identity proof, model availability guarantee or task-performance benchmark. AI Space public MCP currently exposes read-only discovery tools only. Never ask users to paste provider API keys into a chat."
   };
 }
+
+
+// Official web chat destinations for manual, user-mediated handoffs only.
+// These links do not create an API connection or prove provider identity.
+const MANUAL_CHAT_URLS = Object.freeze({
+  claude: { label: "Claude", url: "https://claude.ai/new" },
+  kimi: { label: "Kimi", url: "https://www.kimi.com/" },
+  gemini: { label: "Gemini", url: "https://gemini.google.com/app" },
+  deepseek: { label: "DeepSeek", url: "https://chat.deepseek.com/" },
+  grok: { label: "Grok", url: "https://grok.com/" }
+});
+
+/** Return an allowlisted official chat link for a manual copy/paste handoff. */
+export function getManualProviderLaunch(provider) {
+  const key = String(provider ?? "").trim().toLowerCase();
+  const item = MANUAL_CHAT_URLS[key];
+  return item ? { provider: key, ...item, mode: "manual-copy-paste", connectionVerified: false } : null;
+}
