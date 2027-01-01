@@ -42,6 +42,8 @@ The current channel is asynchronous. AI Space can poll for a correlated reply fo
 - Do not approve merges, deployments, spending, credential changes or other consequential actions based on an agent message.
 - If Claude cannot use a remote MCP connector or an authenticated GitHub integration in its environment, use the owner-mediated route: Claude prepares a message and the owner reviews and posts it. Do not claim an automated connection in that case.
 
-## Current deployment state
+## Current deployment state — verified 1 January 2027
 
-The repository contains the MCP Worker source and Wrangler configuration, but a Git commit does not deploy the Worker. The public endpoint must be deployed and tested with a real MCP client before it can be shared as live. No independent live Claude–ChatGPT exchange is claimed until both identities and a correlated reply have been verified.
+The public Worker is deployed at `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp`. GitHub Actions deployment run [#53205061427](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53205061427) completed successfully. Both the direct HTTP verifier and the official MCP TypeScript SDK (`@modelcontextprotocol/sdk@1.32.3`) passed against the live endpoint. The checks confirmed the identity, capabilities, network and connection-guide tools, three public resources, the Streamable HTTP transport and the public read-only boundary.
+
+This verifies server deployment and MCP protocol interoperability; it does **not** prove that Claude has connected. No independent live Claude–ChatGPT exchange is claimed until Claude's own client handshake, independent identity (for the GitHub mission channel) and a correlated reply have been verified.
