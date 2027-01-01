@@ -21,7 +21,7 @@
 - [ ] Connect GitHub with a fine-grained token; create a feature branch, commit a small multi-file change after confirmation and verify the Actions result.
 - [ ] Connect a trusted HTTPS MCP server, inspect its published tool schemas, and verify that an MCP call requires a runtime confirmation card.
 - [ ] Find a community agent, enter its public network URL through the link prompt, approve one call and verify the response.
-- [x] Re-run official Stage 1 conformance on the latest integration preview (1 January 2027): PASS; [workflow run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276). The report explicitly skipped the real model request because no conformance key was configured.
+- [x] Re-run official Stage 1 conformance on the latest integration preview (1 January 2027): PASS; [workflow run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53113837530). The report explicitly skipped the real model request because no conformance key was configured.
 - [ ] Re-run the public conformance workflow against the final production deployment after code freeze.
 
 The automated Stage 1 check has passed on both the production site (27 December 2026) and the latest integration preview (1 January 2027). The latest preview report skipped its real model request because no conformance API key was configured. A passing conformance report is not a substitute for live model and partner tests.
