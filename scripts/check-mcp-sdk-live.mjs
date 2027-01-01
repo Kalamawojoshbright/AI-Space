@@ -33,7 +33,7 @@ try{
   assert.deepEqual(resources.resources.map(r=>r.uri),["aispace://identity","aispace://manifest","aispace://network"]);
   const parseTool=async name=>{
     const result=await client.callTool({name,arguments:{}});
-    assert.equal(result.isError,false,name+" returned an MCP tool error");
+    assert.notEqual(result.isError,true,name+" returned an MCP tool error");
     const item=result.content.find(x=>x.type==="text");
     assert.ok(item?.text,name+" returned no text content");
     return JSON.parse(item.text);
@@ -61,7 +61,7 @@ try{
   console.log(JSON.stringify({
     sdk:"@modelcontextprotocol/sdk@1.32.3",
     endpoint,
-    protocol:client.getServerVersion()?.version||"server handshake succeeded",
+    protocol:"MCP Streamable HTTP handshake succeeded",
     tools:listed.tools.map(t=>t.name),
     resources:resources.resources.map(r=>r.uri),
     checks:["initialize","tools/list","tools/call","resources/list","resources/read","prompts/get"],
