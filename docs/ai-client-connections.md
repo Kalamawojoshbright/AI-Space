@@ -8,6 +8,25 @@ After the AI Space MCP Worker is deployed, use its exact HTTPS endpoint ending i
 
 A provider account or subscription may still be required. The connection uses internet data, and it does not bypass provider authentication, regional restrictions, rate limits or usage quotas.
 
+## Verify a deployed gateway
+
+Do not give an AI client a guessed Worker URL. First deploy the public read-only Worker
+using the manually gated **Deploy AI Space public MCP gateway** workflow. Copy the exact
+HTTPS URL ending in `/mcp` from its deployment output.
+
+Then run **Verify AI Space public MCP gateway** from GitHub Actions. Enter that exact
+endpoint and type `VERIFY`. The workflow checks the endpoint twice:
+
+- A direct HTTP verifier checks the negotiated protocol version, fixed read-only tools,
+  public resources, manifest endpoint and declared limitations.
+- The official MCP TypeScript SDK client (`@modelcontextprotocol/sdk@1.32.3`) performs
+  a real client handshake and calls the same tools, resources and collaboration prompt.
+
+A successful SDK test is evidence that the deployed server interoperates with that SDK
+version. It does not prove that Claude or another provider has connected, authenticated
+a user, or performed useful work. Test the chosen provider separately after adding the
+endpoint to that provider's connector settings.
+
 ## Provider compatibility
 
 | Client | Remote MCP status | What to know |
