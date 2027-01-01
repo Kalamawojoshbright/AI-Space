@@ -336,6 +336,22 @@
               </details>
             </div>
           </div>
+          <section class="project-factory-panel" aria-labelledby="project-factory-title">
+            <div class="project-factory-heading"><div><p class="eyebrow">AI SPACE · PROJECT FACTORY</p><h2 id="project-factory-title">Turn an idea into a build plan</h2><p>Generate a five-stage team plan, then create a private local team room to coordinate the work.</p></div><span class="count-chip">PLAN → BUILD → VERIFY</span></div>
+            <form id="project-factory-form" class="project-factory-form">
+              <label for="project-factory-idea">What should we create?</label>
+              <textarea id="project-factory-idea" rows="3" maxlength="500" required placeholder="Example: Build an offline-first learning app for rural secondary students."></textarea>
+              <label for="project-factory-audience">Who will use it? (optional)</label>
+              <input id="project-factory-audience" maxlength="300" placeholder="Example: Students and teachers in Uganda">
+              <label for="project-factory-constraints">Important constraints (comma-separated)</label>
+              <input id="project-factory-constraints" maxlength="1000" placeholder="Phone-first, low data, free tools">
+              <label for="project-factory-success">How will we know it works? (comma-separated)</label>
+              <input id="project-factory-success" maxlength="1000" placeholder="Works offline, fast on Android, tested by learners">
+              <div class="project-factory-actions"><button class="button primary" type="submit">Generate project plan ↗</button><button class="quiet-button" id="project-factory-copy" type="button" disabled>Copy plan JSON</button><button class="quiet-button" id="project-factory-create-room" type="button" disabled>Create team room</button></div>
+            </form>
+            <p id="project-factory-status" class="team-room-privacy" role="status">Planning is local and free. No AI provider is contacted until you use a real connection or manual handoff.</p>
+            <div id="project-factory-result" class="project-factory-result" aria-live="polite"></div>
+          </section>
           <div class="prompt-starters" aria-label="Suggested prompts">
             <span>TRY ASKING</span>
             <button type="button" data-prompt="Help me turn this idea into a clear plan with practical steps.">Plan an idea <span>↗</span></button>

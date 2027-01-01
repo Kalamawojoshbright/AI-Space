@@ -2,7 +2,7 @@ name: Validate AI Space pull requests
 
 on:
   push:
-    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui, feat/provider-connection-readiness, feat/specialist-response-template, feat/mcp-verification-evidence, feat/in-app-build-progress]
+    branches: [feat/universal-agent-connections, feat/compatibility-lab, feat/integration-evidence-ledger, feat/chat-evidence-panel, feat/safe-integration-checks, feat/agent-key-proof, feat/signed-mission-receipts, feat/mission-receipt-history, feat/capability-evidence-ledger, feat/agent-evaluation-lab, feat/evaluation-handoff-packets, feat/task-fit-intelligence, feat/task-fit-selection-guidance, feat/objective-evaluation-checks, feat/evaluation-backup-portability, feat/team-room-backup-portability, feat/gateway-protocol-tests, feat/gateway-origin-hardening, feat/manual-gateway-deployment, feat/live-mcp-gateway-verifier, fix/guide-budget-and-agent-customs, feat/live-gateway-manifest-state, feat/post-deploy-live-gateway-verification-v2, feat/manual-live-mcp-verification, fix/manual-mcp-endpoint-input, feat/mission-message-replay-guard, feat/mission-channel-history-cap, feat/mcp-protocol-version-negotiation, feat/in-app-gateway-check, feat/chat-first-blind-evaluation, feat/external-agent-onboarding-entrypoint, feat/verified-handoff-response-import, feat/operator-review-gate, fix/validate-mcp-worker-build, feat/team-room-operator-review-ui, feat/provider-connection-readiness, feat/specialist-response-template, feat/mcp-verification-evidence, feat/in-app-build-progress, feat/project-factory-foundation]
   pull_request:
     branches:
       - main
@@ -62,6 +62,7 @@ on:
       - "agent-manifest.json"
       - "agent-identity.js"
       - "mission-receipts.js"
+      - "project-factory.js"
       - "_headers"
       - "bridge/**"
       - "gateway/**"
@@ -77,6 +78,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: ai-space-pr-validation-${{ github.event.pull_request.number || github.ref }}
@@ -146,19 +148,24 @@ jobs:
           sudo apt-get install --yes /tmp/google-chrome.deb
           echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
           google-chrome --version
-      - name: Wait for this branch's Cloudflare Pages preview
+      - name: Wait for this commit's Cloudflare Pages preview
         env:
-          BRANCH_NAME: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PREVIEW_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')
-          TARGET_URL="https://${BRANCH_SLUG}.ai-space-6xp.pages.dev/"
-          echo "Checking preview: $TARGET_URL"
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error "${TARGET_URL}agent-manifest.json" --output /tmp/agent-manifest.json; then
-              echo "TARGET_URL=$TARGET_URL" >> "$GITHUB_ENV"
+            CHECKS=$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$PREVIEW_COMMIT_SHA/check-runs" || true)
+            SUMMARY=$(printf '%s' "$CHECKS" | jq -r '.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success") | .output.summary')
+            TARGET_URL=$(printf '%s' "$SUMMARY" | grep -oE 'https://[a-z0-9-]+\.ai-space-6xp\.pages\.dev' | head -n 1 || true)
+            if [[ -n "$TARGET_URL" ]] && curl --fail --silent --show-error "$TARGET_URL/agent-manifest.json" --output /tmp/agent-manifest.json; then
+              echo "TARGET_URL=$TARGET_URL/" >> "$GITHUB_ENV"
               exit 0
             fi
-            echo "Waiting for Pages preview (attempt $attempt/30)…"
+            echo "Waiting for this commit's Cloudflare Pages preview (attempt $attempt/30)…"
             sleep 10
           done
           echo "Cloudflare Pages preview was not reachable after five minutes." >&2

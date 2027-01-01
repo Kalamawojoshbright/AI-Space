@@ -53,7 +53,8 @@ import { connectMcpServer, disconnectMcpServer, getMcpConnectionStatus, testMcpC
 import { verifyAiSpaceGateway } from "./runtime/gateway-connection.js";
 import { listTeamRooms, readTeamRoom, submitTeamArtifact, postTeamMessage, updateTeamTask, exportTeamBackup, importTeamBackup } from "./team-store.js";
 import { exportEvaluationBackup, importEvaluationBackup } from "./agent-evaluation.js";
-import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse } from "./mission-orchestrator.js";
+import { prepareSpecialistHandoffPacket, createSpecialistResponseTemplate, parseSpecialistResponseJson, validateSpecialistHandoffResponse, importSpecialistHandoffResponse, reviewImportedSpecialistResponse, createMissionTeamRoom } from "./mission-orchestrator.js";
+import { createProjectBlueprint, validateProjectBlueprint } from "./project-factory.js";
 import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegrationEvidence } from "./integration-ledger.js";
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
@@ -629,6 +630,75 @@ $("#team-room-refresh")?.addEventListener("click",renderTeamBoard);
 window.addEventListener("ai-space-team-update",renderTeamBoard);
 window.addEventListener("storage",event=>{if(event.key==="ai-space.team.v1")renderTeamBoard();});
 renderTeamBoard();
+
+let activeProjectBlueprint = null;
+const projectFactoryForm = $("#project-factory-form");
+const projectFactoryResult = $("#project-factory-result");
+const projectFactoryStatus = $("#project-factory-status");
+const projectFactoryCreateRoom = $("#project-factory-create-room");
+const projectFactoryCopy = $("#project-factory-copy");
+
+function renderProjectBlueprint(blueprint) {
+  if (!projectFactoryResult) return;
+  projectFactoryResult.replaceChildren();
+  const summary = make("p", "project-factory-summary", blueprint.project.idea);
+  const metadata = make("p", "team-room-privacy",
+    (blueprint.project.targetUsers ? "Audience: " + blueprint.project.targetUsers + " · " : "") +
+    blueprint.stages.length + " stages · " + blueprint.teamPlan.steps.length + " specialist roles · proposal only");
+  const list = make("ol", "project-factory-stages");
+  for (const stage of blueprint.stages) {
+    const item = make("li", "");
+    item.append(make("strong", "", stage.name), make("p", "", stage.exitGate));
+    list.append(item);
+  }
+  const boundary = make("p", "project-factory-boundary",
+    "Not executed: 0 provider calls, 0 external writes. Roles are planned assignments, not connected AI agents.");
+  projectFactoryResult.append(summary, metadata, list, boundary);
+}
+
+projectFactoryForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  try {
+    const blueprint = createProjectBlueprint({
+      idea: $("#project-factory-idea")?.value,
+      targetUsers: $("#project-factory-audience")?.value,
+      constraints: $("#project-factory-constraints")?.value,
+      successCriteria: $("#project-factory-success")?.value
+    });
+    validateProjectBlueprint(blueprint);
+    activeProjectBlueprint = blueprint;
+    renderProjectBlueprint(blueprint);
+    if (projectFactoryCreateRoom) projectFactoryCreateRoom.disabled = false;
+    if (projectFactoryCopy) projectFactoryCopy.disabled = false;
+    if (projectFactoryStatus) projectFactoryStatus.textContent = "Project plan ready. Review the stages, then create a local team room when ready.";
+  } catch (error) {
+    if (projectFactoryStatus) projectFactoryStatus.textContent = String(error?.message || error).slice(0, 240);
+  }
+});
+
+projectFactoryCreateRoom?.addEventListener("click", () => {
+  if (!activeProjectBlueprint) return;
+  try {
+    validateProjectBlueprint(activeProjectBlueprint);
+    const created = createMissionTeamRoom(activeProjectBlueprint.teamPlan);
+    renderTeamBoard();
+    if (projectFactoryStatus) projectFactoryStatus.textContent =
+      "Team room created locally (" + created.roomId + "). Five tasks are pending. No external AI was contacted; use the existing specialist handoff controls to invite providers.";
+    projectFactoryCreateRoom.disabled = true;
+  } catch (error) {
+    if (projectFactoryStatus) projectFactoryStatus.textContent = String(error?.message || error).slice(0, 240);
+  }
+});
+
+projectFactoryCopy?.addEventListener("click", async () => {
+  if (!activeProjectBlueprint) return;
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(activeProjectBlueprint, null, 2));
+    if (projectFactoryStatus) projectFactoryStatus.textContent = "Project blueprint JSON copied.";
+  } catch {
+    if (projectFactoryStatus) projectFactoryStatus.textContent = "Clipboard access was blocked. You can still create a local team room.";
+  }
+});
 
 let activeDirectoryFilter = "all";
 function renderDirectory(entries) {
