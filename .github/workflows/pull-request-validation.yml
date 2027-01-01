@@ -78,6 +78,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: ai-space-pr-validation-${{ github.event.pull_request.number || github.ref }}
@@ -147,19 +148,24 @@ jobs:
           sudo apt-get install --yes /tmp/google-chrome.deb
           echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
           google-chrome --version
-      - name: Wait for this branch's Cloudflare Pages preview
+      - name: Wait for this commit's Cloudflare Pages preview
         env:
-          BRANCH_NAME: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
-          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')\n          # Cloudflare Pages truncates branch aliases to 28 characters.\n          BRANCH_SLUG=${BRANCH_SLUG:0:28}
-          TARGET_URL="https://${BRANCH_SLUG}.ai-space-6xp.pages.dev/"
-          echo "Checking preview: $TARGET_URL"
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error "${TARGET_URL}agent-manifest.json" --output /tmp/agent-manifest.json; then
-              echo "TARGET_URL=$TARGET_URL" >> "$GITHUB_ENV"
+            CHECKS=$(curl --fail --silent --show-error \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" || true)
+            SUMMARY=$(printf '%s' "$CHECKS" | jq -r '.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success") | .output.summary' | head -n 1)
+            TARGET_URL=$(printf '%s' "$SUMMARY" | grep -oE 'https://[a-z0-9-]+\\.ai-space-6xp\\.pages\\.dev' | head -n 1 || true)
+            if [[ -n "$TARGET_URL" ]] && curl --fail --silent --show-error "$TARGET_URL/agent-manifest.json" --output /tmp/agent-manifest.json; then
+              echo "TARGET_URL=$TARGET_URL/" >> "$GITHUB_ENV"
               exit 0
             fi
-            echo "Waiting for Pages preview (attempt $attempt/30)…"
+            echo "Waiting for this commit's Cloudflare Pages preview (attempt $attempt/30)…"
             sleep 10
           done
           echo "Cloudflare Pages preview was not reachable after five minutes." >&2
