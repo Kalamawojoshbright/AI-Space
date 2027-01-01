@@ -37,3 +37,11 @@ test("production build checks and ships the Project Factory module and guide", (
   assert.match(build, /project-factory\.js agent-manifest\.json/);
   assert.match(build, /docs\/project-factory\.md/);
 });
+
+test("build progress board exposes Project Factory and honest multi-AI status", () => {
+  assert.match(html, /<strong>Project Factory<\/strong>/);
+  assert.match(html, /<strong>Multi-AI specialist routing<\/strong>/);
+  assert.match(html, /Provider identities and connections remain unverified/);
+  assert.match(html, /Project Factory PR/);
+  assert.match(html, /Multi-AI routing PR/);
+});
