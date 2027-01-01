@@ -105,6 +105,19 @@ jobs:
         env:
           MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
         run: node scripts/check-mcp-sdk-compat.mjs
+      - name: Diagnose live public gateway with direct HTTP verifier
+        if: github.head_ref == 'test/live-mcp-gateway-smoke'
+        continue-on-error: true
+        env:
+          MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
+        run: node scripts/check-mcp-gateway.mjs "$MCP_ENDPOINT"
+      - name: Diagnose live public gateway with official SDK
+        if: github.head_ref == 'test/live-mcp-gateway-smoke'
+        continue-on-error: true
+        env:
+          MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
+          MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
+        run: node scripts/check-live-mcp-sdk.mjs
       - name: Upload staged static site
         if: success()
         uses: actions/upload-artifact@v6

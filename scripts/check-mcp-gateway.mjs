@@ -101,7 +101,7 @@ export async function verifyGateway(endpointValue, fetchImpl = fetch) {
       capabilities.connectionMode !== "public-read-only-discovery" ||
       !capabilities.limitations?.some(item => item.includes("private browser workspace")) ||
       !capabilities.limitations?.some(item => item.includes("changes external systems"))) {
-    throw new Error("Capabilities tool does not confirm live availability and the read-only boundary.");
+    throw new Error("Capabilities tool does not confirm live availability and the read-only boundary. Actual response: " + JSON.stringify(capabilities));
   }
 
   const network = await readToolJson("ai_space_get_network");
