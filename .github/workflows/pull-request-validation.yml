@@ -159,7 +159,7 @@ jobs:
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$PREVIEW_COMMIT_SHA/check-runs" || true)
-            SUMMARY=$(printf '%s' "$CHECKS" | jq -r '.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success") | .output.summary' | head -n 1)
+            SUMMARY=$(printf '%s' "$CHECKS" | jq -r '.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success") | .output.summary')
             TARGET_URL=$(printf '%s' "$SUMMARY" | grep -oE 'https://[a-z0-9-]+\.ai-space-6xp\.pages\.dev' | head -n 1 || true)
             if [[ -n "$TARGET_URL" ]] && curl --fail --silent --show-error "$TARGET_URL/agent-manifest.json" --output /tmp/agent-manifest.json; then
               echo "TARGET_URL=$TARGET_URL/" >> "$GITHUB_ENV"
