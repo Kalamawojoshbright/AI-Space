@@ -11,6 +11,7 @@ AI Space can use a visitor-authorized GitHub connection as its first software-bu
    - **Metadata:** Read-only (required by GitHub).
    - **Contents:** Read and write.
    - **Actions:** Read-only (for build/test results).
+   - **Pull requests:** Read and write (only if you want AI Space to open pull requests).
    - **Issues:** Read-only to receive PR discussion comments; grant **Read and write** only if you want AI Space to post mission messages. GitHub uses the Issues permission for PR conversation comments.
 5. Copy the token into the GitHub connection field in AI Space and select **Connect GitHub**.
 
@@ -27,12 +28,13 @@ The token is validated directly against GitHub before it is stored. AI Space kee
 | `github_create_branch` | Create a branch from an existing base branch. | Contents write |
 | `github_write_file` | Create or update one text file and commit it. | Contents write |
 | `github_commit_files` | Commit up to eight related text files atomically on a feature branch. Blocks secret file paths. | Contents write |
+| `github_create_pull_request` | Open a pull request from a feature branch; never merges it. | Pull requests write |
 | `github_list_workflow_runs` | Read recent GitHub Actions runs and their conclusions. | Actions read |
 | `github_mission_channel_status` | Read the visitor-configured PR, mission ID and approved account list. | None |\n| `github_list_pr_mission_comments` | Read bounded conversation comments from one exact pull request. | Issues read |
 | `github_read_pr_mission_log` | Validate messages for one exact mission and owner-approved author allowlist. | Issues read |
 | `github_post_pr_mission_comment` | Post one structured mission message to one exact pull request after visitor confirmation. | Issues write |
 
-Repository-changing tools and PR-comment posting are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub.
+Repository-changing tools, pull request creation and PR-comment posting are marked irreversible in the runtime and require visitor confirmation. AI Space should create a feature branch first, read existing files, describe the exact repository/branch/paths/changes, and wait for confirmation. Related files can be committed atomically in one feature-branch commit. It should inspect Actions results after the commit and report only the result actually returned by GitHub. Opening a pull request does not merge it; review and merge remain a separate owner decision.
 
 ## Important boundaries
 

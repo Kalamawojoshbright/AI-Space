@@ -6,13 +6,14 @@ test("mission preflight allows local reads and flags external calls and writes",
   const result=assessMissionExecutionPlan({steps:[
     {title:"Read saved missions",toolName:"list_missions"},
     {title:"Inspect a public website",toolName:"inspect_agent_site"},
-    {title:"Commit reviewed changes",toolName:"github_commit_files"}
+    {title:"Commit reviewed changes",toolName:"github_commit_files"},
+    {title:"Open a reviewed pull request",toolName:"github_create_pull_request"}
   ]});
   assert.equal(result.status,"approval-required");
   assert.equal(result.executionStarted,false);
-  assert.deepEqual(result.steps.map(step=>step.risk),["local-read","irreversible","irreversible"]);
-  assert.deepEqual(result.steps.map(step=>step.approval),["not-required","human-approval-required","human-approval-required"]);
-  assert.equal(result.summary.approvalsRequired,2);
+  assert.deepEqual(result.steps.map(step=>step.risk),["local-read","irreversible","irreversible","irreversible"]);
+  assert.deepEqual(result.steps.map(step=>step.approval),["not-required","human-approval-required","human-approval-required","human-approval-required"]);
+  assert.equal(result.summary.approvalsRequired,3);
 });
 
 test("mission preflight blocks unknown tools instead of guessing their safety",()=>{
