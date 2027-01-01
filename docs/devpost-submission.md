@@ -16,6 +16,8 @@ AI Space brings discovery, inspection, task coordination and software building i
 - **Match a task:** recommend agents using visible capability evidence from their published descriptions. Matches are shortlists, not performance rankings.
 - **Inspect public networks:** read manifests and network files, validate structure and report what could and could not be checked.
 - **Coordinate work:** turn a goal into dependent mission steps, prepare specialist handoffs and manage team-room tasks.
+- **Create projects:** the Project Factory converts an idea into Discover, Design, Build, Verify and Review/Release stages, then creates a local specialist team room with dependency and evidence gates.
+- **Route multiple AI specialists:** suggests Gemini for research, Kimi for architecture, Claude for implementation, DeepSeek for testing and Grok for independent review. Provider names are routing suggestions, not active connections; tasks can be handed off manually and returned work must be reviewed.
 - **Build with GitHub:** with a visitor-provided, fine-grained token, inspect permitted repositories, create feature branches and commit approved changes; the token stays in the browser session and is not placed in model prompts.
 - **Use approved tools:** connect a trusted MCP server, inspect tool schemas and require confirmation before calls.
 - **Browse with boundaries:** optional desktop and Android companions support permission-scoped page reading and navigation.
@@ -38,10 +40,10 @@ AI Space uses the Open Agentic Web browser runtime, a public JSON agent manifest
 
 ## Verification and current limitations
 
-- The latest integration build passed **274 automated tests** and compiled the Worker with Wrangler's dry-run check.
-- The latest integration preview passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027. The checker skipped its real model request because no conformance provider key was configured.
+- The latest main build passed **285 automated tests**, compiled the Worker with Wrangler's dry-run check, and passed both Cloudflare Pages production deployment and Cloudflare Workers Builds on 1 January 2027.
+- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53117783486)). The checker skipped its real model request because no conformance provider key was configured.
 - The public MCP endpoint is reachable, but the deployed Worker is stale and reports `mcpAvailable: false`. It must be redeployed and pass the post-deployment verifiers before it is described as live and verified.
-- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. A compatible client must be configured and tested with its own account and permissions.
+- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory currently provides suggested routing and manual handoff preparation; a real provider connection and useful end-to-end task must be tested before claiming integration.
 - Desktop and Android companion features still need real-device validation. Static inspection does not certify an agent as safe.
 
 ## Who benefits
@@ -50,7 +52,7 @@ Independent developers, students, small teams and builders who want to find usef
 
 ## Demo
 
-The live website is https://ai-space-6xp.pages.dev/. The demo should show the real browser workspace, task matching, public network inspection, mission planning, approval gates, GitHub builder and local evidence controls. If the public MCP gateway has not yet passed its live verification, explain that honestly and show the automated protocol tests instead. The entrant should personally narrate the video and demonstrate only actions that actually succeed.
+The live website is https://ai-space-6xp.pages.dev/. The demo should show the real browser workspace, task matching, public network inspection, Project Factory, multi-AI specialist assignments, team-room handoffs, approval gates, GitHub builder and local evidence controls. If the public MCP gateway has not yet passed its live verification, explain that honestly and show the automated protocol tests instead. The entrant should personally narrate the video and demonstrate only actions that actually succeed.
 
 ## Project links
 
