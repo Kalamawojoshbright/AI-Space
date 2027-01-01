@@ -41,9 +41,9 @@ AI Space uses the Open Agentic Web browser runtime, a public JSON agent manifest
 ## Verification and current limitations
 
 - The latest main build passed **288 automated tests**, compiled the Worker with Wrangler's dry-run check, and passed both Cloudflare Pages production deployment and Cloudflare Workers Builds on 1 January 2027.
-- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53142378446)). The checker skipped its real model request because no conformance provider key was configured.
+- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53143374077)). The checker skipped its real model request because no conformance provider key was configured.
 - The public MCP endpoint is reachable, but the deployed Worker is stale and reports `mcpAvailable: false`. It must be redeployed and pass the post-deployment verifiers before it is described as live and verified.
-- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory provides suggested routing and one-tap manual handoffs that open the selected provider chat while copying a task-bound prompt. This is not a live API connection; a real provider connection and useful end-to-end task must be tested before claiming integration.
+- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory provides suggested routing, an editable sample-project preset, and one-tap manual handoffs that open the selected provider chat while copying a task-bound prompt. This is not a live API connection; a real provider connection and useful end-to-end task must be tested before claiming integration.
 - Desktop and Android companion features still need real-device validation. Static inspection does not certify an agent as safe.
 
 ## Who benefits
