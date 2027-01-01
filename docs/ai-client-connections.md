@@ -80,3 +80,8 @@ Kimi Code treats a URL entry without a `transport` field as HTTP. Start Kimi Cod
 - [Kimi Code CLI: Model Context Protocol](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp)
 - [DeepSeek API: Responses API tool compatibility](https://api-docs.deepseek.com/guides/responses_api/)
 - [xAI: Responses API reference](https://docs.x.ai/developers/rest-api-reference/inference/responses)
+
+
+## One-tap specialist handoff
+
+In a team room, expand a pending specialist task and choose **Copy prompt + open [suggested provider]**. AI Space prepares the task-bound JSON handoff, opens the allowlisted official chat destination from the same user click, and copies the prompt. Paste it into that chat, then paste the returned JSON into AI Space, validate it, import it as an unverified claim, and inspect the evidence before approving. If the browser blocks the new tab, use the separate **Open suggested [provider] chat** link. This remains a manual relay: it does not sign in, call a provider API, share the team room, or authenticate the pasted response.
