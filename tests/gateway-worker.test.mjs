@@ -130,9 +130,9 @@ test("origin guard permits an explicitly allowed global-unicast IPv6 origin",asy
 test("Cloudflare gateway deployment is manual, explicitly gated and test-first",()=>{
   assert.match(deploymentWorkflow,/workflow_dispatch:/);
   assert.match(deploymentWorkflow,/confirm_deploy:/);
-  assert.match(deploymentWorkflow,/CONFIRM_DEPLOY: \\$\\{\\{ inputs\\.confirm_deploy \\}\\}/);
-  assert.match(deploymentWorkflow,/\\[\\[ "\\$CONFIRM_DEPLOY" != "DEPLOY" \\]\\]/);
-  assert.match(deploymentWorkflow,/No deployment was attempted/);
+  assert.ok(deploymentWorkflow.includes("CONFIRM_DEPLOY: ${{ inputs.confirm_deploy }}"));
+  assert.ok(deploymentWorkflow.includes('if [[ "$CONFIRM_DEPLOY" != "DEPLOY" ]]'));
+  assert.ok(deploymentWorkflow.includes("No deployment was attempted"));
   assert.doesNotMatch(deploymentWorkflow,/deploy:\\n\\s+if:/);
   assert.match(deploymentWorkflow,/bash scripts\/build-site\.sh/);
   assert.match(deploymentWorkflow,/cloudflare\/wrangler-action@v3/);
