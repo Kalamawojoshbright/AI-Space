@@ -13,6 +13,7 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /Multi-AI specialist routing/);
   assert.match(html, /Suggested AI launch shortcuts/);
   assert.match(html, /One-tap specialist handoff/);
+  assert.match(html, /Project Factory sample preset/);
   assert.match(html, /Provider readiness guide/);
   assert.match(html, /MCP connection evidence/);
   assert.match(html, /Cloudflare Worker build/);
@@ -21,17 +22,17 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /LIVE · STALE DEPLOYMENT/);
   assert.match(html, /mcpAvailable=false/);
   assert.match(html, /Official competition conformance/);
-  assert.match(html, /latest main production deployment \(commit 52f15c4\) passed Stage 1 conformance/);
+  assert.match(html, /latest main production deployment \(commit c8cb92c\) passed Stage 1 conformance/);
   assert.match(html, /Cloudflare Workers Builds check, Wrangler dry-run compile and Cloudflare Pages production deployment all passed/);
   assert.match(html, /Download Stage 1 conformance report/);
-  assert.match(html, /artifacts\/18402319140/);
+  assert.match(html, /artifacts\/18402822579/);
 });
 
 test("progress board distinguishes preview evidence from production connection", () => {
   assert.match(html, /Cloudflare Pages production deployment/);
   assert.match(html, /No provider is marked connected yet/);
   assert.match(html, /draft PRs are merged/);
-  assert.match(html, /pull\/71/);
+  assert.match(html, /pull\/73/);
   assert.match(html, /workflows\/deploy-mcp-gateway.yml/);
   assert.match(html, /workflows\/verify-mcp-gateway.yml/);
 });
