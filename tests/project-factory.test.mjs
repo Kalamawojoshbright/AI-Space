@@ -64,4 +64,7 @@ test("rejects provider identity or connection claims injected into a project pla
   const attributed = structuredClone(blueprint);
   attributed.providerStrategy[0].identityStatus = "verified";
   assert.throws(() => validateProjectBlueprint(attributed), /routing must preserve/);
+  const mismatchedStage = structuredClone(blueprint);
+  mismatchedStage.stages[0].providerPreset = "claude";
+  assert.throws(() => validateProjectBlueprint(mismatchedStage), /dependency order/);
 });
