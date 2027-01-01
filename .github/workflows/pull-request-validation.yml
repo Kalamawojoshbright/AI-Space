@@ -117,7 +117,7 @@ jobs:
         env:
           MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
           MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
-        run: node scripts/check-live-mcp-sdk.mjs
+        run: node scripts/check-mcp-sdk-live.mjs "$MCP_ENDPOINT"
       - name: Upload staged static site
         if: success()
         uses: actions/upload-artifact@v6
