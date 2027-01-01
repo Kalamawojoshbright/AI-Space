@@ -10,7 +10,7 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /Agent discovery foundation/);
   assert.match(html, /Team missions and handoffs/);
   assert.match(html, /Project Factory/);
-  assert.match(html, /Multi-AI specialist routing/);
+  assert.match(html, /Multi-AI specialist routing/);\n  assert.match(html, /Suggested AI launch shortcuts/);
   assert.match(html, /Provider readiness guide/);
   assert.match(html, /MCP connection evidence/);
   assert.match(html, /Cloudflare Worker build/);
