@@ -56,6 +56,10 @@ Things to know for every provider:
 - Base URL: `https://openrouter.ai/api/v1`.
 - Model IDs are `vendor/model`, such as `openai/gpt-4.1-mini` or
   `anthropic/claude-haiku-5.5`.
+- Grok is available through OpenRouter when listed for the visitor's account; for example,
+  the current Grok 4.7 model ID is `x-ai/grok-4.7`. AI Space includes a **Grok via
+  OpenRouter** preset. The visitor uses an OpenRouter key, not an xAI key. Model availability
+  and pricing can change; check the live [OpenRouter xAI catalog](https://openrouter.ai/x-ai/).
 - OpenRouter allows browser calls, so static bundles work. It's the easiest way to use
   Claude models from a browser-only site.
 - Tool use depends on the model, so pick one that reliably calls tools.
@@ -184,3 +188,73 @@ Things to know:
 ## Otari
 
 See [Otari](otari.md) for details.
+
+## Additional providers: Gemini, DeepSeek, Kimi and Grok
+
+The shared `LlmClient` currently sends OpenAI Chat Completions requests to
+`<base_url>/chat/completions`. These presets are starting points, not proof that a
+provider allows browser-origin requests. Check current CORS behavior and the provider's
+tool-calling support before using a direct browser connection. If browser calls are
+blocked, use OpenRouter or a properly secured server-side proxy.
+
+| Provider | Base URL for the current Chat Completions client | Example model ID | Status |
+|---|---|---|---|
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | OpenAI-compatible endpoint; API key required; compatibility is not identical to the native Gemini API |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | OpenAI-compatible Chat Completions and tool calls; API key required |
+| Moonshot Kimi | `https://api.moonshot.ai/v1` | `kimi-k3.1-pro` | OpenAI-compatible Chat Completions; API key required |
+| xAI Grok | `https://api.x.ai/v1` | `grok-4.7` | xAI documents Responses API as its primary interface; **not yet a verified drop-in route** for this Chat Completions client |
+
+### Gemini
+
+Google documents an OpenAI-compatible endpoint under
+`https://generativelanguage.googleapis.com/v1beta/openai/`. Use a Gemini API key and
+a model currently available to that key. Standard function calling is supported through
+the compatibility layer, but native Gemini-only tools and parameters may require the
+native Gemini API instead. See the
+[Gemini OpenAI compatibility guide](https://ai.google.dev/gemini-api/docs/openai) and
+[function-calling guide](https://ai.google.dev/gemini-api/docs/function-calling).
+
+### DeepSeek
+
+Use `https://api.deepseek.com` as the base URL and a model published for your key.
+DeepSeek documents OpenAI-compatible chat requests and function tool calls. AI Space
+currently sends `thinking: { type: "disabled" }` for this host. This is the documented
+non-thinking tool-call mode and avoids enabling a reasoning mode that would require
+reasoning history to be replayed on every tool round. The shared runtime now preserves
+provider reasoning metadata for providers where it is returned, but DeepSeek thinking
+mode remains deliberately disabled in this preset until separately validated.
+See [DeepSeek API quickstart](https://api-docs.deepseek.com/),
+[tool calls](https://api-docs.deepseek.com/guides/tool_calls/) and
+[thinking mode requirements](https://api-docs.deepseek.com/guides/thinking_mode/).
+
+### Kimi
+
+Use the international endpoint `https://api.moonshot.ai/v1` with a Moonshot/Kimi API
+key and a model published in that account. The mainland China platform uses a different
+endpoint and account. Kimi's current K3.1 Pro API guide says flagship access is unlocked
+after a top-up (minimum US$1), so this is not a free-tier promise. Kimi K3.1 Pro uses
+thinking mode and requires the complete assistant message, including `reasoning_content`,
+to be replayed during tool calls. AI Space now
+retains streamed `reasoning_content` and reattaches it to assistant tool messages; it
+does not display that internal provider field in the chat transcript. The same runtime
+also retains OpenRouter `reasoning_details` blocks for compatible reasoning models.
+See the [Kimi API quickstart](https://platform.kimi.ai/docs/get-your-api-key) and
+[Kimi K3.1 Pro guide](https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart).
+
+### Grok
+
+xAI's current documentation identifies the Responses API at
+`POST https://api.x.ai/v1/responses` as its primary interface for generation, reasoning
+and tools. This repository's shared `LlmClient` currently expects
+`POST <base_url>/chat/completions`, so entering the xAI base URL alone is not enough
+to claim compatibility. Use Grok through a compatible intermediary such as OpenRouter
+where available, or wait for a dedicated Responses API adapter. See the
+[xAI Responses API reference](https://docs.x.ai/developers/rest-api-reference/inference/responses).
+
+### Important cost and privacy note
+
+These direct provider routes are **not free access to the consumer chat subscription**.
+They require API credentials and may incur API charges. A free model or trial may have
+limits and can stop responding when its quota is exhausted. Keys entered into a static
+browser app are available to scripts running on that origin; use a trusted proxy for
+production deployments and never commit keys to the repository.

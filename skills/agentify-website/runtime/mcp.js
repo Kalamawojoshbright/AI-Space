@@ -2,81 +2,93 @@
 // Changed by agentic-web. See README.md in this folder for what changed.
 //
 // Lets a browser-run agent call a HOSTED MCP server over JSON-RPC 2.0 / HTTP
-// (protocol 2025-06-18): initialize -> notifications/initialized -> tools/list ->
+// (2025-11-25, with 2025-06-18 and 2025-03-26 compatibility): initialize -> notifications/initialized -> tools/list ->
 // tools/call. This is fully compatible with the serverless model — the browser is
 // an MCP *client*; the MCP server is hosted elsewhere. The only constraint is CORS:
 // the hosted server (or a proxy) must allow the browser origin. Per-server auth
 // headers can be supplied via sly_data.http_headers[serverUrl].
 
-const PROTOCOL_VERSION = "2025-06-18";
+const PROTOCOL_VERSION = "2025-11-25";
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(["2025-11-25","2025-06-18","2025-03-26"]);
 
 export class McpClient {
-  constructor({ url, trace, headers, onProgress } = {}) {
+  constructor({ url, trace, headers, onProgress, timeoutMs = 30000 } = {}) {
     this.url = url;
     this.trace = trace;
     this.headers = headers || {};
     this.onProgress = onProgress;
     this.sessionId = null;
+    this.protocolVersion = null;
     this.initialized = null; // a promise, once
     this.rpcId = 0;
+    this.timeoutMs = Math.max(1000, Math.min(60000, Number(timeoutMs) || 30000));
   }
 
   async _rpc(method, params, { parentSpan, notification = false } = {}) {
     const span = this.trace?.start("mcp_call", {
       parent: parentSpan, peerOrigin: hostOf(this.url), url: this.url, method, args: params,
     });
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : null;
     try {
       const body = { jsonrpc: "2.0", method, params: params || {} };
       if (!notification) body.id = ++this.rpcId;
       const headers = {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
-        "MCP-Protocol-Version": PROTOCOL_VERSION,
         ...this.headers,
       };
+      if (method !== "initialize") headers["MCP-Protocol-Version"] = this.protocolVersion || PROTOCOL_VERSION;
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
-
-      // The peer policy saw only this.url, so a redirect fails instead of reaching another origin.
-      const resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error" });
+      const resp = await fetch(this.url, {
+        method: "POST", headers, body: JSON.stringify(body), redirect: "error", credentials: "omit",
+        ...(controller ? {signal:controller.signal} : {})
+      });
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
-      if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }
-
+      if (notification) {
+        if (!resp.ok) throw new Error("MCP HTTP " + resp.status + " while sending initialized notification.");
+        this.trace?.end(span, { status: "ok", notification: true });
+        return null;
+      }
       if (!resp.ok) {
         const text = await resp.text();
-        throw new Error(`MCP HTTP ${resp.status}: ${text.slice(0, 200)}`);
+        throw new Error("MCP HTTP " + resp.status + ": " + text.slice(0, 200));
       }
       const json = await readJsonRpcResponse(resp, body.id, (notice) => {
         const params = notice.params || {};
         const message = params.message || params.data?.message || (typeof params.data === "string" ? params.data : "");
         const progress = params.progress ?? params.data ?? params;
-        this.trace?.note("tool_progress", {
-          parent: span,
-          peerOrigin: hostOf(this.url),
-          toolKind: "MCP",
-          method: notice.method,
-          progress,
-          message,
-        });
+        this.trace?.note("tool_progress", {parent: span,peerOrigin: hostOf(this.url),toolKind: "MCP",method: notice.method,progress,message});
         this.onProgress?.({ method: notice.method, progress, message, params });
       });
-      if (json.error) throw new Error(`MCP error ${json.error.code}: ${json.error.message}`);
+      if (json.error) throw new Error("MCP error " + json.error.code + ": " + json.error.message);
       this.trace?.end(span, { status: "ok" });
       return json.result;
     } catch (err) {
-      this.trace?.fail(span, err);
-      throw err;
+      const failure = err?.name === "AbortError" ? new Error("MCP request timed out after " + this.timeoutMs + " ms.") : err;
+      this.trace?.fail(span, failure);
+      throw failure;
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
 
   async ensureInit(parentSpan) {
     if (this.initialized) return this.initialized;
     this.initialized = (async () => {
-      await this._rpc("initialize", {
+      const initialized = await this._rpc("initialize", {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
         clientInfo: { name: "neuro-san-web", title: "neuro-san-web MCP client", version: "0.1.0" },
       }, { parentSpan });
+      if (typeof initialized?.protocolVersion !== "string" || !initialized.protocolVersion) {
+        throw new Error("MCP server did not return a negotiated protocol version.");
+      }
+      if (!SUPPORTED_PROTOCOL_VERSIONS.has(initialized.protocolVersion)) {
+        throw new Error("MCP server negotiated an unsupported protocol version: " + initialized.protocolVersion);
+      }
+      this.protocolVersion = initialized.protocolVersion;
       await this._rpc("notifications/initialized", {}, { parentSpan, notification: true });
     })();
     return this.initialized;
@@ -93,7 +105,8 @@ export class McpClient {
     const result = await this._rpc("tools/call", { name, arguments: args || {} }, { parentSpan });
     const parts = (result?.content || []).map((c) => (c.type === "text" ? c.text : JSON.stringify(c)));
     const text = parts.join("\n");
-    return result?.isError ? `MCP tool error: ${text}` : text;
+    if (result?.isError) throw new Error("MCP tool reported an execution error: " + text.slice(0, 1000));
+    return text;
   }
 }
 

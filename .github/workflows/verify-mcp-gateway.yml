@@ -1,0 +1,47 @@
+name: Verify AI Space public MCP gateway
+
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: Exact deployed Worker URL ending in /mcp (copy from the deploy log)
+        required: true
+        type: string
+      confirm_check:
+        description: Type VERIFY to run a read-only live MCP handshake
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require explicit verification confirmation
+        env:
+          CONFIRM_CHECK: ${{ inputs.confirm_check }}
+        run: |
+          if [ "$CONFIRM_CHECK" != "VERIFY" ]; then
+            echo "::error::Type VERIFY to run the live MCP check."
+            exit 1
+          fi
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Verify live MCP gateway
+        env:
+          AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
+        run: node scripts/check-mcp-gateway.mjs "$AI_SPACE_MCP_ENDPOINT"
+      - name: Install pinned official MCP SDK
+        run: npm install --prefix "$RUNNER_TEMP/mcp-sdk" --no-save --ignore-scripts @modelcontextprotocol/sdk@1.32.3
+      - name: Verify live gateway with official MCP SDK client
+        env:
+          MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
+          AI_SPACE_MCP_ENDPOINT: ${{ inputs.endpoint }}
+        run: node scripts/check-mcp-sdk-live.mjs "$AI_SPACE_MCP_ENDPOINT"

@@ -1,0 +1,89 @@
+# AI Space Connection Gateway
+
+This directory contains the Cloudflare Worker source for a public, read-only MCP Streamable HTTP endpoint at `/mcp`. It is separate from the static website and must be deployed to a Worker before compatible AI clients can use the current implementation.
+
+## Current deployment status
+
+As of 1 January 2027, the known Worker URL `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` is reachable and accepts MCP requests, but it is running an older deployment: its live `ai_space_get_capabilities` response reports `mcpAvailable: false`. The official MCP SDK can reach the server, but the live contract checks correctly fail. Do not describe the gateway as verified or connected until the gated deployment workflow publishes this source and both post-deployment verifiers pass.
+
+The deployment workflow now runs the direct HTTP verifier and the pinned official MCP SDK verifier immediately after a manually confirmed deployment. It requires the Cloudflare credentials already described below; adding this automation does not deploy anything by itself.
+
+## Public MCP surface
+
+The gateway currently implements:
+
+- JSON-RPC methods: `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list` and `prompts/get`.
+- Four read-only tools: `ai_space_get_identity`, `ai_space_get_capabilities`, `ai_space_get_network` and `ai_space_get_connection_guide`.
+- Three public resources: `aispace://identity`, `aispace://manifest` and `aispace://network`.
+- One reusable prompt: `collaborate_with_ai_space`.
+- Reads only the published static AI Space manifest and network definition from the configured Pages origin. The Worker dynamically publishes its own live MCP endpoint in its identity and manifest responses; the static Pages manifest remains marked unavailable until the Worker is deployed.
+- Requires JSON POST requests with both `application/json` and `text/event-stream` in the client's `Accept` header.
+- Negotiates the supported MCP protocol version during `initialize` and requires the negotiated `mcp-protocol-version` header on subsequent requests.
+- Rejects unexpected arguments to the fixed public discovery tools; callers cannot supply URLs or arbitrary fetch targets.
+
+It does not execute AI Space's private model or browser session, access visitor memory or credentials, or provide write-capable actions. The endpoint does not create a connection merely because its URL is pasted into an ordinary chat; the client must support remote MCP Streamable HTTP.
+
+## Deploy to Cloudflare Workers
+
+Deployment is a one-time action by someone with access to the target Cloudflare account:
+
+1. Install Node.js and Wrangler, then authenticate with `npx wrangler login`.
+2. From the repository root, run `npx wrangler deploy --config gateway/wrangler.toml`.
+3. Wrangler prints the Worker URL. The MCP endpoint is that URL plus `/mcp`.
+4. If the website moves, update `AI_SPACE_SITE_URL` in `gateway/wrangler.toml` to the canonical HTTPS Pages origin and deploy again.
+
+The repository contains the Worker source and deployment configuration; a Git commit does not itself deploy the Worker. Do not publish a URL as live until deployment and a real MCP client handshake have both been verified.
+
+## Connect another AI
+
+In an AI client that supports remote MCP servers over Streamable HTTP, add the deployed endpoint ending in `/mcp`. The client may require its own account sign-in or connector approval. No AI Space API key is required for the public read-only tools.
+
+The connection guide is also available through `ai_space_get_connection_guide` and the `collaborate_with_ai_space` prompt. Provider-specific setup notes are published at `/docs/ai-client-connections.md`.
+
+## Security boundary
+
+This first gateway is deliberately public and read-only. It does not provide a way to run AI Space as a hosted model, access a user's browser session, or perform GitHub writes. Authenticated pairing and explicit authorization are required before visitor-specific or state-changing tools can be considered.
+
+The worker rejects insecure/local browser origins, IPv4 loopback/private/link-local/shared ranges, non-global IPv6 origins and local hostnames, as well as origins outside the exact configured allowlist (`ALLOWED_ORIGINS`, the Worker origin and the configured site origin). It bounds streamed request and fetched-asset bodies, restricts fetched assets to the configured AI Space origin, and does not accept caller-supplied fetch URLs. Origin checks are a browser CORS boundary, **not authentication**: requests without an `Origin` header can still reach the public read-only endpoint. Keep the public surface read-only until a separately reviewed authentication and authorization design is implemented. The identity and connection guide advertise the Worker's own `/mcp` URL, not the static website URL.
+
+For the asynchronous GitHub PR-comment mission-channel MVP, see [collaboration/README](../docs/collaboration/README.md). The mission channel is not part of this public gateway and does not make it write-capable.
+
+## Automated protocol tests
+
+From the repository root, run:
+
+```bash
+node --test tests/gateway-worker.test.mjs
+```
+
+The tests exercise protocol negotiation, the fixed read-only tool list, argument rejection, connection-guide trust boundaries, resource reads, origin allowlisting, HTTP method/content negotiation, request-size bounds and CORS preflight. They use a local mocked asset fetch; they do not replace a live Cloudflare deployment test or a real Claude/Gemini MCP client handshake.
+
+
+## Verify a deployed gateway
+
+After deployment, run the real-network verifier from the repository root:
+
+```bash
+node scripts/check-mcp-gateway.mjs https://YOUR-WORKER-HOST/mcp
+```
+
+It performs an actual HTTPS MCP initialization and protocol-version negotiation, sends the initialized notification, lists the exact public tools and resources, calls the connection guide, and reads the public manifest. It exits non-zero on a failed check and prints a concise verification report on success. It never sends credentials or performs write actions. The URL must be the deployed Worker endpoint ending in `/mcp`; do not substitute the Pages website URL. Automated tests use a mocked transport and do not count as live verification.
+
+### Optional GitHub Actions deployment
+
+The repository also includes a manually gated workflow at **Actions → Deploy AI Space public MCP gateway**.
+
+1. Add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+2. The API token should have only the Cloudflare Workers Scripts edit permission needed for this account.
+3. Open the workflow, choose **Run workflow**, and type exactly `DEPLOY` in the confirmation field.
+4. Review the workflow log for the deployed Worker URL, then append `/mcp` and verify a real MCP handshake before sharing the endpoint.
+
+The workflow runs the site's build and tests before deploying. It does not run on ordinary pushes or pull requests. Do not add credentials to source files, chat messages or the public manifest. Creating this workflow does not deploy anything; a maintainer must explicitly trigger it.
+
+
+## Run a live check without redeploying
+
+Use **Actions → Verify AI Space public MCP gateway → Run workflow**, paste the exact HTTPS Worker URL ending in `/mcp` from the deployment log, and type `VERIFY`. This manually runs the real-network verifier against that endpoint. It sends no credentials and calls only the public read-only discovery surface. A passing check confirms MCP protocol negotiation and public resources/tools; it does not prove Claude/Gemini identity, private pairing or write-capable collaboration. If the Worker is not deployed or the endpoint has changed, the check fails with the exact verification stage.
+
+
+The AI Space connection panel also has a **Test live gateway** control. It performs a real read-only MCP handshake from the browser, checks the published tool list and verifies the gateway identity/capability boundary. A passing result confirms the public discovery gateway only; it does not authenticate Claude/Gemini or expose private chat.

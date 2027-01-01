@@ -18,10 +18,11 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **GitHub builder:** visitors can connect a fine-grained GitHub token in the browser's Tools panel. AI Space can list accessible repositories, read bounded text files, create feature branches, commit single or multiple files atomically after runtime confirmation, and inspect recent GitHub Actions results. The token stays in the tab session and is never included in model prompts. See [GitHub builder setup and security](docs/github-builder.md).
 - **Browser companion:** an optional Chromium extension for desktop and a native Android companion app let AI Space read visible page text, search Google, open previously authorized origins, navigate within a site and click exact links after confirmation. Visitors grant each website origin separately. See [desktop browser companion](docs/browser-companion.md) and [Android companion](docs/android-companion.md).
 - **MCP tool hub:** visitors can connect one trusted HTTPS MCP server, discover its published tools and call them after confirmation. Endpoint credentials stay in the tab session; every tool call requires approval. See [MCP setup and safety](docs/mcp-tools.md).
+- **AI Space connection gateway:** a separate Cloudflare Worker exposes a public, read-only MCP endpoint so compatible external AI clients can discover AI Space without an AI Space API key. It exposes four discovery tools, public resources and a collaboration prompt; it does not expose private sessions or write actions. It must be deployed separately before it is live. The assistant connection panel accepts the deployed endpoint, tests its public identity/capability boundary and copies that same URL for compatible clients. See [gateway deployment and connection guide](gateway/README.md).
 - **Community agent conversations:** when the visitor explicitly asks AI Space to consult a discovered agent, the runtime asks for its public network URL, validates its published manifest, and requests consent before running it. The saved connection can be forgotten in the workspace. See [community agent connection rules](docs/community-agents.md).
 - **Inspect:** reads public HTTPS agent manifests and declared network files, checks structure, maps declared external peer URLs against the publisher's allowlist without contacting them, and reports what it could or could not verify.
 - **Connect:** discovered network listings can prepare a security-review request for Agent Customs; the visitor reviews the URL, presses Send, and approves the runtime consent card before any partner contact.
-- **Local memory:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand. When the assistant consults that summary, the aggregate is sent to the visitor's selected model provider for the current turn; it is not automatically sent to partner sites.
+- **Local memory and learning:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Visitors can also explicitly teach AI Space reusable project rules, preferences and corrections; these user-authored notes are stored locally and are included in the model context when AI Space consults the local learning summary; they are never automatically sent to partner agents. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand. When the assistant consults that summary, the aggregate is sent to the visitor's selected model provider for the current turn; it is not automatically sent to partner sites.
 - **Bring your own model:** visitors choose their model provider and credentials in the Open Agentic Web runtime.
 
 ## Linked security specialist: Agent Customs
@@ -44,6 +45,14 @@ AI Space distinguishes three things:
 
 The current AI Space inspection engine performs public, static artifact inspection. It does not execute arbitrary third-party agents, prove their behaviour, certify safety, establish publisher identity, or guarantee uptime. Task matching uses weighted keywords and explicit capability synonyms, not semantic evaluation or measured performance. GitHub access is limited to the repositories and permissions granted by the visitor; file contents read by AI Space are sent to the visitor's selected model provider. The browser companion is permission-scoped rather than unrestricted computer use: it reads visible text, opens only previously authorized origins, and limits navigation/clicks to the same origin. It does not fill forms, upload/download files or provide an arbitrary shell. A failed fetch can indicate CORS, network, HTTP, format or timeout limitations; it is not by itself evidence of malicious behaviour.
 
+## Release readiness
+
+Use the [release readiness checklist](docs/release-readiness.md) to separate tested code from deployment and external-client evidence.
+
+## Competition demo
+
+Use the [competition demo script](docs/competition-demo.md) for a short walkthrough, judge-facing proof points and explicit claims to avoid.
+
 ## Reusable components
 
 The repository includes reusable [discovery and inspection, local-memory, directory-monitoring and bridge components](docs/reusable_components.md) for other open agentic websites.
@@ -63,11 +72,12 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 
 ## Verification status
 
-- Latest automated site build: **47 tests passed, 0 failed**.
-- Official Open Agentic Web Stage 1 conformance: **PASS** on 27 December 2026 ([run and report](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176581314)).
+- Latest verified integration build (1 January 2027): **274 tests passed, 0 failed**; production bundle staged successfully and Wrangler MCP Worker dry-run compile passed ([validation run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53113837530)).
+- Official Open Agentic Web Stage 1 conformance: **PASS** on the latest PR preview (1 January 2027; [run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276), [report artifact](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276#artifacts)). The earlier production-site check also passed on 27 December 2026 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176581314)). The latest preview conformance check skipped a real model request because no conformance provider key was configured.
 - The conformance checker exercised the visitor-key setup path but skipped a real provider request because the CI conformance key was not configured.
 - Android companion debug APK builds successfully in GitHub Actions; real-device bridge testing remains outstanding.
-- Live MCP tool execution, a visitor-approved Agent Customs review and a real model-backed software build still require manual validation.
+- The public MCP Worker endpoint is reachable but its deployed version is stale: the live official SDK check reports `mcpAvailable: false` and seven deployment/contract mismatches. The current Worker source passes the in-process official SDK test; production redeployment and both live post-deploy verifiers remain pending.
+- Live external-client MCP connection (for example, Claude), a visitor-approved Agent Customs review and a real model-backed software build still require manual validation.
 
 ## Build and validate
 
@@ -101,7 +111,7 @@ node --test tests/*.test.mjs
 
 ## Competition submission
 
-AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). The [submission checklist](docs/submission_checklist.md) tracks conformance, live partner testing and judging criteria; the [95-second demo script](docs/demo_script.md) prepares the entrant-voiced browser walkthrough.
+AI Space is being prepared for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). The [Devpost submission draft](docs/devpost-submission.md) provides an evidence-based project description; the [submission checklist](docs/submission_checklist.md) tracks conformance, live partner testing and judging criteria; the [95-second demo script](docs/demo_script.md) prepares the entrant-voiced browser walkthrough.
 
 ## Project status
 

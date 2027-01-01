@@ -29,10 +29,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out AI Space
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -61,7 +61,7 @@ jobs:
           node -e 'const r=require("./partner-compatibility-report.json"); console.log("Report result:",r.result||"see report"); console.log("Checks:",(r.checks||[]).length);'
       - name: Save partner compatibility report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: partner-compatibility-report
           path: partner-compatibility-report.json
