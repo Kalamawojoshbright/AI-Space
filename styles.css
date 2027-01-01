@@ -1010,3 +1010,8 @@ body:has(#assistant.active) .app-view:not([data-page="overview"]){max-width:1440
 @media(max-width:620px){.project-factory-heading{display:block}.project-factory-actions{display:grid}.project-factory-actions button{width:100%}}
 
 .project-factory-provider{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:.35rem;border:1px solid #5eead455;border-radius:99px;padding:3px 9px;color:#a8f3e4;font-size:.72rem;font-weight:650;letter-spacing:.02em}
+
+
+/* Manual provider launch link inside specialist handoffs */
+.mission-handoff-provider{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:.2rem 0 .65rem;padding:.6rem .85rem;border:1px solid var(--line,rgba(148,163,184,.3));border-radius:.65rem;color:var(--text,#e2e8f0);background:rgba(94,234,212,.08);font-size:.84rem;font-weight:650;text-decoration:none}
+.mission-handoff-provider:hover,.mission-handoff-provider:focus-visible{border-color:#5eead4;outline-offset:2px}

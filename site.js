@@ -59,7 +59,7 @@ import { recordIntegrationEvidence, listIntegrationEvidence, summarizeIntegratio
 import { runSafeIntegrationChecks } from "./integration-checks.js";
 import { issueAgentChallenge, verifyAgentProof, listAgentIdentityProofs } from "./agent-identity.js";
 import { verifySignedMissionReceipt, createMissionReceiptDraft } from "./mission-receipts.js";
-import { getProviderConnectionReadiness } from "./provider-connection-readiness.js";
+import { getProviderConnectionReadiness, getManualProviderLaunch } from "./provider-connection-readiness.js";
 import { getOpenToolCatalog } from "./tool-atlas.js";
 
 const $ = selector => document.querySelector(selector);
@@ -536,7 +536,12 @@ function renderTeamBoard() {
     if(["pending","blocked"].includes(task.status)) {
       const handoff=make("details","mission-handoff");
       const summary=make("summary","","External AI handoff · "+task.assignedTo);
-      const intro=make("p","mission-handoff-note","Copy this exact assignment into another AI chat. It does not connect that AI or grant access to this team room.");
+      const intro=make("p","mission-handoff-note","Prepare and copy this exact assignment, then open the suggested chat and paste it. This does not connect that AI or grant access to this team room.");
+      const providerMatch=String(task.description||"").match(/^Provider preset: ([a-z0-9-]+)/mi);
+      const providerLaunch=getManualProviderLaunch(providerMatch?.[1]);
+      const providerLink=providerLaunch?make("a","mission-handoff-provider","Open suggested "+providerLaunch.label+" chat"):null;
+      if(providerLink){providerLink.href=providerLaunch.url;providerLink.target="_blank";providerLink.rel="noopener noreferrer";providerLink.setAttribute("aria-label","Open "+providerLaunch.label+" in a new tab for a manual task handoff");}
+
       const prompt=make("textarea","mission-handoff-prompt");
       prompt.readOnly=true;
       prompt.rows=7;
@@ -609,7 +614,9 @@ function renderTeamBoard() {
           status.textContent="Import failed: "+String(error?.message||error).slice(0,220);
         }
       });
-      handoff.append(summary,intro,copy,prompt,responseTemplate,responseLabel,response,validate,record,status);
+      handoff.append(summary,intro,copy);
+      if(providerLink) handoff.append(providerLink);
+      handoff.append(prompt,responseTemplate,responseLabel,response,validate,record,status);
       item.append(handoff);
     }
     tasks.append(item);
