@@ -13,8 +13,14 @@ function safeOrigin(origin) {
   try {
     const u=new URL(origin);
     if (u.protocol!=="https:" || u.username || u.password) return false;
-    const h=u.hostname.toLowerCase();
-    if (h==="localhost" || h.endsWith(".localhost") || h==="127.0.0.1" || h==="0.0.0.0" || h==="::1" || h.startsWith("10.") || h.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
+    const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+    // CORS is not authentication, but never advertise local/private origins as browser peers.
+    const privateV4 = h==="0.0.0.0" || h==="127.0.0.1" || h.startsWith("10.") ||
+      h.startsWith("192.168.") || h.startsWith("169.254.") || h.startsWith("100.64.") ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    const privateV6 = h==="::" || h==="::1" || h.startsWith("fc") || h.startsWith("fd") ||
+      /^fe[89ab]/.test(h) || h.startsWith("::ffff:127.") || h.startsWith("::ffff:10.");
+    if (h==="localhost" || h.endsWith(".localhost") || privateV4 || privateV6) return false;
     return true;
   } catch { return false; }
 }
