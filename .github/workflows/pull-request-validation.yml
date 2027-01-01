@@ -97,6 +97,8 @@ jobs:
         run: bash scripts/build-site.sh
       - name: Compile the public MCP Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --config gateway/wrangler.toml
+      - name: Syntax-check live MCP SDK verifier
+        run: node --check scripts/check-mcp-sdk-live.mjs
       - name: Install pinned official MCP SDK for interoperability test
         run: npm install --prefix "$RUNNER_TEMP/mcp-sdk" --no-save --ignore-scripts @modelcontextprotocol/sdk@1.32.3
       - name: Verify gateway with official MCP SDK client
