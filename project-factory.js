@@ -137,7 +137,7 @@ export function validateProjectBlueprint(blueprint) {
     throw new Error("The project blueprint is incomplete or has an invalid team plan.");
   }
   const expected = ["discover", "design", "build", "verify", "release"];
-  if (blueprint.stages.some((stage, index) => stage.id !== expected[index] || stage.taskId !== "team-step-" + (index + 1))) {
+  if (blueprint.stages.some((stage, index) => stage.id !== expected[index] || stage.taskId !== "team-step-" + (index + 1) || stage.providerPreset !== PROVIDER_SUGGESTIONS[index])) {
     throw new Error("Project stages must preserve the approved dependency order.");
   }
   if (!Array.isArray(blueprint.providerStrategy) || blueprint.providerStrategy.length !== 5 ||
