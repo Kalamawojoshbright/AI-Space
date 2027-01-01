@@ -812,6 +812,71 @@ $("#github-disconnect").addEventListener("click", () => {
 });
 refreshGitHubConnectionUI();
 
+const MISSION_CHANNEL_CONFIG_KEY = "ai-space.mission-channel.config.v1";
+function refreshMissionChannelUI() {
+  const status = $("#mission-channel-status");
+  const clear = $("#mission-channel-clear");
+  if (!status || !clear) return;
+  let config = null;
+  try { config = JSON.parse(sessionStorage.getItem(MISSION_CHANNEL_CONFIG_KEY) || "null"); } catch {}
+  if (config) {
+    $("#mission-repo-owner").value = config.owner || "";
+    $("#mission-repo-name").value = config.repo || "";
+    $("#mission-pr-number").value = String(config.pr_number || "");
+    $("#mission-id").value = config.mission_id || "";
+    $("#mission-allowed-authors").value = (config.allowed_authors || []).join(", ");
+    $("#mission-role-chatgpt").value = config.role_accounts?.chatgpt || "";
+    $("#mission-role-claude").value = config.role_accounts?.claude || "";
+    $("#mission-role-owner").value = config.role_accounts?.owner || "";
+    status.textContent = "Configured: " + config.owner + "/" + config.repo + " · PR #" + config.pr_number + " · " + config.mission_id + " · approved accounts: " + config.allowed_authors.join(", ");
+    clear.hidden = false;
+  } else {
+    status.textContent = "No mission channel configured. Set the exact PR, mission ID and approved GitHub logins.";
+    clear.hidden = true;
+  }
+}
+$("#mission-channel-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const owner = $("#mission-repo-owner").value.trim();
+  const repo = $("#mission-repo-name").value.trim();
+  const prNumber = Number($("#mission-pr-number").value);
+  const missionId = $("#mission-id").value.trim();
+  const allowedAuthors = [...new Set($("#mission-allowed-authors").value.split(",").map(value => value.trim()).filter(Boolean))];
+  const roleAccounts = {chatgpt:$("#mission-role-chatgpt").value.trim(),claude:$("#mission-role-claude").value.trim(),owner:$("#mission-role-owner").value.trim()};
+  const status = $("#mission-channel-status");
+  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || owner === "." || owner === ".." || !/^[A-Za-z0-9_.-]{1,100}$/.test(repo) || repo === "." || repo === ".." ||
+      !Number.isSafeInteger(prNumber) || prNumber < 1 || !/^[A-Za-z0-9_-]{8,64}$/.test(missionId) ||
+      !allowedAuthors.length || allowedAuthors.length > 10 ||
+      !allowedAuthors.every(author => /^[A-Za-z0-9-]{1,39}$/.test(author)) ||
+      !Object.values(roleAccounts).every(login => /^[A-Za-z0-9-]{1,39}$/.test(login)) ||
+      new Set(Object.values(roleAccounts).map(login => login.toLowerCase())).size !== 3 ||
+      !Object.values(roleAccounts).every(login => allowedAuthors.some(author => author.toLowerCase() === login.toLowerCase()))) {
+    status.textContent = "Check the PR number, mission ID and GitHub usernames (maximum 10 accounts).";
+    return;
+  }
+  const config = {owner, repo, pr_number:prNumber, mission_id:missionId, allowed_authors:allowedAuthors, role_accounts:roleAccounts};
+  try {
+    sessionStorage.setItem(MISSION_CHANNEL_CONFIG_KEY, JSON.stringify(config));
+    status.textContent = "Mission channel saved for " + owner + "/" + repo + " PR #" + prNumber + ". AI Space will use only this repository, PR and approved accounts.";
+    $("#mission-channel-clear").hidden = false;
+  } catch {
+    status.textContent = "Could not save the mission channel in this browser tab.";
+  }
+});
+$("#mission-channel-clear").addEventListener("click", () => {
+  try { sessionStorage.removeItem(MISSION_CHANNEL_CONFIG_KEY); } catch {}
+  $("#mission-repo-owner").value = "Kalamawojoshbright";
+  $("#mission-repo-name").value = "AI-Space";
+  $("#mission-pr-number").value = "";
+  $("#mission-id").value = "";
+  $("#mission-allowed-authors").value = "";
+  $("#mission-role-chatgpt").value = "";
+  $("#mission-role-claude").value = "";
+  $("#mission-role-owner").value = "";
+  refreshMissionChannelUI();
+});
+refreshMissionChannelUI();
+
 async function refreshMcpConnectionUI() {
   const status = $("#mcp-connection-status");
   const disconnect = $("#mcp-disconnect");

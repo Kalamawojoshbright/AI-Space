@@ -353,6 +353,9 @@ body{
 .task-match-input input{flex:1;min-width:0;resize:vertical;min-height:54px;padding:11px 13px;border:1px solid #29445b;border-radius:10px;background:#081625;color:var(--text);font:inherit;font-size:12px;outline:none}
 .task-match-input input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #5eead411}
 .task-match-input .button{white-space:nowrap}
+#mission-channel-form{flex-wrap:wrap}
+#mission-channel-form input{min-width:170px}
+#mission-channel-form button{min-height:48px}
 .task-match-disclaimer{font-size:9px;color:#92a9bd;margin:9px 0 0}
 #task-match-status{font-size:10px;margin-top:11px}
 .task-match-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}

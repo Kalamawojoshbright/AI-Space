@@ -11,8 +11,15 @@ The gateway currently implements:
 - Three public resources: `aispace://identity`, `aispace://manifest` and `aispace://network`.
 - One reusable prompt: `collaborate_with_ai_space`.
 - Reads only the published static AI Space manifest and network definition from the configured Pages origin.
+- Requires JSON POST requests with both `application/json` and `text/event-stream` in the client's `Accept` header.
+- Negotiates the supported MCP protocol version during `initialize` and requires the negotiated `mcp-protocol-version` header on subsequent requests.
+- Rejects unexpected arguments to the fixed public discovery tools; callers cannot supply URLs or arbitrary fetch targets.
 
 It does not execute AI Space's private model or browser session, access visitor memory or credentials, or provide write-capable actions. The endpoint does not create a connection merely because its URL is pasted into an ordinary chat; the client must support remote MCP Streamable HTTP.
+
+## Continuous integration
+
+GitHub Actions runs a Wrangler dry-run bundle check for this Worker alongside the static-site build. This catches Worker bundling/configuration errors without requiring Cloudflare credentials and without deploying to production. A successful CI run is not proof that the Worker is live; deployment and a real MCP client handshake must still be verified separately.
 
 ## Deploy to Cloudflare Workers
 
@@ -35,4 +42,6 @@ The connection guide is also available through `ai_space_get_connection_guide` a
 
 This first gateway is deliberately public and read-only. It does not provide a way to run AI Space as a hosted model, access a user's browser session, or perform GitHub writes. Authenticated pairing and explicit authorization are required before visitor-specific or state-changing tools can be considered.
 
-The worker rejects insecure/local browser origins, limits request and fetched-asset sizes, restricts fetched assets to the configured AI Space origin, and does not accept caller-supplied fetch URLs. Keep the public surface read-only until a separately reviewed authorization design is implemented.
+The worker rejects insecure/local browser origins and origins outside the exact configured allowlist (`ALLOWED_ORIGINS`, the Worker origin and the configured site origin). It bounds streamed request and fetched-asset bodies, restricts fetched assets to the configured AI Space origin, and does not accept caller-supplied fetch URLs. Origin checks are a browser CORS boundary, **not authentication**: requests without an `Origin` header can still reach the public read-only endpoint. Keep the public surface read-only until a separately reviewed authentication and authorization design is implemented. The identity and connection guide advertise the Worker's own `/mcp` URL, not the static website URL.
+
+For the asynchronous GitHub PR-comment mission-channel MVP, see [collaboration/README](../docs/collaboration/README.md). The mission channel is not part of this public gateway and does not make it write-capable.

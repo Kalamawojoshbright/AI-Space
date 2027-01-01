@@ -64,7 +64,7 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 
 ## Verification status
 
-- Latest previously confirmed automated site build: **81 tests passed, 0 failed**. The newest documentation/test-title commits are awaiting their own workflow result.
+- Latest confirmed automated site build: **116 tests passed, 0 failed** on commit `26e13d2359719868ce08831f310e259e121b9fda`; this run also passed the Wrangler Worker bundle dry-run. Newer front-agent instruction changes are awaiting CI.
 - Official Open Agentic Web Stage 1 conformance: **PASS** on 27 December 2026 ([run and report](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176581314)).
 - The conformance checker exercised the visitor-key setup path but skipped a real provider request because the CI conformance key was not configured.
 - Android companion debug APK builds successfully in GitHub Actions; real-device bridge testing remains outstanding.

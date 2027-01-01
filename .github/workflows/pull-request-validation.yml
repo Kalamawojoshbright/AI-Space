@@ -1,8 +1,13 @@
 name: Validate AI Space pull requests
 
 on:
+  push:
+    branches:
+      - feat/mission-channel-pr-comments
   pull_request:
-    branches: [main, feat/approved-learning-memory]
+    branches:
+      - main
+      - feat/approved-learning-memory
     paths:
       - "index.html"
       - "README.md"
@@ -50,6 +55,8 @@ jobs:
           node-version: 22
       - name: Build and validate the production bundle
         run: bash scripts/build-site.sh
+      - name: Bundle Cloudflare Worker without deploying
+        run: npx --yes wrangler@4 deploy --config gateway/wrangler.toml --dry-run --outdir /tmp/ai-space-worker
       - name: Upload staged static site
         if: success()
         uses: actions/upload-artifact@v4

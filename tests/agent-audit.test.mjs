@@ -136,7 +136,7 @@ test("assistant manifest exposes discovery tools but not arbitrary website fetch
   const manifest = JSON.parse((await import("node:fs/promises")).readFile
     ? await (await import("node:fs/promises")).readFile(new URL("../agent-manifest.json", import.meta.url), "utf8")
     : "{}");
-  assert.deepEqual(manifest.actions.agentTools, ["mcp_connection_status","mcp_list_tools","mcp_call_tool","get_agent_directory","recommend_agents_for_task","get_agent_customs_link","get_local_learning_summary","inspect_agent_site","github_connection_status","github_list_repositories","github_list_files","github_get_file","github_create_branch","github_write_file","github_commit_files","github_list_workflow_runs","browser_connection_status","browser_list_tabs","browser_read_page","browser_open_page","browser_search_web","browser_navigate_same_site","browser_click_link","list_missions","create_mission","add_mission_step","update_mission_step","update_mission_status","list_mission_runs","create_mission_run","update_mission_run_step","update_mission_run_status","team_list_rooms","team_create_room","team_post_message","team_read_room","team_assign_task","team_update_task","team_submit_artifact","team_close_room"]);
+  assert.deepEqual(manifest.actions.agentTools, ["mcp_connection_status","mcp_list_tools","mcp_call_tool","get_agent_directory","recommend_agents_for_task","get_agent_customs_link","get_local_learning_summary","inspect_agent_site","github_connection_status","github_list_repositories","github_list_files","github_get_file","github_create_branch","github_write_file","github_commit_files","github_list_workflow_runs","github_mission_channel_status","github_list_pr_mission_comments","github_read_pr_mission_log","github_wait_for_pr_mission_reply","github_post_pr_mission_comment","browser_connection_status","browser_list_tabs","browser_read_page","browser_open_page","browser_search_web","browser_navigate_same_site","browser_click_link","list_missions","create_mission","add_mission_step","update_mission_step","update_mission_status","list_mission_runs","create_mission_run","update_mission_run_step","update_mission_run_status","team_list_rooms","team_create_room","team_post_message","team_read_room","team_assign_task","team_update_task","team_submit_artifact","team_close_room"]);
 });
 
 
@@ -216,4 +216,18 @@ test("overview offers a consent-gated self-review handoff", async () => {
   assert.match(html, /id="prepare-own-review"/);
   assert.match(js, /prepareSecurityReview\("https:\/\/ai-space-6xp\.pages\.dev\/ai_space\.network\.json"\)/);
   assert.match(js, /Review only this public network; do not call its peers:/);
+});
+
+test("mission channel UI requires an exact PR, mission ID and approved GitHub accounts", async () => {
+  const fs = await import("node:fs/promises");
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const js = await fs.readFile(new URL("../site.js", import.meta.url), "utf8");
+  assert.match(html, /id="mission-repo-owner"/);
+  assert.match(html, /id="mission-repo-name"/);
+  assert.match(html, /id="mission-pr-number"/);
+  assert.match(html, /id="mission-id"/);
+  assert.match(html, /id="mission-allowed-authors"/);
+  assert.match(html, /id="mission-channel-save"/);
+  assert.match(js, /ai-space\.mission-channel\.config\.v1/);
+  assert.match(html, /Approved GitHub logins/);
 });

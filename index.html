@@ -264,8 +264,25 @@
               <input id="github-token" type="password" maxlength="300" placeholder="Fine-grained GitHub token" autocomplete="new-password" spellcheck="false" required aria-label="GitHub fine-grained personal access token">
               <button class="button primary" type="submit" id="github-connect-button">Connect GitHub</button>
             </form>
-            <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. It stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt. Repository writes require your confirmation.</p>
+            <p class="task-match-disclaimer">Use a fine-grained token with Metadata read, Contents read/write and Actions read. Add Issues read to receive pull-request mission comments; add Issues write only if you want me to post them after your confirmation. PR comments are public. The token stays in this browser tab's session and is sent directly to api.github.com, never included in my chat prompt.</p>
             <div class="directory-summary"><span id="github-connection-status" class="muted" role="status">GitHub is not connected.</span><button class="quiet-button" type="button" id="github-disconnect" hidden>Disconnect</button><a class="agent-open-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a fine-grained token ↗</a></div>
+          </section>
+          <section class="task-match-panel" aria-labelledby="mission-channel-title">
+            <div class="task-match-copy"><p class="eyebrow">AI COLLABORATION</p><h3 id="mission-channel-title">Configure mission channel</h3><p>Bind this browser tab to one repository, one pull request, one mission and specific GitHub accounts before agents exchange messages.</p></div>
+            <form id="mission-channel-form" class="task-match-input">
+              <input id="mission-repo-owner" type="text" maxlength="100" value="Kalamawojoshbright" placeholder="Repository owner" required aria-label="Mission repository owner">
+              <input id="mission-repo-name" type="text" maxlength="100" value="AI-Space" placeholder="Repository name" required aria-label="Mission repository name">
+              <input id="mission-pr-number" type="number" min="1" max="2147483647" step="1" placeholder="Pull request number" required aria-label="Mission pull request number">
+              <input id="mission-id" type="text" minlength="8" maxlength="64" pattern="[A-Za-z0-9_-]{8,64}" placeholder="Mission ID (e.g. mission-001)" required aria-label="Mission ID">
+              <input id="mission-allowed-authors" type="text" maxlength="420" placeholder="Approved GitHub logins, comma-separated" required aria-label="Approved GitHub usernames">
+              <input id="mission-role-chatgpt" type="text" maxlength="39" placeholder="ChatGPT GitHub login" required aria-label="GitHub account assigned to ChatGPT">
+              <input id="mission-role-claude" type="text" maxlength="39" placeholder="Claude GitHub login" required aria-label="GitHub account assigned to Claude">
+              <input id="mission-role-owner" type="text" maxlength="39" placeholder="Owner GitHub login" required aria-label="GitHub account assigned to owner">
+              <button class="button primary" type="submit" id="mission-channel-save">Save mission channel</button>
+              <button class="quiet-button" type="button" id="mission-channel-clear">Clear</button>
+            </form>
+            <p class="task-match-disclaimer">Configuration stays in this browser tab. PR comments are public and permanent. Only the listed GitHub accounts are accepted; each role is bound to a distinct approved GitHub login; reads verify the commenter and posts verify the connected token.</p>
+            <p id="mission-channel-status" class="task-match-disclaimer" role="status">No mission channel configured.</p>
           </section>
           <section class="task-match-panel" aria-labelledby="mcp-tools-title">
             <div class="task-match-copy"><p class="eyebrow">TOOL HUB · MCP</p><h3 id="mcp-tools-title">Connect an MCP tool server</h3><p>Discover tools from a trusted MCP server and call them with your confirmation.</p></div>

@@ -27,6 +27,12 @@ test.afterEach(() => {
   else delete globalThis.sessionStorage;
 });
 
+function configureMissionChannel(overrides = {}) {
+  globalThis.sessionStorage.setItem("ai-space.mission-channel.config.v1", JSON.stringify({
+    owner:"owner", repo:"project", pr_number:2, mission_id:"mission-001", allowed_authors:["owner","chatgpt-bot","claude-bot"], role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"owner"}, ...overrides
+  }));
+}
+
 function actions() {
   const entries = [];
   registerGitHubActions({register: item => entries.push(item)});
@@ -200,4 +206,256 @@ test("GitHub tools refuse calls without a session connection", async () => {
   assert.deepEqual(await getGitHubConnectionStatus(), {connected:false});
   await assert.rejects(actions().github_list_repositories.execute({}), /GitHub is not connected/);
   assert.equal(calls, 0);
+});
+
+test("PR mission tools use the saved exact PR and post only the configured mission", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const registered=actions();
+  assert.equal(registered.github_list_pr_mission_comments.effect,"read");
+  assert.equal(registered.github_post_pr_mission_comment.effect,"irreversible");
+  const calls=[];
+  globalThis.fetch=async (url,init={})=>{
+    const method=init.method||"GET";
+    calls.push([url,method]);
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url === "https://api.github.com/user") return json({login:"chatgpt-bot"});
+    if(url.endsWith("/issues/2/comments?per_page=10")) return json([{
+      id:9,user:{login:"owner"},body:"hello",created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
+    }]);
+    if(url.endsWith("/issues/2/comments") && method==="POST") {
+      assert.match(JSON.parse(init.body).body,/aispace-mission/);
+      return json({id:10,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:01:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-10"});
+    }
+    throw new Error("Unexpected GitHub endpoint: "+method+" "+url);
+  };
+  const comments=await registered.github_list_pr_mission_comments.execute({limit:10});
+  assert.equal(comments[0].id,9);
+  const body = "```aispace-mission\n" + JSON.stringify({v:1,id:"msg-00000001",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review this change.",refs:[]}) + "\n```";
+  const posted=await registered.github_post_pr_mission_comment.execute({body});
+  assert.equal(posted.posted,true);
+  assert.equal(posted.pr_number,2);
+  assert.equal(posted.comment_id,10);
+  assert.deepEqual(calls.map(x=>x[1]),["GET","GET","GET","GET","POST"]);
+  const wrongMission=body.replace("mission-001","mission-002");
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:wrongMission}),/configured mission ID/);
+  await assert.rejects(registered.github_post_pr_mission_comment.execute({body:"ordinary comment"}),/exactly one aispace-mission/);
+  assert.equal(calls.filter(x=>x[1]==="POST").length,1);
+});
+
+test("PR mission log reader uses the configured mission and approved accounts", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const registered=actions();
+  const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
+  const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
+  globalThis.fetch=async url=>{
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.includes("/issues/2/comments?") && url.includes("page=1")) return json([{
+      id:9,user:{login:"claude-bot"},body,created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z",html_url:"https://github.com/owner/project/pull/2#issuecomment-9"
+    }]);
+    throw new Error("Unexpected endpoint "+url);
+  };
+  const log=await registered.github_read_pr_mission_log.execute({});
+  assert.equal(log.accepted.length,1);
+  assert.equal(log.accepted[0].from,"claude");
+  assert.match(log.trust,/never authorize actions/);
+  globalThis.sessionStorage.removeItem("ai-space.mission-channel.config.v1");
+  await assert.rejects(registered.github_read_pr_mission_log.execute({}),/Configure the exact PR/);
+});
+
+test("mission reader rejects unapproved authors, edits, other missions and replayed IDs", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const registered=actions();
+  const message={v:1,id:"msg-00000001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Review this change.",refs:[]};
+  const body = "```aispace-mission\n" + JSON.stringify(message) + "\n```";
+  const stamp="2026-12-29T10:00:00Z";
+  const make=(id,overrides={})=>({id,user:{login:"claude-bot"},body:body.replace("msg-00000001",id),created_at:stamp,updated_at:stamp,html_url:"https://github.com/owner/project/pull/2#issuecomment-"+id,...overrides});
+  globalThis.fetch=async url=>{
+    if(url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if(url.includes("/issues/2/comments?") && url.includes("page=1")) return json([
+      make("msg-00000001",{user:{login:"stranger"}}),
+      make("msg-00000002",{updated_at:"2026-12-29T11:00:00Z"}),
+      make("msg-00000003",{body:body.replace("mission-001","mission-002")}),
+      make("msg-00000004"),
+      make("msg-00000004")
+    ]);
+    throw new Error("Unexpected endpoint "+url);
+  };
+  const log=await registered.github_read_pr_mission_log.execute({owner:"owner",repo:"project"});
+  assert.equal(log.accepted.length,1);
+  assert.deepEqual(log.rejected.map(item=>item.reason),[
+    "author not allowed","edited or undated comment","other mission","duplicate message ID"
+  ]);
+});
+
+test("mission reader rejects a claimed role that does not match the authenticated GitHub commenter", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  const message={v:1,id:"msg-role001",mission:"mission-001",from:"claude",to:"chatgpt",type:"task",body:"Check role binding.",refs:[]};
+  const body="\x60\x60\x60aispace-mission\n"+JSON.stringify(message)+"\n\x60\x60\x60";
+  globalThis.fetch=async url=>url.endsWith("/pulls/2")
+    ? json({number:2,state:"open"})
+    : json([{body,user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
+  const log=await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.accepted.length,0);
+  assert.equal(log.rejected[0].reason,"GitHub account does not match claimed agent role");
+});
+
+test("mission channel status reports only visitor-saved non-secret settings", async () => {
+  const registered=actions();
+  assert.equal(registered.github_mission_channel_status.effect,"read");
+  assert.equal((await registered.github_mission_channel_status.execute()).configured,false);
+  configureMissionChannel({allowed_authors:["owner","chatgpt-bot","claude-bot"]});
+  assert.deepEqual(await registered.github_mission_channel_status.execute(),{
+    configured:true,owner:"owner",repo:"project",pr_number:2,mission_id:"mission-001",allowed_authors:["owner","chatgpt-bot","claude-bot"],role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"owner"}
+  });
+});
+
+
+test("mission reply polling returns only an allowlisted, correlated reply", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const message = (id, extra={}) => ({
+    v:1,id,mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Handshake reply.",...extra
+  });
+  const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
+  globalThis.fetch = async url => {
+    if (url === "https://api.github.com/repos/owner/project/pulls/2") return json({number:2,state:"open"});
+    assert.ok(url.startsWith("https://api.github.com/repos/owner/project/issues/2/comments?"));
+    assert.ok(url.includes("sort=created&direction=desc&page=1"));
+    return json([
+      {body:block(message("msg-parent1",{from:"chatgpt",to:"claude"})),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"},
+      {body:block(message("msg-reply01",{re:"msg-parent1"})),user:{login:"claude-bot"},created_at:"2026-12-29T10:01:00Z",updated_at:"2026-12-29T10:01:00Z"}
+    ]);
+  };
+  const result = await actions().github_wait_for_pr_mission_reply.execute({
+    reply_to:"msg-parent1",to:"chatgpt",wait_seconds:0
+  });
+  assert.equal(result.found,true);
+  assert.equal(result.reply.id,"msg-reply01");
+  assert.equal(result.reply.re,"msg-parent1");
+  assert.equal(result.polls,1);
+  assert.match(result.trust,/never authorize/);
+});
+
+test("mission reply polling rejects unknown parent IDs and invalid polling scope", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  globalThis.fetch = async url => url.endsWith("/pulls/2")
+    ? json({number:2,state:"open"})
+    : json([]);
+  const wait = actions().github_wait_for_pr_mission_reply;
+  await assert.rejects(wait.execute({reply_to:"msg-unknown1",to:"chatgpt",wait_seconds:0}),/not found/);
+  assert.equal(wait.inputSchema.properties.wait_seconds.maximum,15);
+});
+
+
+test("mission reply polling returns a clean timeout when no correlated reply arrives", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  let commentReads = 0;
+  const parent = {v:1,id:"msg-parent2",mission:"mission-001",from:"chatgpt",to:"claude",type:"message",body:"Please acknowledge."};
+  const block = value => "```aispace-mission\n" + JSON.stringify(value) + "\n```";
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    commentReads++;
+    return json([{body:block(parent),user:{login:"chatgpt-bot"},created_at:"2026-12-29T10:00:00Z",updated_at:"2026-12-29T10:00:00Z"}]);
+  };
+  const result = await actions().github_wait_for_pr_mission_reply.execute({
+    reply_to:"msg-parent2",to:"chatgpt",wait_seconds:1
+  });
+  assert.equal(result.found,false);
+  assert.equal(result.reply_to,"msg-parent2");
+  assert.ok(commentReads >= 1);
+  assert.ok(commentReads <= 2);
+  assert.match(result.trust,/never authorize/);
+});
+
+
+test("mission posting refuses a GitHub token whose account does not own the claimed role", async () => {
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1","ghp_test_token_value_123456789");
+  configureMissionChannel();
+  let posts = 0;
+  globalThis.fetch = async (url, init={}) => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    if (url === "https://api.github.com/user") return json({login:"claude-bot"});
+    if (init.method === "POST") posts++;
+    throw new Error("Unexpected GitHub endpoint: "+url);
+  };
+  const body = "```aispace-mission\n" + JSON.stringify({
+    v:1,id:"msg-post001",mission:"mission-001",from:"chatgpt",to:"claude",
+    type:"task",body:"Review this change.",refs:[]
+  }) + "\n```";
+  await assert.rejects(actions().github_post_pr_mission_comment.execute({body}),/not the authenticated account assigned/);
+  assert.equal(posts,0);
+});
+
+test("mission channel rejects duplicate role accounts and roles outside the allowlist", async () => {
+  configureMissionChannel({role_accounts:{chatgpt:"same-bot",claude:"same-bot",owner:"owner"},allowed_authors:["owner","same-bot"]});
+  const duplicate = await actions().github_mission_channel_status.execute({});
+  assert.equal(duplicate.configured,false);
+  configureMissionChannel({role_accounts:{chatgpt:"chatgpt-bot",claude:"claude-bot",owner:"outside-owner"},allowed_authors:["owner","chatgpt-bot","claude-bot"]});
+  const outside = await actions().github_mission_channel_status.execute({});
+  assert.equal(outside.configured,false);
+});
+
+
+test("mission history reads multiple pages in order and reports pagination", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const block = value => "\x60\x60\x60aispace-mission\n" + JSON.stringify(value) + "\n\x60\x60\x60";
+  const parent = {v:1,id:"msg-parent01",mission:"mission-001",from:"chatgpt",to:"claude",type:"task",body:"Review the first page."};
+  const reply = {v:1,id:"msg-reply02",mission:"mission-001",from:"claude",to:"chatgpt",type:"message",body:"Reviewed the evidence.",re:"msg-parent01"};
+  const parentStamp = "2026-12-30T09:00:00Z";
+  const fillerStamp = "2026-12-30T09:30:00Z";
+  const replyStamp = "2026-12-30T10:00:00Z";
+  const firstPage = [
+    {body:block(reply),user:{login:"claude-bot"},created_at:replyStamp,updated_at:replyStamp},
+    ...Array.from({length:99},(_,i)=>({body:"ordinary comment "+i,user:{login:"owner"},created_at:fillerStamp,updated_at:fillerStamp}))
+  ];
+  const secondPage = [{body:block(parent),user:{login:"chatgpt-bot"},created_at:parentStamp,updated_at:parentStamp}];
+  const requested = [];
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    requested.push(url);
+    if (url.endsWith("page=1")) return json(firstPage);
+    if (url.endsWith("page=2")) return json(secondPage);
+    throw new Error("Unexpected endpoint "+url);
+  };
+  const log = await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.accepted.length,2);
+  assert.equal(log.accepted[1].re,"msg-parent01");
+  assert.equal(log.pages_fetched,2);
+  assert.equal(log.comments_fetched,101);
+  assert.equal(log.may_be_truncated,false);
+  assert.ok(requested.every(url=>url.includes("sort=created&direction=desc")));
+  assert.deepEqual(requested.map(url=>url.slice(-6)),["page=1","page=2"]);
+});
+
+
+test("mission history stops at five pages and flags possible truncation", async () => {
+  configureMissionChannel();
+  globalThis.sessionStorage.setItem("ai-space.github-token.session.v1", "ghp_test_token_value_123456789");
+  const requested = [];
+  globalThis.fetch = async url => {
+    if (url.endsWith("/pulls/2")) return json({number:2,state:"open"});
+    requested.push(url);
+    const page = Number(new URL(url).searchParams.get("page"));
+    return json(Array.from({length:100},(_,i)=>({
+      id:String(page*1000+i),
+      body:"ordinary comment",
+      user:{login:"owner"},
+      created_at:"2026-12-30T10:00:00Z",
+      updated_at:"2026-12-30T10:00:00Z"
+    })));
+  };
+  const log = await actions().github_read_pr_mission_log.execute({});
+  assert.equal(log.pages_fetched,5);
+  assert.equal(log.comments_fetched,500);
+  assert.equal(log.may_be_truncated,true);
+  assert.equal(log.accepted.length,0);
+  assert.equal(requested.length,5);
+  assert.ok(requested.every(url=>url.includes("direction=desc")));
 });

@@ -20,9 +20,9 @@ function mockAssets() {
 }
 async function call(body,origin="https://client.example") {
   const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
-    "content-type":"application/json","origin":origin
+    "content-type":"application/json","accept":"application/json, text/event-stream","mcp-protocol-version":"2025-11-25","origin":origin
   },body:JSON.stringify(body)});
-  return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example"});
+  return gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
 }
 
 test("MCP gateway initializes without an AI Space API key",async()=>{
@@ -86,4 +86,157 @@ test("MCP prompt refuses unknown prompt names",async()=>{
   const response=await call({jsonrpc:"2.0",id:8,method:"prompts/get",params:{name:"unknown"}});
   const data=await response.json();
   assert.equal(data.error.code,-32602);
+});
+
+test("gateway declares the prompts capability it implements",async()=>{
+  const data=await (await call({jsonrpc:"2.0",id:9,method:"initialize",params:{}})).json();
+  assert.deepEqual(data.result.capabilities.prompts,{listChanged:false});
+});
+
+test("advertised MCP endpoint is the Worker, not the static site",async()=>{
+  const data=await (await call({jsonrpc:"2.0",id:10,method:"tools/call",params:{name:"ai_space_get_connection_guide",arguments:{}}})).json();
+  assert.equal(JSON.parse(data.result.content[0].text).endpoint,"https://gateway.example/mcp");
+});
+
+test("gateway rejects origins outside its exact allowlist",async()=>{
+  const response=await call({jsonrpc:"2.0",id:11,method:"tools/list",params:{}},"https://attacker.example");
+  assert.equal(response.status,403);
+});
+
+test("gateway bounds streamed request bodies",async()=>{
+  const stream=new ReadableStream({start(controller){controller.enqueue(new Uint8Array(70*1024));controller.close();}});
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    origin:"https://client.example",
+    "content-type":"application/json",
+    accept:"application/json, text/event-stream"
+  },body:stream,duplex:"half"});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,413);
+});
+
+
+test("MCP POST rejects requests without the required Accept media types",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","accept":"application/json","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:12,method:"ping"})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,406);
+});
+
+test("MCP POST rejects non-JSON content types",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"text/plain","accept":"application/json, text/event-stream","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:13,method:"ping"})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(response.status,415);
+});
+
+
+test("MCP initialize negotiates the supported protocol version",async()=>{
+  const response=await call({jsonrpc:"2.0",id:14,method:"initialize",params:{protocolVersion:"2024-11-05",capabilities:{},clientInfo:{name:"older-client",version:"1"}}});
+  const data=await response.json();
+  assert.equal(data.result.protocolVersion,"2025-11-25");
+  assert.equal(response.headers.get("mcp-protocol-version"),"2025-11-25");
+});
+
+test("MCP requests after initialization require the negotiated protocol header",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","accept":"application/json, text/event-stream","origin":"https://client.example"
+  },body:JSON.stringify({jsonrpc:"2.0",id:15,method:"tools/list",params:{}})});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.match(data.error.message,/protocol version/);
+});
+
+
+test("MCP public discovery tools reject unexpected arguments",async()=>{
+  const response=await call({jsonrpc:"2.0",id:16,method:"tools/call",params:{name:"ai_space_get_identity",arguments:{url:"https://attacker.example"}}});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.match(data.error.message,/accepts no arguments/);
+});
+
+test("MCP tools/call requires a valid tool name",async()=>{
+  const response=await call({jsonrpc:"2.0",id:17,method:"tools/call",params:{arguments:{}}});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.error.code,-32602);
+});
+
+test("MCP gateway returns JSON-RPC parse errors for malformed JSON",async()=>{
+  const req=new Request("https://gateway.example/mcp",{method:"POST",headers:{
+    "content-type":"application/json","accept":"application/json, text/event-stream","origin":"https://client.example"
+  },body:"{broken"});
+  const response=await gateway.fetch(req,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.error.code,-32700);
+});
+
+test("MCP gateway rejects invalid JSON-RPC envelopes",async()=>{
+  const response=await call({jsonrpc:"1.0",id:18,method:"ping"});
+  const data=await response.json();
+  assert.equal(response.status,400);
+  assert.equal(data.error.code,-32600);
+});
+
+test("MCP notifications return an empty accepted response",async()=>{
+  const response=await call({jsonrpc:"2.0",method:"notifications/initialized"});
+  assert.equal(response.status,202);
+  assert.equal(await response.text(),"");
+});
+
+test("MCP gateway rejects unsupported methods with method-not-found",async()=>{
+  const response=await call({jsonrpc:"2.0",id:19,method:"sampling/createMessage"});
+  const data=await response.json();
+  assert.equal(response.status,404);
+  assert.equal(data.error.code,-32601);
+});
+
+test("MCP gateway only serves the exact /mcp endpoint and POST method",async()=>{
+  const get=new Request("https://gateway.example/mcp",{method:"GET",headers:{origin:"https://client.example"}});
+  const getResponse=await gateway.fetch(get,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(getResponse.status,405);
+  const wrongPath=new Request("https://gateway.example/other",{method:"POST",headers:{
+    origin:"https://client.example","content-type":"application/json","accept":"application/json, text/event-stream"
+  },body:JSON.stringify({jsonrpc:"2.0",id:20,method:"ping"})});
+  const pathResponse=await gateway.fetch(wrongPath,{AI_SPACE_SITE_URL:"https://site.example",ALLOWED_ORIGINS:"https://client.example"});
+  assert.equal(pathResponse.status,404);
+});
+
+
+test("public asset fetches use a five-second abort timeout",async()=>{
+  const originalFetch=globalThis.fetch;
+  const originalTimeout=AbortSignal.timeout;
+  let receivedSignal, timeoutMs;
+  AbortSignal.timeout=ms=>{timeoutMs=ms;return new AbortController().signal;};
+  globalThis.fetch=async (_url,options={})=>{
+    receivedSignal=options.signal;
+    return new Response(JSON.stringify(network),{status:200});
+  };
+  try {
+    const response=await call({jsonrpc:"2.0",id:21,method:"resources/read",params:{uri:"aispace://network"}});
+    assert.equal(response.status,200);
+    assert.ok(receivedSignal instanceof AbortSignal);
+    assert.equal(timeoutMs,5000);
+  } finally {
+    globalThis.fetch=originalFetch;
+    AbortSignal.timeout=originalTimeout;
+  }
+});
+
+
+test("gateway rejects link-local, shared IPv4 and private IPv6 origins",async()=>{
+  for (const origin of [
+    "https://169.254.1.2",
+    "https://100.64.0.1",
+    "https://172.20.0.5",
+    "https://[::1]",
+    "https://[fc00::1]",
+    "https://[fe80::1]"
+  ]) {
+    const response=await call({jsonrpc:"2.0",id:22,method:"tools/list",params:{}},origin);
+    assert.equal(response.status,403,origin);
+  }
 });
