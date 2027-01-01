@@ -546,7 +546,7 @@ function renderTeamBoard() {
       prompt.readOnly=true;
       prompt.rows=7;
       prompt.placeholder="Prepare the handoff to generate a task-specific prompt.";
-      const copy=make("button","quiet-button","Prepare and copy prompt");
+      const copy=make("button","quiet-button",providerLaunch?"Copy prompt + open "+providerLaunch.label:"Prepare and copy prompt");
       copy.type="button";
       const responseTemplate=make("button","quiet-button","Copy response template");
       responseTemplate.type="button";
@@ -568,7 +568,12 @@ function renderTeamBoard() {
         try {
           const prepared=prepareSpecialistHandoffPacket({roomId:detail.id,taskId:task.id,role:task.assignedTo});
           prompt.value=prepared.prompt;
-          await copyAgentConnectionText(prepared.prompt,status,"Handoff prompt copied. Paste it into your chosen external AI chat.");
+          // Open synchronously inside the user's click gesture before awaiting clipboard access.
+          const providerWindow=providerLaunch?window.open(providerLaunch.url,"_blank"):null;
+          if(providerWindow) providerWindow.opener=null;
+          await copyAgentConnectionText(prepared.prompt,status,providerLaunch
+            ?"Handoff copied. Paste it into the "+providerLaunch.label+" chat. If its tab did not open, use the link below."
+            :"Handoff prompt copied. Paste it into your chosen external AI chat.");
         } catch(error) {
           status.textContent=String(error?.message||error).slice(0,220);
           prompt.value="";
