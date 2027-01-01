@@ -21,7 +21,7 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /LIVE · STALE DEPLOYMENT/);
   assert.match(html, /mcpAvailable=false/);
   assert.match(html, /Official competition conformance/);
-  assert.match(html, /latest main production deployment \\(commit 52f15c4\\) passed Stage 1 conformance/);
+  assert.match(html, /latest main production deployment \(commit 52f15c4\) passed Stage 1 conformance/);
   assert.match(html, /Cloudflare Workers Builds check, Wrangler dry-run compile and Cloudflare Pages production deployment all passed/);
   assert.match(html, /Download Stage 1 conformance report/);
   assert.match(html, /artifacts\/18402319140/);
