@@ -29,7 +29,8 @@ The automated Stage 1 check passed on the latest production deployment (commit c
 
 ## Project creation and multi-AI collaboration
 
-- [x] Project Factory generates a five-stage project plan and local specialist team room.\n- [x] Project Factory includes an editable sample project preset for the competition demo; loading it only fills local form fields.
+- [x] Project Factory generates a five-stage project plan and local specialist team room.
+- [x] Project Factory includes an editable sample project preset for the competition demo; loading it only fills local form fields.
 - [x] Multi-AI routing presets assign Gemini, Kimi, Claude, DeepSeek and Grok to distinct suggested roles; all provider connections remain marked unverified.
 - [x] One-tap specialist handoff opens the allowlisted suggested provider chat while copying the task-bound prompt; responses remain unverified until reviewed.
 - [ ] Complete a real end-to-end manual handoff to at least two different AI providers and verify the returned evidence. This remains the next practical integration demonstration.
