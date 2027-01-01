@@ -133,6 +133,10 @@ test("Cloudflare gateway deployment is manual, explicitly gated and test-first",
   assert.match(deploymentWorkflow,/github\.event\.inputs\.confirm_deploy == 'DEPLOY'/);
   assert.match(deploymentWorkflow,/bash scripts\/build-site\.sh/);
   assert.match(deploymentWorkflow,/cloudflare\/wrangler-action@v3/);
+  assert.match(deploymentWorkflow,/actions\/setup-node@v7/);
+  assert.match(deploymentWorkflow,/node scripts\/check-mcp-gateway\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
+  assert.match(deploymentWorkflow,/node scripts\/check-mcp-sdk-live\.mjs "\$AI_SPACE_MCP_ENDPOINT"/);
+  assert.match(deploymentWorkflow,/MCP_SDK_PREFIX/);
   assert.match(deploymentWorkflow,/CLOUDFLARE_API_TOKEN/);
   assert.match(deploymentWorkflow,/CLOUDFLARE_ACCOUNT_ID/);
   assert.doesNotMatch(deploymentWorkflow,/on:\s*\n\s*(push|pull_request):/);

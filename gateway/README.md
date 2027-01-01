@@ -1,6 +1,12 @@
 # AI Space Connection Gateway
 
-A separate Cloudflare Worker exposing a public, read-only MCP Streamable HTTP endpoint at `/mcp`. It lets compatible AI clients discover AI Space without an AI Space API key. The gateway is intentionally separate from the main website and must be deployed to a Worker before the endpoint is usable.
+This directory contains the Cloudflare Worker source for a public, read-only MCP Streamable HTTP endpoint at `/mcp`. It is separate from the static website and must be deployed to a Worker before compatible AI clients can use the current implementation.
+
+## Current deployment status
+
+As of 1 January 2027, the known Worker URL `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` is reachable and accepts MCP requests, but it is running an older deployment: its live `ai_space_get_capabilities` response reports `mcpAvailable: false`. The official MCP SDK can reach the server, but the live contract checks correctly fail. Do not describe the gateway as verified or connected until the gated deployment workflow publishes this source and both post-deployment verifiers pass.
+
+The deployment workflow now runs the direct HTTP verifier and the pinned official MCP SDK verifier immediately after a manually confirmed deployment. It requires the Cloudflare credentials already described below; adding this automation does not deploy anything by itself.
 
 ## Public MCP surface
 

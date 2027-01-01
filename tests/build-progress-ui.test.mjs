@@ -13,6 +13,9 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /MCP connection evidence/);
   assert.match(html, /Cloudflare Worker build/);
   assert.match(html, /Real external AI connection/);
+  assert.match(html, /Remote MCP gateway/);
+  assert.match(html, /LIVE · STALE DEPLOYMENT/);
+  assert.match(html, /mcpAvailable=false/);
   assert.match(html, /Official competition conformance/);
   assert.match(html, /Stage 1 conformance passed across 28 checks/);
   assert.match(html, /Download Stage 1 conformance report/);
@@ -22,7 +25,8 @@ test("progress board distinguishes preview evidence from production connection",
   assert.match(html, /Pages preview builds/);
   assert.match(html, /No provider is marked connected yet/);
   assert.match(html, /draft PRs are merged/);
-  assert.match(html, /pull\/54/);
+  assert.match(html, /pull\/60/);
+  assert.match(html, /pull\/59/);
 });
 
 test("progress board has responsive mobile styling", () => {
