@@ -5,7 +5,7 @@ on:
     branches:
       - test/live-mcp-gateway-smoke
     paths:
-      - "scripts/check-live-mcp-sdk.mjs"
+      - "scripts/check-mcp-sdk-live.mjs"
       - "scripts/check-mcp-gateway.mjs"
       - "scripts/check-mcp-sdk-live.mjs"
       - ".github/workflows/live-mcp-gateway-smoke.yml"
