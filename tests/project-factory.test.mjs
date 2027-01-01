@@ -16,6 +16,9 @@ test("creates a five-stage project blueprint with dependency-ordered specialists
   assert.equal(blueprint.externalWritesMade, 0);
   assert.equal(blueprint.stages.length, 5);
   assert.deepEqual(blueprint.teamPlan.steps.map(step => step.role), ["researcher", "architect", "builder", "tester", "reviewer"]);
+  assert.deepEqual(blueprint.teamPlan.steps.map(step => step.providerPreset), ["gemini", "kimi", "claude", "deepseek", "grok"]);
+  assert.ok(blueprint.teamPlan.steps.every(step => step.providerConnection === "not-verified" && step.agentIdentity === "unverified"));
+  assert.deepEqual(blueprint.providerStrategy.map(item => item.connectionStatus), ["not-verified", "not-verified", "not-verified", "not-verified", "not-verified"]);
   assert.deepEqual(blueprint.teamPlan.steps[4].dependsOn, ["team-step-4"]);
   assert.equal(validateProjectBlueprint(blueprint).status, "valid-proposal");
 });
@@ -51,4 +54,17 @@ test("caps optional project metadata to safe bounded lists", () => {
   });
   assert.equal(blueprint.project.constraints.length, 8);
   assert.equal(blueprint.project.successCriteria.length, 8);
+});
+
+test("rejects provider identity or connection claims injected into a project plan", () => {
+  const blueprint = createProjectBlueprint({ idea: "Build a safe community health information portal" });
+  const connected = structuredClone(blueprint);
+  connected.teamPlan.steps[0].providerConnection = "connected";
+  assert.throws(() => validateProjectBlueprint(connected), /routing must preserve/);
+  const attributed = structuredClone(blueprint);
+  attributed.providerStrategy[0].identityStatus = "verified";
+  assert.throws(() => validateProjectBlueprint(attributed), /routing must preserve/);
+  const mismatchedStage = structuredClone(blueprint);
+  mismatchedStage.stages[0].providerPreset = "claude";
+  assert.throws(() => validateProjectBlueprint(mismatchedStage), /dependency order/);
 });

@@ -10,11 +10,11 @@ The Project Factory turns one idea into a structured, evidence-first five-stage 
 4. **Verify** — test functionality, security and accessibility; retain reproducible results.
 5. **Review and release** — independently review evidence, list limitations and prepare a release recommendation.
 
-Each stage is assigned to a specialist role: researcher, architect, builder, tester and reviewer. Dependencies are sequential so a downstream handoff cannot be prepared before the required upstream task is completed.
+Each stage is assigned to a specialist role: researcher, architect, builder, tester and reviewer. The default routing suggestions are Gemini for research, Kimi for architecture, Claude for implementation, DeepSeek for testing and Grok for independent review. These are operator-facing suggestions, not active connections or claims that those providers have contributed. Every suggested provider is marked `not-verified` and every agent identity remains `unverified`. Dependencies are sequential so a downstream handoff cannot be prepared before the required upstream task is completed.
 
 ## Current capability boundary
 
-The initial Project Factory implementation is a deterministic planning engine. It creates a proposal and a compatible AI Space team plan. It does **not** contact Claude, Gemini, DeepSeek, Kimi, Grok or any other provider; it does not create a GitHub repository, write files, run code or deploy a project. Provider presets must not be presented as connected agents.
+The initial Project Factory implementation is a deterministic planning engine. It creates a proposal and a compatible AI Space team plan. It does **not** contact Claude, Gemini, DeepSeek, Kimi, Grok or any other provider; it does not create a GitHub repository, write files, run code or deploy a project. Provider presets must not be presented as connected agents. A local team room carries each suggested provider into its specialist task description so the visitor can prepare a manual handoff to that provider.
 
 To execute a plan, a visitor must create a local team room, connect an actual provider or use the existing manual handoff flow, review returned work, and authorize repository or deployment actions individually. A returned specialist response is a claim until its evidence is checked.
 
