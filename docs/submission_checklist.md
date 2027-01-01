@@ -24,6 +24,7 @@
 - [x] Re-run official Stage 1 conformance on the latest production deployment (1 January 2027): PASS; [workflow run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53143847817). The report explicitly skipped the real model request because no conformance key was configured.
 - [x] Re-run the public conformance workflow against the latest production deployment after the 1 January 2027 release.
 - [x] Re-run the public conformance workflow after the 1 January 2027 production release; [run #53204778049](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53204778049) passed against the production build.
+- [x] Re-run the public conformance workflow after the 1 January 2027 production release; [run #53204778049](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53204778049) passed against the production build.
 - [ ] Re-run the public conformance workflow after the next production code change or code freeze.
 
 The automated Stage 1 check passed on the latest production deployment (commit a8a06f3) on 1 January 2027. The report skipped its real model request because no conformance API key was configured. A passing conformance report is not a substitute for live model and partner tests.
@@ -35,7 +36,8 @@ The automated Stage 1 check passed on the latest production deployment (commit a
 - [x] Multi-AI routing presets assign Gemini, Kimi, Claude, DeepSeek and Grok to distinct suggested roles; all provider connections remain marked unverified.
 - [x] One-tap specialist handoff opens the allowlisted suggested provider chat while copying the task-bound prompt; responses remain unverified until reviewed.
 - [ ] Complete a real end-to-end manual handoff to at least two different AI providers and verify the returned evidence. This remains the next practical integration demonstration.
-- [ ] Redeploy the public MCP gateway and pass both live post-deployment verifiers.
+- [x] Deploy the public MCP gateway and pass both live post-deployment verifiers on 1 January 2027; [deployment run #53205061427](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53205061427) confirms the direct HTTP checks and official MCP SDK interoperability.
+- [ ] Complete a real Claude remote-MCP client handshake and a separate end-to-end manual handoff to at least two AI providers; a successful server-side SDK test does not count as a provider connection.
 
 ## Stage 2 — judging criteria
 
