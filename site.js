@@ -650,6 +650,22 @@ const projectFactoryStatus = $("#project-factory-status");
 const projectFactoryCreateRoom = $("#project-factory-create-room");
 const projectFactoryCopy = $("#project-factory-copy");
 
+const projectFactoryExample = $("#project-factory-example");
+projectFactoryExample?.addEventListener("click", () => {
+  const example = {
+    idea: "Build an offline-first public AI-agent catalogue that helps students and independent builders discover open-source AI tools, inspect declared capabilities, and compare them using source-backed evidence.",
+    audience: "Students and independent developers in Uganda and East Africa",
+    constraints: "Phone-first, low-data, open-source where possible, no API keys in browser, consent before external calls, clear offline state",
+    success: "Works on Android, loads on low bandwidth, agent claims link to public evidence, providers stay unverified until a successful handshake, external actions require consent"
+  };
+  $("#project-factory-idea").value = example.idea;
+  $("#project-factory-audience").value = example.audience;
+  $("#project-factory-constraints").value = example.constraints;
+  $("#project-factory-success").value = example.success;
+  if (projectFactoryStatus) projectFactoryStatus.textContent = "Sample project loaded. Edit it if needed, then generate the five-stage plan. Nothing has been created or sent yet.";
+  $("#project-factory-idea")?.focus();
+});
+
 function renderProjectBlueprint(blueprint) {
   if (!projectFactoryResult) return;
   projectFactoryResult.replaceChildren();
