@@ -644,15 +644,17 @@ function renderProjectBlueprint(blueprint) {
   const summary = make("p", "project-factory-summary", blueprint.project.idea);
   const metadata = make("p", "team-room-privacy",
     (blueprint.project.targetUsers ? "Audience: " + blueprint.project.targetUsers + " · " : "") +
-    blueprint.stages.length + " stages · " + blueprint.teamPlan.steps.length + " specialist roles · proposal only");
+    blueprint.stages.length + " stages · " + blueprint.providerStrategy.length + " suggested AI providers · all connections unverified");
   const list = make("ol", "project-factory-stages");
   for (const stage of blueprint.stages) {
     const item = make("li", "");
-    item.append(make("strong", "", stage.name), make("p", "", stage.exitGate));
+    const provider = make("span", "project-factory-provider",
+      "Suggested AI: " + stage.providerPreset + " · not connected");
+    item.append(make("strong", "", stage.name), provider, make("p", "", stage.exitGate));
     list.append(item);
   }
   const boundary = make("p", "project-factory-boundary",
-    "Not executed: 0 provider calls, 0 external writes. Roles are planned assignments, not connected AI agents.");
+    "Not executed: 0 provider calls, 0 external writes. Provider names are routing suggestions only; connect and verify each provider before claiming it contributed.");
   projectFactoryResult.append(summary, metadata, list, boundary);
 }
 
