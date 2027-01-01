@@ -150,7 +150,7 @@ jobs:
         env:
           BRANCH_NAME: ${{ github.head_ref }}
         run: |
-          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')
+          BRANCH_SLUG=$(printf '%s' "$BRANCH_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/-\{2,\}/-/g' | sed 's/^-//; s/-$//')\n          # Cloudflare Pages truncates branch aliases to 28 characters.\n          BRANCH_SLUG=${BRANCH_SLUG:0:28}
           TARGET_URL="https://${BRANCH_SLUG}.ai-space-6xp.pages.dev/"
           echo "Checking preview: $TARGET_URL"
           for attempt in $(seq 1 30); do
