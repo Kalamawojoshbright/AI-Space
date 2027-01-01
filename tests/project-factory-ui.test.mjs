@@ -8,7 +8,7 @@ const build = readFileSync(new URL("../scripts/build-site.sh", import.meta.url),
 
 test("Project Factory workspace exposes bounded inputs and explicit local actions", () => {
   for (const id of [
-    "project-factory-form",
+    "project-factory-form",\n    "project-factory-example",
     "project-factory-idea",
     "project-factory-audience",
     "project-factory-constraints",
@@ -18,7 +18,7 @@ test("Project Factory workspace exposes bounded inputs and explicit local action
     "project-factory-status",
     "project-factory-result"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing UI control: " + id);
-  assert.match(html, /No AI provider is contacted/);
+  assert.match(html, /No AI provider is contacted/);\n  assert.match(source, /Load a sample project/);\n  assert.match(source, /Sample project loaded/);
 });
 
 test("Project Factory UI validates proposals before creating a local team room", () => {
