@@ -40,10 +40,10 @@ AI Space uses the Open Agentic Web browser runtime, a public JSON agent manifest
 
 ## Verification and current limitations
 
-- The latest main build passed **285 automated tests**, compiled the Worker with Wrangler's dry-run check, and passed both Cloudflare Pages production deployment and Cloudflare Workers Builds on 1 January 2027.
-- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53117783486)). The checker skipped its real model request because no conformance provider key was configured.
+- The latest main build passed **288 automated tests**, compiled the Worker with Wrangler's dry-run check, and passed both Cloudflare Pages production deployment and Cloudflare Workers Builds on 1 January 2027.
+- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53142378446)). The checker skipped its real model request because no conformance provider key was configured.
 - The public MCP endpoint is reachable, but the deployed Worker is stale and reports `mcpAvailable: false`. It must be redeployed and pass the post-deployment verifiers before it is described as live and verified.
-- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory currently provides suggested routing and manual handoff preparation; a real provider connection and useful end-to-end task must be tested before claiming integration.
+- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory provides suggested routing and one-tap manual handoffs that open the selected provider chat while copying a task-bound prompt. This is not a live API connection; a real provider connection and useful end-to-end task must be tested before claiming integration.
 - Desktop and Android companion features still need real-device validation. Static inspection does not certify an agent as safe.
 
 ## Who benefits
@@ -52,7 +52,7 @@ Independent developers, students, small teams and builders who want to find usef
 
 ## Demo
 
-The live website is https://ai-space-6xp.pages.dev/. The demo should show the real browser workspace, task matching, public network inspection, Project Factory, multi-AI specialist assignments, team-room handoffs, approval gates, GitHub builder and local evidence controls. If the public MCP gateway has not yet passed its live verification, explain that honestly and show the automated protocol tests instead. The entrant should personally narrate the video and demonstrate only actions that actually succeed.
+The live website is https://ai-space-6xp.pages.dev/. The demo should show the real browser workspace, task matching, public network inspection, Project Factory, multi-AI specialist assignments, team-room handoffs, one-tap provider launch, approval gates, GitHub builder and local evidence controls. If the public MCP gateway has not yet passed its live verification, explain that honestly and show the automated protocol tests instead. The entrant should personally narrate the video and demonstrate only actions that actually succeed.
 
 ## Project links
 
