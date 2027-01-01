@@ -72,7 +72,7 @@ The repository includes reusable [discovery and inspection, local-memory, direct
 
 ## Verification status
 
-- Latest verified integration build (1 January 2027): **274 tests passed, 0 failed**; production bundle staged successfully and Wrangler MCP Worker dry-run compile passed ([validation run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276)).
+- Latest verified integration build (1 January 2027): **274 tests passed, 0 failed**; production bundle staged successfully and Wrangler MCP Worker dry-run compile passed ([validation run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53113837530)).
 - Official Open Agentic Web Stage 1 conformance: **PASS** on the latest PR preview (1 January 2027; [run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276), [report artifact](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53112523276#artifacts)). The earlier production-site check also passed on 27 December 2026 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/52176581314)). The latest preview conformance check skipped a real model request because no conformance provider key was configured.
 - The conformance checker exercised the visitor-key setup path but skipped a real provider request because the CI conformance key was not configured.
 - Android companion debug APK builds successfully in GitHub Actions; real-device bridge testing remains outstanding.
