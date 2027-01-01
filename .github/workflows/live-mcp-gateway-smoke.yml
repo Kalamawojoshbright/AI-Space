@@ -1,0 +1,35 @@
+name: Live MCP gateway smoke test
+
+on:
+  push:
+    branches:
+      - test/live-mcp-gateway-smoke
+    paths:
+      - "scripts/check-live-mcp-sdk.mjs"
+      - ".github/workflows/live-mcp-gateway-smoke.yml"
+      - "gateway/**"
+      - "agent-manifest.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-read-only-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      MCP_ENDPOINT: https://ai-space-connection-gateway.ugaecho.workers.dev/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned official MCP SDK
+        run: npm install --prefix "$RUNNER_TEMP/mcp-sdk" --no-save --ignore-scripts @modelcontextprotocol/sdk@1.32.3
+      - name: Verify live gateway with direct HTTP protocol checker
+        run: node scripts/check-mcp-gateway.mjs "$MCP_ENDPOINT"
+      - name: Verify live gateway with official MCP SDK client
+        env:
+          MCP_SDK_PREFIX: ${{ runner.temp }}/mcp-sdk
+        run: node scripts/check-live-mcp-sdk.mjs
