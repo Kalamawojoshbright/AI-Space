@@ -614,7 +614,9 @@ function renderTeamBoard() {
           status.textContent="Import failed: "+String(error?.message||error).slice(0,220);
         }
       });
-      handoff.append(summary,intro);\n      if(providerLink) handoff.append(providerLink);\n      handoff.append(copy,prompt,responseTemplate,responseLabel,response,validate,record,status);
+      handoff.append(summary,intro);
+      if(providerLink) handoff.append(providerLink);
+      handoff.append(copy,prompt,responseTemplate,responseLabel,response,validate,record,status);
       item.append(handoff);
     }
     tasks.append(item);
