@@ -26,6 +26,9 @@ test("Project Factory UI validates proposals before creating a local team room",
   assert.match(source, /validateProjectBlueprint\(blueprint\)/);
   assert.match(source, /createMissionTeamRoom\(activeProjectBlueprint\.teamPlan\)/);
   assert.match(source, /No external AI was contacted/);
+  assert.match(source, /Suggested AI: /);
+  assert.match(source, /not connected/);
+  assert.match(source, /suggested AI providers/);
   assert.match(source, /navigator\.clipboard\.writeText/);
 });
 
