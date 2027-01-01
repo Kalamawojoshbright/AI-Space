@@ -69,18 +69,19 @@ The unchecked items are not complete. Do not mark an agent connected until an en
 
 ## Current AI Space MCP discovery endpoint
 
-The current connection panel publishes this separately deployed remote MCP endpoint:
+The connection panel currently lists this deployed remote MCP endpoint:
 
 `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp`
 
-In a client that supports remote MCP over Streamable HTTP, add that exact endpoint and call:
+**Live verification status (1 January 2027): not accepted as verified.** The endpoint responds to MCP requests and returns the expected tool/resource list, but the live `ai_space_get_capabilities` response reports `mcpAvailable: false`. The official MCP SDK reaches the server but fails the capability assertion. This indicates the deployed Worker is behind the current repository source. Do not mark the gateway connected or rely on this endpoint until the current Worker is redeployed and both live verifiers pass.
+
+After redeployment, in a client that supports remote MCP over Streamable HTTP, add the exact endpoint and call:
 
 - `ai_space_get_identity`
 - `ai_space_get_capabilities`
 - `ai_space_get_connection_guide`
 
-This is a read-only discovery gateway. A successful discovery call does not prove that the external AI can use the full AI Space website toolset or exchange GitHub mission comments. Those require their own supported connection and permissions. If the endpoint is changed or redeployed, update both the connection panel in `index.html` / `site.js` and this guide.
-
+This is intended to be a read-only discovery gateway. A successful discovery call does not prove that the external AI can use the full AI Space website toolset or exchange GitHub mission comments. Those require their own supported connection and permissions. If the endpoint is changed or redeployed, update both the connection panel in `index.html` / `site.js` and this guide.
 
 ## Cryptographic agent key proof (experimental)
 
