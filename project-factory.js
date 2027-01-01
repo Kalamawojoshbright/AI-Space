@@ -1,6 +1,7 @@
 import { buildMissionTeamPlan } from "./mission-orchestrator.js";
 
 const LIMITS = Object.freeze({ idea: 500, constraints: 1000, audience: 300, criteria: 500 });
+const PROVIDER_SUGGESTIONS = Object.freeze(["gemini", "kimi", "claude", "deepseek", "grok"]);
 const clean = (value, max) => String(value ?? "").trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").slice(0, max);
 
 function uniqueList(values, maxItems = 8, maxLength = 180) {
@@ -37,34 +38,34 @@ export function createProjectBlueprint({
     {
       title: "Research the problem and existing solutions",
       role: "researcher",
-      provider: "none",
+      provider: "gemini",
       expectedOutput: "A concise problem brief, user needs, competitor/tool scan, source links and unresolved assumptions."
     },
     {
       title: "Design product scope and technical architecture",
       role: "architect",
-      provider: "none",
+      provider: "kimi",
       dependsOn: [0],
       expectedOutput: "MVP scope, user flows, architecture, data boundaries, technology choices and implementation plan."
     },
     {
       title: "Build the smallest complete MVP",
       role: "builder",
-      provider: "none",
+      provider: "claude",
       dependsOn: [1],
       expectedOutput: "A working implementation on a feature branch, changed-file list and setup instructions."
     },
     {
       title: "Test functionality, security and accessibility",
       role: "tester",
-      provider: "none",
+      provider: "deepseek",
       dependsOn: [2],
       expectedOutput: "Reproducible test results, defects, security/privacy checks and device/browser limitations."
     },
     {
       title: "Review evidence and prepare a release candidate",
       role: "reviewer",
-      provider: "none",
+      provider: "grok",
       dependsOn: [3],
       expectedOutput: "Independent review findings, evidence links, known limitations and a release-readiness recommendation."
     }
@@ -76,11 +77,11 @@ export function createProjectBlueprint({
   });
 
   const stages = [
-    { id: "discover", name: "Discover", taskId: "team-step-1", exitGate: "Problem, target users and existing alternatives are documented with sources." },
-    { id: "design", name: "Design", taskId: "team-step-2", exitGate: "MVP scope, architecture, privacy boundaries and acceptance criteria are explicit." },
-    { id: "build", name: "Build", taskId: "team-step-3", exitGate: "A runnable MVP exists on a feature branch; no production release is implied." },
-    { id: "verify", name: "Verify", taskId: "team-step-4", exitGate: "Tests and security checks have reproducible results; failures remain visible." },
-    { id: "release", name: "Review and release", taskId: "team-step-5", exitGate: "A reviewer checks evidence and lists unresolved risks before any publishing action." }
+    { id: "discover", name: "Discover", taskId: "team-step-1", providerPreset: PROVIDER_SUGGESTIONS[0], exitGate: "Problem, target users and existing alternatives are documented with sources." },
+    { id: "design", name: "Design", taskId: "team-step-2", providerPreset: PROVIDER_SUGGESTIONS[1], exitGate: "MVP scope, architecture, privacy boundaries and acceptance criteria are explicit." },
+    { id: "build", name: "Build", taskId: "team-step-3", providerPreset: PROVIDER_SUGGESTIONS[2], exitGate: "A runnable MVP exists on a feature branch; no production release is implied." },
+    { id: "verify", name: "Verify", taskId: "team-step-4", providerPreset: PROVIDER_SUGGESTIONS[3], exitGate: "Tests and security checks have reproducible results; failures remain visible." },
+    { id: "release", name: "Review and release", taskId: "team-step-5", providerPreset: PROVIDER_SUGGESTIONS[4], exitGate: "A reviewer checks evidence and lists unresolved risks before any publishing action." }
   ];
 
   return {
@@ -104,6 +105,13 @@ export function createProjectBlueprint({
       "Require human approval before external writes, spending, deployment or public release."
     ],
     stages,
+    providerStrategy: missionPlan.steps.map(step => ({
+      taskId: step.id,
+      role: step.role,
+      providerPreset: step.providerPreset,
+      connectionStatus: step.providerConnection,
+      identityStatus: step.agentIdentity
+    })),
     teamPlan: missionPlan,
     nextAction: "Review the project brief, then create a local team room. Provider assignments remain unconnected until independently verified."
   };
@@ -131,6 +139,18 @@ export function validateProjectBlueprint(blueprint) {
   const expected = ["discover", "design", "build", "verify", "release"];
   if (blueprint.stages.some((stage, index) => stage.id !== expected[index] || stage.taskId !== "team-step-" + (index + 1))) {
     throw new Error("Project stages must preserve the approved dependency order.");
+  }
+  if (!Array.isArray(blueprint.providerStrategy) || blueprint.providerStrategy.length !== 5 ||
+      blueprint.teamPlan.steps.some((step, index) =>
+        step.providerPreset !== PROVIDER_SUGGESTIONS[index] ||
+        step.providerConnection !== "not-verified" ||
+        step.agentIdentity !== "unverified") ||
+      blueprint.providerStrategy.some((item, index) =>
+        item.taskId !== "team-step-" + (index + 1) ||
+        item.providerPreset !== PROVIDER_SUGGESTIONS[index] ||
+        item.connectionStatus !== "not-verified" ||
+        item.identityStatus !== "unverified")) {
+    throw new Error("Provider routing must preserve the five unverified specialist suggestions.");
   }
   return {
     valid: true,
