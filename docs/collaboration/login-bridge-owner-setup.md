@@ -86,7 +86,7 @@ No model API key or paid model API is needed for this bridge. Cloudflare free qu
 
 ## Browser session integration note
 
-The Worker routes are implemented in source, but they are not live until the D1 binding and GitHub OAuth settings are configured and deployed. The current Pages site (`pages.dev`) and gateway (`workers.dev`) are different sites. The browser session cookie is therefore marked `SameSite=None; Secure` and the Pages frontend must use credentialed requests to `/auth/me` and `/auth/logout`. Some browsers or privacy settings may block third-party cookies. Before calling the browser login experience production-ready, test on Android Chrome and desktop browsers; if cookies are blocked, the next step is a same-origin proxy or a popup + origin-checked `postMessage` handoff. Do not weaken cookie flags or move bearer tokens into URLs/localStorage to work around this.
+The Worker routes are implemented in source, but they are not live until the D1 binding and GitHub OAuth settings are configured and deployed. The OAuth sign-in, consent and owner-management pages are served from the gateway origin itself, so their session and CSRF cookies are first-party during the top-level browser flow. The separate Pages frontend is on a different site; cross-origin fetches from Pages to `/auth/me` may be blocked by third-party cookie restrictions and are not required for the MCP OAuth redirect flow. Test the gateway management page on Android Chrome and desktop browsers before release. Do not weaken cookie flags or move bearer tokens into URLs/localStorage to work around browser restrictions.
 
 Available source routes after configuration:
 - `GET /auth/manage` — sign in and manage projects, sharing, connected assistants and proposed tasks.
@@ -97,7 +97,7 @@ Available source routes after configuration:
 - `POST /auth/projects/create` and `/auth/projects/share` — create private projects and explicitly share selected ones.
 - `POST /auth/tasks/approve` — approve a draft without executing it.
 
-The frontend must use `credentials: "include"` when calling the gateway from the Pages origin. The public discovery tools remain read-only. Once D1 is configured and the Worker is deployed, the same owner session powers the consent screen and `/auth/manage`; private MCP tools require a separate assistant-specific OAuth consent grant.
+The owner management page is hosted on the gateway origin. The public discovery tools remain read-only for anonymous clients. Once D1 is configured and the Worker is deployed, the same owner session powers the consent screen and `/auth/manage`; private MCP tools require a separate assistant-specific OAuth consent grant.
 
 
 ## OAuth endpoints implemented in the development branch
