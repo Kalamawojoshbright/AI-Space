@@ -151,3 +151,14 @@ export async function grantOAuthConsent(db, { ownerId, clientId, scopes, purpose
   `).bind(ownerId, clientId, JSON.stringify(normalizedScopes), purpose.trim(), now).run();
   return normalizedScopes;
 }
+
+export async function revokeOAuthAccessToken(db, token, clientId, now) {
+  if (!db?.prepare || typeof token !== "string" || token.length < 32 ||
+      token.length > 256 || !clientId || !Number.isSafeInteger(now)) return false;
+  const tokenHash = await hashOpaqueSecret(token);
+  await db.prepare(`
+    UPDATE oauth_access_tokens SET revoked_at = ?
+    WHERE token_hash = ? AND client_id = ? AND revoked_at IS NULL
+  `).bind(now, tokenHash, clientId).run();
+  return true;
+}
