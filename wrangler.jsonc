@@ -3,5 +3,6 @@
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
   "build": { "command": "bash scripts/build-site.sh" },
-  "assets": { "directory": "./_site" }
+  "assets": { "directory": "./_site" },
+  "previews": {}
 }
