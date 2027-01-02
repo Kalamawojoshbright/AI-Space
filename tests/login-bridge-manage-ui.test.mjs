@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 
 const worker=readFileSync(new URL("../gateway/worker.js",import.meta.url),"utf8");
 
-test("owner management page escapes untrusted project, client and task content",()=>{
+test("owner management page escapes untrusted project, client and task content",async()=>{
   const page=renderOwnerManagementPage({
     displayName:"<img src=x onerror=alert(1)>",
     csrf:"safe-csrf",
