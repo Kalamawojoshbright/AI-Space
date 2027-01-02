@@ -19,6 +19,9 @@ test("overview shows current evidence-backed build progress without stale deploy
   assert.match(html, /Cloudflare Worker build/);
   assert.match(html, /Cloudflare Pages and Workers Builds checks on 2 January 2027/);
   assert.match(html, /Real external AI connection/);
+  assert.match(html, /First verified Claude mission/);
+  assert.match(html, /Start Claude mission test/);
+  assert.match(html, /aispace-first-claude-20270102/);
   assert.match(html, /LIVE · VERIFIED/);
   assert.match(html, /Direct HTTP verification and the official MCP SDK interoperability check passed/);
   assert.match(html, /Official competition conformance/);
