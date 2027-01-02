@@ -9,7 +9,7 @@ test("private workspace tools require a configured D1 store and explicit scopes"
   assert.match(worker,/ai_space_get_my_workspace_summary[\s\S]*?requiredScope:"workspace:read"/);
   assert.match(worker,/ai_space_list_my_tasks[\s\S]*?requiredScope:"workspace:read"/);
   assert.match(worker,/ai_space_propose_task[\s\S]*?requiredScope:"tasks:propose"/);
-  assert.match(worker,/tools:env\?\.LOGIN_BRIDGE_DB\?/);
+  assert.match(worker,/tools:status\.privateToolsAvailable\?/);
 });
 
 test("private tool calls accept only an Authorization bearer token bound to the MCP resource",()=>{
