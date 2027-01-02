@@ -27,7 +27,7 @@ AI Space is a first-person agentic AI for the Open Agentic Web. It understands g
 - **Local memory and learning:** keeps inspection reports, task-match evidence and partner-call outcomes in browser storage, with independent retention toggles, export and clear controls. Visitors can also explicitly teach AI Space reusable project rules, preferences and corrections; these user-authored notes are stored locally and are included in the model context when AI Space consults the local learning summary; they are never automatically sent to partner agents. Partner history stores only outcome metadata—not requests, responses or keys. Local summaries show recurring task matches, observed partner outcomes and private task-interest signals without assigning trust scores or claiming global demand. When the assistant consults that summary, the aggregate is sent to the visitor's selected model provider for the current turn; it is not automatically sent to partner sites.
 - **Bring your own model:** visitors choose their model provider and credentials in the Open Agentic Web runtime.
 
-## Linked security specialist: Agent Customs
+## Zero-budget development\n\nSee the [zero-budget build guide](docs/zero-budget-build.md) for the no-paid-API workflow, what the built-in demonstration mode proves, and how to test real free-tier providers without risking charges.\n\n## Linked security specialist: Agent Customs
 
 AI Space links to the Agent Customs network:
 
