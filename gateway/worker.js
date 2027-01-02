@@ -131,7 +131,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
       const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
       const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
       const headers=new Headers({
-        location:(result.returnPath.startsWith("/oauth/") ? new URL(result.returnPath,requestUrl.origin) : new URL(result.returnPath,site)).href,
+        location:(result.returnPath.startsWith("/oauth/") ? new URL(result.returnPath,url.origin) : new URL(result.returnPath,site)).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
         ...corsHeaders
