@@ -63,6 +63,8 @@ export async function handleOAuthRequest(request,env) {
       authorization_endpoint:origin+"/oauth/authorize",
       token_endpoint:origin+"/oauth/token",
       registration_endpoint:origin+"/oauth/register",
+      resource_parameter_supported:true,
+      authorization_response_iss_parameter_supported:true,
       response_types_supported:["code"],
       response_modes_supported:["query"],
       grant_types_supported:["authorization_code"],
