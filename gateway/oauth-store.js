@@ -166,8 +166,8 @@ export async function revokeOAuthAccessToken(db, token, clientId, now) {
   return true;
 }
 
-export async function listOwnerOAuthConnections(db, ownerId) {
-  if (!db?.prepare || !ownerId) throw new TypeError("An authenticated owner and D1 binding are required.");
+export async function listOwnerOAuthConnections(db, ownerId, now = Math.floor(Date.now()/1000)) {
+  if (!db?.prepare || !ownerId || !Number.isSafeInteger(now)) throw new TypeError("An authenticated owner, D1 binding and valid time are required.");
   const result = await db.prepare(`
     SELECT c.client_id, c.client_name, c.client_uri, g.scopes_json, g.granted_at
     FROM oauth_consents AS g
@@ -176,7 +176,7 @@ export async function listOwnerOAuthConnections(db, ownerId) {
       AND (g.expires_at IS NULL OR g.expires_at > ?)
     ORDER BY g.granted_at DESC
     LIMIT 100
-  `).bind(ownerId, Math.floor(Date.now()/1000)).all();
+  `).bind(ownerId, now).all();
   return (result?.results || []).map(row => {
     let scopes=[];
     try { scopes=normalizeRequestedScopes(JSON.parse(row.scopes_json)); } catch {}
