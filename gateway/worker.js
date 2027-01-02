@@ -258,7 +258,7 @@ export default {
         return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,{...headers,"mcp-protocol-version":PROTOCOL_VERSION});
       }
       if (body.method==="ping") return json(rpc(id,{}),200,headers);
-      if (body.method==="tools/list") return json(rpc(id,{tools:env?.LOGIN_BRIDGE_DB?[...tools,...privateTools]:tools}),200,headers);
+      if (body.method==="tools/list") return json(rpc(id,{tools:env?.LOGIN_BRIDGE_DB?[...tools,...privateTools.map(({requiredScope,...tool})=>tool)]:tools}),200,headers);
       if (body.method==="prompts/list") return json(rpc(id,{prompts}),200,headers);
       if (body.method==="prompts/get") {
         if (body.params?.name!=="collaborate_with_ai_space") return json(error(id,-32602,"Unknown prompt"),400,headers);
