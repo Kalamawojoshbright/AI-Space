@@ -65,6 +65,7 @@ function validateAuthorizationParams(params,client,resource) {
   let scopes;
   try { scopes=normalizeRequestedScopes(params.get("scope")||"workspace:read tools:read"); }
   catch { return null; }
+  if(scopes.includes("offline_access") && !client.grantTypes.includes("refresh_token")) return null;
   return {redirectUri,state,challenge,scopes,resource:requestedResource};
 }
 function oauthError(error,description,status=400,headers={}) {
@@ -200,7 +201,7 @@ export async function handleOAuthRequest(request,env) {
     if(form.get("grant_type")==="refresh_token") {
       const client=await findOAuthClient(db,form.get("client_id")||"");
       const requestedResource=form.get("resource")||"";
-      if(!client || !isAllowedResource(requestedResource,resource)) return oauthError("invalid_grant","The refresh token is invalid or expired.");
+      if(!client || !client.grantTypes.includes("refresh_token") || !isAllowedResource(requestedResource,resource)) return oauthError("invalid_grant","The refresh token is invalid or expired.");
       const nextAccessToken=generateOpaqueSecret();
       const nextRefreshToken=generateOpaqueSecret();
       const rotated=await rotateRefreshToken(db,{
@@ -242,7 +243,7 @@ export async function handleOAuthRequest(request,env) {
     const now=Math.floor(Date.now()/1000);
     const stored=await storeAccessToken(db,{token:accessToken,ownerId:redeemed.owner_id,clientId:redeemed.client_id,scopes,resource:redeemed.resource,now,ttlSeconds:ACCESS_TOKEN_TTL});
     let refreshToken;
-    if(scopes.includes("offline_access")) {
+    if(scopes.includes("offline_access") && client.grantTypes.includes("refresh_token")) {
       refreshToken=generateOpaqueSecret();
       await storeRefreshToken(db,{
         token:refreshToken,
