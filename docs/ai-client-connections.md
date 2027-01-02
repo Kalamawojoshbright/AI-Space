@@ -51,14 +51,14 @@ Claude's cloud connects to the endpoint, even when you use Claude Desktop or mob
 
 ## Authenticated AI Space workspace connection
 
-The development branch now contains an OAuth 2.1 Authorization Code + PKCE Login Bridge. It is **not live in production yet**: the owner must create the free D1 database, apply the migration, configure the GitHub OAuth App and deploy the Worker.
+The development branch now contains an OAuth 2.1 Authorization Code + PKCE Login Bridge with rotating refresh tokens and reuse detection. Claude's documentation says it requests `offline_access` when the authorization server lists it in `scopes_supported`; the bridge now advertises and supports this scope. It is **not live in production yet**: the owner must create the free D1 database, apply the migration, configure the GitHub OAuth App and deploy the Worker.
 
 After that release gate is complete, a supported remote MCP client will be able to:
 
 1. Register as a public OAuth client using its exact callback URL.
 2. Open AI Space's authorization page and sign in with the owner's GitHub account.
 3. Show the requested scopes for approval; the owner can deny or revoke the connection.
-4. Receive a short-lived bearer token bound to the AI Space MCP resource.
+4. Receive a 15-minute bearer token bound to the AI Space MCP resource and a rotating 30-day refresh token when `offline_access` is approved.
 5. Call private workspace tools only within the approved scopes.
 
 The initial private tools are:
@@ -66,6 +66,8 @@ The initial private tools are:
 - `ai_space_get_my_workspace_summary` — reads only projects the owner marked **shared with connected assistants**.
 - `ai_space_list_my_tasks` — reads tasks in those shared projects.
 - `ai_space_propose_task` — creates a draft; it remains proposed until the owner approves it in `/auth/manage`. Approval does not execute the task.
+
+In Claude's OAuth client selector, choose **Register automatically (DCR)**. Do not choose Claude's published identity (CIMD) yet; the current bridge implements DCR. Claude connects to the MCP endpoint from Anthropic's cloud infrastructure, so it must remain publicly reachable. See [Claude's official custom connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 The owner management page at `https://ai-space-connection-gateway.ugaecho.workers.dev/auth/manage` lets the owner create private projects, selectively share them, review proposals and revoke assistants. Projects start private. No model API key is required for this OAuth connection: Claude continues using the owner's existing Claude account and plan. Internet data and the provider's normal usage limits still apply.
 
