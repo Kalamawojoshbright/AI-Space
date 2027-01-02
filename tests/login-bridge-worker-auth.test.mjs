@@ -27,7 +27,7 @@ test("browser sessions are HttpOnly and use explicit credentialed CORS",()=>{
 test("private workspace tools are gated by D1, bearer tokens, owner scope and sharing state",()=>{
   assert.match(worker,/const tools=\[/);
   assert.match(worker,/const privateTools=\[/);
-  assert.match(worker,/env\?\.LOGIN_BRIDGE_DB\?\[\.\.\.tools,\.\.\.privateTools\]:tools/);
+  assert.match(worker,/privateTools\.map\(\(\{requiredScope,\.\.\.tool\}\)=>tool\)/);
   assert.match(worker,/findActiveAccessToken\(env\.LOGIN_BRIDGE_DB,bearer\[1\],endpoint/);
   assert.match(worker,/principal\.scopes\.includes\(privateTool\.requiredScope\)/);
   assert.match(worker,/visibility='shared_with_connected_agents'/);
