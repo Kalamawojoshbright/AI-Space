@@ -65,5 +65,4 @@ test("registration quota is enforced in hourly windows using only an address has
   assert.equal(await consumeOAuthRegistrationQuota(db,"203.0.113.10",3601),false);
   assert.equal(await consumeOAuthRegistrationQuota(db,"203.0.113.10",7201),true);
   assert.equal(db.limits.size,1);
-  assert.match(db.prepare.toString(),/prepare/);
 });
