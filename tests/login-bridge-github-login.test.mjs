@@ -42,24 +42,24 @@ test("login start stores only hashed state and blocks external return redirects"
 
 test("callback consumes state once, establishes owner and stores only session hash",async()=>{
   const db=fakeDb();
-  const start=await startGitHubLogin(db,{clientId:"client-id",callbackUrl:"https://gateway.example/cb",returnPath:"/workspace",now:100});
+  const start=await startGitHubLogin(db,{clientId:"client-id",callbackUrl:"https://gateway.example/auth/github/callback",returnPath:"/workspace",now:100});
   const state=new URL(start.authorizationUrl).searchParams.get("state");
   const calls=[];
   const fetchImpl=async(url,options)=>{calls.push({url,options});return url.includes("access_token")?new Response(JSON.stringify({access_token:"github-secret"}),{status:200}):new Response(JSON.stringify({id:12345,login:"test-user"}),{status:200});};
-  const result=await completeGitHubLogin(db,{state,code:"oauth-code",clientId:"client-id",clientSecret:"not-persisted",callbackUrl:"https://gateway.example/cb",now:110,fetchImpl});
+  const result=await completeGitHubLogin(db,{state,code:"oauth-code",clientId:"client-id",clientSecret:"not-persisted",callbackUrl:"https://gateway.example/auth/github/callback",now:110,fetchImpl});
   assert.equal(result.displayName,"test-user");
   assert.equal(result.returnPath,"/workspace");
   assert.equal(db.owners.size,1);
   assert.equal([...db.sessions.keys()][0].includes(result.sessionToken),false);
   assert.equal(calls.length,2);
-  await assert.rejects(()=>completeGitHubLogin(db,{state,code:"again",clientId:"client-id",clientSecret:"x",callbackUrl:"https://gateway.example/cb",now:111,fetchImpl}),/invalid, expired or already used/);
+  await assert.rejects(()=>completeGitHubLogin(db,{state,code:"again",clientId:"client-id",clientSecret:"x",callbackUrl:"https://gateway.example/auth/github/callback",now:111,fetchImpl}),/invalid, expired or already used/);
 });
 
 test("owner session lookup and revocation use the stored token hash",async()=>{
   const db=fakeDb();
-  const start=await startGitHubLogin(db,{clientId:"client-id",callbackUrl:"https://gateway.example/cb",now:100});
+  const start=await startGitHubLogin(db,{clientId:"client-id",callbackUrl:"https://gateway.example/auth/github/callback",now:100});
   const state=new URL(start.authorizationUrl).searchParams.get("state");
-  const result=await completeGitHubLogin(db,{state,code:"oauth-code",clientId:"client-id",clientSecret:"x",callbackUrl:"https://gateway.example/cb",now:110,fetchImpl:async url=>url.includes("access_token")?new Response(JSON.stringify({access_token:"x"})):new Response(JSON.stringify({id:1,login:"owner"}))});
+  const result=await completeGitHubLogin(db,{state,code:"oauth-code",clientId:"client-id",clientSecret:"x",callbackUrl:"https://gateway.example/auth/github/callback",now:110,fetchImpl:async url=>url.includes("access_token")?new Response(JSON.stringify({access_token:"x"})):new Response(JSON.stringify({id:1,login:"owner"}))});
   assert.ok(await findOwnerSession(db,result.sessionToken,111));
   assert.equal(await revokeOwnerSession(db,result.sessionToken,112),true);
   assert.equal(await findOwnerSession(db,result.sessionToken,113),null);
@@ -70,4 +70,9 @@ test("GitHub login module does not persist provider token or client secret",()=>
   assert.match(source,/authorization: `Bearer \$\{tokenData\.access_token\}`/);
   assert.doesNotMatch(source,/INSERT INTO[^;]*(access_token|client_secret)/i);
   assert.match(source,/consumed_at IS NULL AND expires_at > \?/);
+});
+
+test("GitHub OAuth accepts only the fixed HTTPS callback route",async()=>{
+  await assert.rejects(()=>startGitHubLogin(fakeDb(),{clientId:"id",callbackUrl:"http://gateway.example/auth/github/callback",now:1}),/configuration or D1 binding/);
+  await assert.rejects(()=>startGitHubLogin(fakeDb(),{clientId:"id",callbackUrl:"https://gateway.example/other",now:1}),/configuration or D1 binding/);
 });
