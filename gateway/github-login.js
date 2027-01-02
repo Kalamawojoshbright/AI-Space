@@ -80,7 +80,7 @@ export async function completeGitHubLogin(db, {
   }
 
   const subject = String(user.id);
-  const ownerId = generateOpaqueSecret(24);
+  const ownerId = generateOpaqueSecret();
   await db.prepare(`
     INSERT OR IGNORE INTO aispace_owners
       (owner_id, identity_issuer, identity_subject, display_name, created_at)
