@@ -57,3 +57,4 @@ This is a protocol, composer, validated reader and bounded reply-polling tool. A
 ## Connecting more AI agents
 
 See [Universal agent connections](multi-agent-connection.md) for the distinction between model-provider BYOK, remote MCP, GitHub mission messaging and owner-mediated relay. It covers Claude, Gemini, DeepSeek, Kimi and Grok, including what is and is not verified.
+\n\n## Authenticated Login Bridge\n\nThe next-stage design for assistants to sign in to AI Space using remote MCP OAuth, receive only owner-approved scopes, and read selected workspace data is documented in [AI Space Login Bridge design](login-bridge-design.md). This is separate from the provider's own model subscription: the assistant runs on its own account and AI Space never borrows browser cookies or provider session tokens. The public gateway remains read-only until the OAuth and tenant-isolation release gates are implemented and tested.\n
