@@ -114,7 +114,7 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const originalFetch=globalThis.fetch;
     const readyEnv={LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret",AI_SPACE_SITE_URL:"https://site.example"};
     globalThis.fetch=async(input,init)=>{
-      const target=new URL(typeof input==="string"?input:input.url);
+      const target=new URL(input instanceof Request?input.url:String(input));
       if(target.origin==="https://gateway.example") return gateway.fetch(new Request(target,init),readyEnv);
       if(target.origin==="https://site.example" && target.pathname==="/agent-manifest.json") {
         return Response.json({networks:[{description:"AI Space test network"}],actions:{agentTools:["ai_space_get_identity"]}});
