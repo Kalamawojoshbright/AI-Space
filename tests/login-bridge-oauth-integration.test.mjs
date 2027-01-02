@@ -92,6 +92,23 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     assert.equal((await healthResponse.json()).loginBridge.privateToolsAvailable,true);
     const unconfiguredHealth=await gateway.fetch(new Request("https://gateway.example/health"),{LOGIN_BRIDGE_DB:d1});
     assert.equal((await unconfiguredHealth.json()).loginBridge.privateToolsAvailable,false);
+    const readyToolsResponse=await gateway.fetch(new Request("https://gateway.example/mcp",{
+      method:"POST",
+      headers:{"content-type":"application/json",accept:"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"},
+      body:JSON.stringify({jsonrpc:"2.0",id:9,method:"tools/list",params:{}})
+    }),{LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret"});
+    const readyTools=(await readyToolsResponse.json()).result.tools;
+    assert.deepEqual(readyTools.map(tool=>tool.name),[
+      "ai_space_get_identity","ai_space_get_capabilities","ai_space_get_network","ai_space_get_connection_guide",
+      "ai_space_get_my_workspace_summary","ai_space_list_my_tasks","ai_space_propose_task"
+    ]);
+    assert.equal(readyTools.some(tool=>Object.hasOwn(tool,"requiredScope")),false);
+    const notReadyToolsResponse=await gateway.fetch(new Request("https://gateway.example/mcp",{
+      method:"POST",
+      headers:{"content-type":"application/json",accept:"application/json, text/event-stream","mcp-protocol-version":"2025-11-25"},
+      body:JSON.stringify({jsonrpc:"2.0",id:10,method:"tools/list",params:{}})
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal((await notReadyToolsResponse.json()).result.tools.length,4);
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
