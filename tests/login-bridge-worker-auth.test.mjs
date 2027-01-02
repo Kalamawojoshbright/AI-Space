@@ -41,3 +41,15 @@ test("owners can inspect and revoke only their own connected clients",()=>{
   assert.match(worker,/revokeClientAccess\(db,session\.ownerId,clientId,now\)/);
   assert.doesNotMatch(worker,/revokeClientAccess\(db,form\.get\(["']owner_id/);
 });
+
+test("OAuth discovery and authorization routes are wired into the Worker",()=>{
+  assert.match(worker,/handleOAuthRequest\(request,env\)/);
+  assert.match(worker,/requestUrl\.pathname\.startsWith\("\/\.well-known\/"\)/);
+  assert.match(worker,/requestUrl\.pathname\.startsWith\("\/oauth\/"\)/);
+});
+
+test("GitHub callback redirects OAuth clients to the gateway origin without an undefined variable",()=>{
+  const handler=worker.slice(worker.indexOf("async function handleBrowserAuth"),worker.indexOf("export default"));
+  assert.match(handler,/new URL\(result\.returnPath,url\.origin\)/);
+  assert.doesNotMatch(handler,/requestUrl\.origin/);
+});
