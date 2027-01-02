@@ -1,3 +1,4 @@
+import { listOwnerOAuthConnections, revokeClientAccess } from "./oauth-store.js";
 import { handleOAuthRequest } from "./oauth-server.js";
 import { registerPublicOAuthClient, consumeOAuthRegistrationQuota } from "./oauth-clients.js";
 import { startGitHubLogin, completeGitHubLogin, findOwnerSession, revokeOwnerSession } from "./github-login.js";
@@ -146,6 +147,26 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
     return session ? json({authenticated:true,displayName:session.displayName,expiresAt:session.expiresAt},200,corsHeaders) :
       json({authenticated:false},401,corsHeaders);
+  }
+  if (url.pathname==="/auth/connections" && request.method==="GET") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    const connections=await listOwnerOAuthConnections(db,session.ownerId);
+    return json({connections},200,corsHeaders);
+  }
+  if (url.pathname==="/auth/connections/revoke" && request.method==="POST") {
+    if ((request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded") {
+      return json({error:"Use an HTML form submission to revoke a connection."},415,corsHeaders);
+    }
+    const length=Number(request.headers.get("content-length")||0);
+    if (length>4096) return json({error:"Revocation request is too large."},413,corsHeaders);
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    const form=new URLSearchParams(await request.text());
+    const clientId=form.get("client_id")||"";
+    if (!clientId || clientId.length>128) return json({error:"A valid client ID is required."},400,corsHeaders);
+    await revokeClientAccess(db,session.ownerId,clientId,now);
+    return json({success:true},200,corsHeaders);
   }
   if (url.pathname==="/auth/logout" && request.method==="POST") {
     await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
