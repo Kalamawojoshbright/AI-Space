@@ -35,3 +35,9 @@ test("migration stores only hashes for login state and browser sessions",()=>{
   assert.match(migration,/CREATE TABLE IF NOT EXISTS owner_sessions \([\s\S]*?session_hash TEXT PRIMARY KEY/);
   assert.match(migration,/FOREIGN KEY \(owner_id\) REFERENCES aispace_owners\(owner_id\)/);
 });
+
+test("owners can inspect and revoke only their own connected clients",()=>{
+  assert.match(worker,/listOwnerOAuthConnections\(db,session\.ownerId,now\)/);
+  assert.match(worker,/revokeClientAccess\(db,session\.ownerId,clientId,now\)/);
+  assert.doesNotMatch(worker,/revokeClientAccess\(db,form\.get\(["']owner_id/);
+});
