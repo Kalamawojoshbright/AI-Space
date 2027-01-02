@@ -341,16 +341,17 @@ export default {
           data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery"};
         } else if (name==="ai_space_get_capabilities") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
-          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery",limitations:["Public discovery tools are available without sign-in.","Private workspace tools require an owner-approved OAuth token.","The gateway does not access provider passwords, API keys or private chats."]};
+          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery",limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway.","Private workspace tools require an owner-approved OAuth token and are available only when the Login Bridge database is configured."]};
         } else if (name==="ai_space_get_connection_guide") {
           data={
             endpoint,
             protocol:"MCP Streamable HTTP",
-            authentication:"Public discovery is open. Private workspace tools require OAuth 2.1 authorization-code flow with PKCE and explicit owner consent.",
+            authentication:"No AI Space API key is required for this public read-only discovery gateway.",
+            privateAuthentication:"Private workspace tools require OAuth 2.1 authorization-code flow with PKCE and explicit owner consent.",
             setup:"Add this endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. The client may open a browser sign-in and consent flow when a private tool is called.",
             exposedTools:(env?.LOGIN_BRIDGE_DB?[...tools,...privateTools]:tools).map(t=>t.name),
             providerGuide:base+"/docs/ai-client-connections.md",
-            limitations:["Public discovery is read-only.","Private workspace tools are only available after the owner signs in and grants the required scope.","No provider API key or subscription is borrowed or bypassed."]
+            limitations:["This endpoint is public and read-only for discovery.","It does not connect to or control the caller's model.","It does not expose private AI Space sessions, browser data, local memory, GitHub credentials or user accounts.","A pasted URL in a chat app without MCP or website-tool support is not a live connection.","Private workspace tools require owner sign-in and scope consent.","No provider API key or subscription is borrowed or bypassed."]
           };
         } else if (name==="ai_space_get_network") {
           data=await readPublicAsset(base,"ai_space.network.json",MAX_NETWORK);
