@@ -184,8 +184,14 @@ export async function handleOAuthRequest(request,env) {
     const client=await findOAuthClient(db,form.get("client_id")||"");
     if(client && form.get("token")) {
       const now=Math.floor(Date.now()/1000);
-      if(form.get("token_type_hint")==="refresh_token") await revokeOAuthRefreshToken(db,form.get("token"),client.clientId,now);
-      else await revokeOAuthAccessToken(db,form.get("token"),client.clientId,now);
+      const token=form.get("token");
+      if(form.get("token_type_hint")==="refresh_token") {
+        const revoked=await revokeOAuthRefreshToken(db,token,client.clientId,now);
+        if(!revoked) await revokeOAuthAccessToken(db,token,client.clientId,now);
+      } else {
+        const revoked=await revokeOAuthAccessToken(db,token,client.clientId,now);
+        if(!revoked) await revokeOAuthRefreshToken(db,token,client.clientId,now);
+      }
     }
     return new Response(null,{status:200,headers:{"cache-control":"no-store","pragma":"no-cache"}});
   }
