@@ -94,7 +94,7 @@ class TestInUseLine {
   static testNoKeyAndMock() {
     assert.equal(InUseLine.text(TestInUseLine.setup({ key: "" })), "In use: no key yet");
     assert.equal(InUseLine.text(TestInUseLine.setup({ key: "demo" })), "In use: no key yet");
-    assert.equal(InUseLine.text(TestInUseLine.setup({ mock: true })), "In use: the demo mock, no real model");
+    assert.equal(InUseLine.text(TestInUseLine.setup({ mock: true })), "In use: zero-cost demo simulation, no model/API call");
   }
 
   /**

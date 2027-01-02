@@ -97,6 +97,8 @@ jobs:
           node-version: 22
       - name: Build and validate the production bundle
         run: bash scripts/build-site.sh
+      - name: Compile root Wrangler static-assets configuration without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/ai-space-wrangler-dry-run"
       - name: Compile the public MCP Worker without deploying
         run: npx --yes wrangler@4 deploy --dry-run --config gateway/wrangler.toml
       - name: Syntax-check live MCP SDK verifier
@@ -128,6 +130,19 @@ jobs:
           path: _site/
           include-hidden-files: true
           retention-days: 7
+
+  test-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run complete unit and integration suite
+        run: node --test tests/*.test.mjs
 
   preview-conformance:
     if: github.event_name == 'pull_request'
@@ -171,6 +186,8 @@ jobs:
           echo "Cloudflare Pages preview was not reachable after five minutes." >&2
           exit 1
       - name: Run official Open Agentic Web conformance check on the preview
+        env:
+          CONFORMANCE_OTARI_API_KEY: ${{ secrets.CONFORMANCE_OTARI_API_KEY }}
         run: |
           set -o pipefail
           node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-preview-report.json

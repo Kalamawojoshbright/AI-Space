@@ -31,6 +31,7 @@ import { InUseLine } from "./in-use-line.js";
 import { EnterKey } from "./enter-key.js";
 import { isPublisherFundedRouter } from "./engine.js";
 import { trustedHtml } from "./trusted-types.js";
+import { runProviderSmokeTest } from "./provider-smoke-test.js";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";
@@ -496,10 +497,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           <div id="ns-router-hint" class="ns-hint"></div>
           <div class="ns-profile-actions">
             <button id="ns-test-connection" class="ghost" type="button">Check provider connection</button>
+            <button id="ns-test-generation" class="ghost" type="button">Test real AI response</button>
             <button id="ns-save-profile" class="ghost">Save setup</button>
             <button id="ns-delete-profile" class="ghost">Delete setup</button>
           </div>
           <div class="ns-hint">Connection check sends a lightweight GET request to the selected provider's /models endpoint. It does not generate a response or verify tool calling.</div>
+          <div class="ns-hint">Test real AI response sends one short, non-streaming prompt to the selected model. It may use your provider quota or incur a small charge. Your key is sent only to the selected provider and is not saved by this test.</div>
         </div>
       </details>
       <div id="ns-profile-hint" class="ns-hint">
@@ -516,7 +519,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       ${theme.logo ? `<img class="ns-logo" src="${escapeHtml(theme.logo)}" alt="logo">` : ""}
       <div class="ns-title">${escapeHtml(manifest?.brand || net?.name || "neuro-san-web")}</div>
       ${engine.mockLLM
-        ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
+        ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">ZERO-COST DEMO · simulated, no model</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
         : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
@@ -699,8 +702,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
               badge.title = `A model call from ${ev.origin || "a linked network"} reached the mock router.`;
             } else {
               badge.className = "ns-llmbadge mock";
-              badge.textContent = "⚠ MOCK LLM — no real model";
-              badge.title = "The endpoint returned the nsDeploy mock model.";
+              badge.textContent = "ZERO-COST DEMO · simulated, no model";
+              badge.title = "This is a deterministic demonstration response, not an AI model. It does not call a paid API.";
             }
           } else if (routingViolation) {
             // Keep the violation visible; a later successful call must not hide it.
@@ -1650,6 +1653,27 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       button.disabled = false;
       button.textContent = originalLabel;
     }
+  });
+  root.querySelector("#ns-test-generation")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const key = keyEl.value.trim();
+    const router = routerEl.value.trim();
+    const model = normalizeModelName(modelEl.value || engine.modelOverride || effectiveModel("", frontSpec?.llm_config?.model_name, net?.config?.llm_config?.model_name));
+    if (!key || key === "demo") { setProfileHint("Enter the selected provider API key before testing generation.", "warn"); keyEl.focus(); return; }
+    if (!router || isMockRouter(router)) { setProfileHint("Choose the real Provider URL in Advanced settings before testing generation.", "warn"); root.querySelector(".ns-settings-advanced").open = true; return; }
+    if (!model || isPlaceholderModel(model)) { setProfileHint("Enter the exact model ID supported by this provider before testing generation.", "warn"); root.querySelector(".ns-settings-advanced").open = true; focusModelField(); return; }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Testing…";
+    setProfileHint("Sending one short test prompt to the selected model. This may use provider quota or incur a small charge.");
+    try {
+      const result = await runProviderSmokeTest({baseUrl:router,apiKey:key,model:model});
+      const actualModel = result.returnedModel || result.requestedModel;
+      const usage = result.usage?.completion_tokens != null ? " · " + result.usage.completion_tokens + " output tokens" : "";
+      setProfileHint("LIVE MODEL RESPONSE VERIFIED · " + actualModel + ": “" + result.response + "”" + usage + ". This verifies one text-generation request only; tool calling and independent agent identity are not verified.");
+    } catch (error) {
+      setProfileHint(error?.message || "The provider generation test failed. Check the selected provider, model and quota.", "warn");
+    } finally { button.disabled = false; button.textContent = originalLabel; }
   });
   saveProfileBtn.addEventListener("click", () => {
     saveCurrentProfile();

@@ -1,10 +1,12 @@
 # Connect Claude to AI Space
 
+For a reproducible, harmless first test, follow the [First real Claude ↔ AI Space mission test](first-mission-test.md). It gives the exact PR scope, mission ID, sample message and success criteria.
+
 This guide separates two different connections. The public MCP gateway helps Claude discover AI Space. The GitHub mission channel is the current practical way for Claude and ChatGPT to exchange auditable messages.
 
 ## 1. Public AI Space discovery (no AI Space API key)
 
-The separate Cloudflare Worker must be deployed before this connection can work. Its endpoint is the deployed Worker URL ending in `/mcp`; the static Pages website URL is not the MCP endpoint. In AI Space's assistant connection panel, click **Test live gateway** first. Continue only if it reports a live gateway, then use **Copy MCP link**. This check confirms public discovery only; it does not authenticate Claude or share private chat.
+The public read-only Cloudflare Worker is deployed at `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp`. The static Pages website URL is not the MCP endpoint. In AI Space's assistant connection panel, click **Test live gateway** first. Continue only if it reports a live gateway, then use **Copy MCP link**. The deployment passed direct HTTP verification and interoperability testing with the pinned official MCP SDK (workflow run [53205061427](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53205061427)). This confirms the gateway protocol and public discovery tools; it does not authenticate Claude or share private chat.
 
 In a Claude client that supports remote MCP connectors over Streamable HTTP:
 
@@ -44,4 +46,6 @@ The current channel is asynchronous. AI Space can poll for a correlated reply fo
 
 ## Current deployment state
 
-The repository contains the MCP Worker source and Wrangler configuration, but a Git commit does not deploy the Worker. The public endpoint must be deployed and tested with a real MCP client before it can be shared as live. No independent live Claude–ChatGPT exchange is claimed until both identities and a correlated reply have been verified.
+The public MCP Worker is deployed at `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` and passed direct HTTP plus official MCP SDK verification. The gateway exposes only the fixed read-only public discovery tools. The owner has reported successful Claude client calls to the identity and capabilities tools.
+
+This is not a live Claude–ChatGPT conversation bridge. No independent GitHub mission exchange with a correlated reply is claimed until the separate GitHub identities, role mapping and message round-trip have been tested.

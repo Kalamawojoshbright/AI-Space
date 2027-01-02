@@ -28,11 +28,6 @@ node --check browser-extension/bridge.js
 node --check scripts/watch-directory.mjs
 node --check scripts/check-mcp-gateway.mjs
 node --check skills/agentify-website/runtime/mcp.js
-node --test tests/*.test.mjs
-
-PARTNER_NETWORK_URL="https://montbaga.github.io/agent-customs/agent_customs"
-node skills/agentify-website/scripts/check_partner.mjs "$PARTNER_NETWORK_URL" --origin https://ai-space-6xp.pages.dev
-
 node skills/agentify-website/scripts/build_network.mjs ai_space.hocon \
   --manifest agent-manifest.json \
   --runtime skills/agentify-website/runtime

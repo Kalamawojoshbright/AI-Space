@@ -237,11 +237,11 @@ $("#test-ai-space-mcp")?.addEventListener("click", async event => {
   let outcome = "error";
   button.disabled = true;
   button.textContent = "Testing…";
-  if (connectStatus) connectStatus.textContent = "Checking the public read-only MCP gateway…";
+  if (connectStatus) connectStatus.textContent = "Checking the MCP gateway and its access boundaries…";
   try {
     const result = await verifyAiSpaceGateway(endpoint);
     outcome = "success";
-    if (connectStatus) connectStatus.textContent = "Gateway is live. " + result.toolCount + " read-only tools advertised; identity and capability limits confirmed using MCP " + result.protocol + ". This does not connect another AI or expose private chat.";
+    if (connectStatus) { const accessSummary = result.privateWorkspaceToolsAvailable ? "Public discovery is read-only; owner-authorized workspace tools are advertised." : "Only public read-only discovery tools are advertised."; connectStatus.textContent = "Gateway is live. " + result.toolCount + " tools verified using MCP " + result.protocol + ". " + accessSummary + " This check does not connect another AI or expose private chat."; }
   } catch (error) {
     if (connectStatus) connectStatus.textContent = "Gateway not verified: " + String(error?.message || error).slice(0,180) + " Check that the Worker is deployed, the URL is correct and this site origin is allowed.";
   } finally {

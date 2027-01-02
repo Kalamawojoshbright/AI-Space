@@ -11,11 +11,10 @@ This checklist separates code readiness from live-service and external-client pr
 
 ## 2. Deploy the public MCP gateway
 
-- [ ] Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets. Do not paste either secret into chat, source files or workflow inputs.
-- [ ] Run **Actions → Deploy AI Space public MCP gateway** and type **DEPLOY**.
-- [ ] Copy the exact Worker URL from the deployment log and append /mcp.
-- [ ] Run **Actions → Verify AI Space public MCP gateway**, paste that exact HTTPS endpoint and type **VERIFY**.
-- [ ] Open the AI Space website, paste the same endpoint into the assistant connection panel and press **Test live gateway**.
+- [x] Deploy the public MCP Worker using the manually gated workflow.
+- [x] Verify the deployed HTTPS Worker endpoint with the direct HTTP verifier.
+- [x] Verify interoperability using the pinned official MCP SDK (workflow run [53205061427](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53205061427)).
+- [ ] Open the current deployed AI Space website on Android Chrome, paste the same endpoint into the assistant connection panel and press **Test live gateway**.
 
 A successful gateway check proves public MCP negotiation, published discovery tools and the declared read-only boundary. It does not prove an external AI provider is connected or authenticated.
 
@@ -46,4 +45,4 @@ A successful gateway check proves public MCP negotiation, published discovery to
 
 ## Current boundary
 
-The public discovery gateway is designed to be read-only. Private browser state, private chat and GitHub write access are not exposed through it. The GitHub mission channel is a separate, approval-gated collaboration path. Until the deployment and external-client checks above pass, describe those steps as pending rather than completed.
+The public discovery gateway is deployed and protocol-verified, but remains read-only. Private browser state, private chat and GitHub write access are not exposed through it. The owner has reported Claude calls to public discovery tools; a correlated mission exchange through the separate approval-gated GitHub channel remains unverified.

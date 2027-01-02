@@ -29,7 +29,7 @@ export class InUseLine {
    * :return: The text, starting with "In use:".
    */
   static text(setup) {
-    if (setup.mock) return "In use: the demo mock, no real model";
+    if (setup.mock) return "In use: zero-cost demo simulation, no model/API call";
     // A publisher-funded router is paid for by the site, so there is no key to show.
     if (setup.publisherFunded) {
       return `In use: ${InUseLine.modelLabel(setup.model, setup.siteModel)} · paid for by this site, no key needed`;
