@@ -59,3 +59,20 @@ Available source routes after configuration:
 - `POST /auth/logout` — revoke the current session and clear its cookie.
 
 The frontend must use `credentials: "include"` when calling the gateway from the Pages origin. The current public MCP tools remain read-only; these browser sessions do not yet authorize private MCP workspace tools.
+
+
+## OAuth endpoints implemented in the development branch
+
+The Worker source now includes these OAuth routes, but none is active on production until the D1 binding and GitHub OAuth configuration are installed and the Worker is deployed:
+
+- `GET /.well-known/oauth-protected-resource/mcp` — protected MCP resource metadata.
+- `GET /.well-known/oauth-authorization-server` — authorization server metadata.
+- `POST /oauth/register` — public-client registration with an hourly per-address limit.
+- `GET /oauth/authorize` — owner sign-in and human-readable scope consent.
+- `POST /oauth/authorize/decision` — approve or deny the requested scopes.
+- `POST /oauth/token` — one-time authorization-code + PKCE exchange for a 15-minute, resource-bound opaque bearer token.
+- `POST /oauth/revoke` — revoke a client-bound access token.
+- `GET /auth/connections` — list the signed-in owner's connected clients.
+- `POST /auth/connections/revoke` — revoke a client's consent and tokens, with an audit event.
+
+The public MCP tool list remains read-only. The current token flow does not yet expose private workspace tools or authorize actions against GitHub. A valid token is not proof that a private tool has been implemented.
