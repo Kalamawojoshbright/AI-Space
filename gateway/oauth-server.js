@@ -1,14 +1,15 @@
 import { generateOpaqueSecret, normalizeRequestedScopes, validateRedirectUri, isAllowedResource } from "./oauth-security.js";
 import { startGitHubLogin, findOwnerSession } from "./github-login.js";
 import { findOAuthClient } from "./oauth-clients.js";
-import { grantOAuthConsent, storeAuthorizationCode, redeemAuthorizationCode, storeAccessToken, revokeOAuthAccessToken } from "./oauth-store.js";
+import { grantOAuthConsent, storeAuthorizationCode, redeemAuthorizationCode, storeAccessToken, revokeOAuthAccessToken, storeRefreshToken, rotateRefreshToken, revokeOAuthRefreshToken } from "./oauth-store.js";
 
 const ACCESS_TOKEN_TTL = 900;
 const SCOPE_LABELS = {
   "workspace:read": "Read project summaries explicitly shared with this assistant",
   "tasks:propose": "Propose draft tasks (not execute them)",
   "tools:read": "Discover AI Space tools and their schemas",
-  "tools:execute": "Use allowlisted read-only tools"
+  "tools:execute": "Use allowlisted read-only tools",
+  "offline_access": "Keep this assistant signed in using rotating refresh tokens"
 };
 
 function json(data,status=200,headers={}) {
@@ -87,7 +88,7 @@ export async function handleOAuthRequest(request,env) {
       authorization_response_iss_parameter_supported:true,
       response_types_supported:["code"],
       response_modes_supported:["query"],
-      grant_types_supported:["authorization_code"],
+      grant_types_supported:["authorization_code","refresh_token"],
       code_challenge_methods_supported:["S256"],
       token_endpoint_auth_methods_supported:["none"],
       scopes_supported:Object.keys(SCOPE_LABELS),
@@ -180,7 +181,11 @@ export async function handleOAuthRequest(request,env) {
     try { form=new URLSearchParams(await readLimitedText(request,8192)); }
     catch { return oauthError("invalid_request","Could not read revocation request."); }
     const client=await findOAuthClient(db,form.get("client_id")||"");
-    if(client && form.get("token")) await revokeOAuthAccessToken(db,form.get("token"),client.clientId,Math.floor(Date.now()/1000));
+    if(client && form.get("token")) {
+      const now=Math.floor(Date.now()/1000);
+      if(form.get("token_type_hint")==="refresh_token") await revokeOAuthRefreshToken(db,form.get("token"),client.clientId,now);
+      else await revokeOAuthAccessToken(db,form.get("token"),client.clientId,now);
+    }
     return new Response(null,{status:200,headers:{"cache-control":"no-store","pragma":"no-cache"}});
   }
 
@@ -192,7 +197,31 @@ export async function handleOAuthRequest(request,env) {
     let form;
     try { form=new URLSearchParams(await readLimitedText(request,8192)); }
     catch { return oauthError("invalid_request","Could not read token request."); }
-    if(form.get("grant_type")!=="authorization_code") return oauthError("unsupported_grant_type","Only authorization_code is supported.");
+    if(form.get("grant_type")==="refresh_token") {
+      const client=await findOAuthClient(db,form.get("client_id")||"");
+      const requestedResource=form.get("resource")||"";
+      if(!client || !isAllowedResource(requestedResource,resource)) return oauthError("invalid_grant","The refresh token is invalid or expired.");
+      const nextAccessToken=generateOpaqueSecret();
+      const nextRefreshToken=generateOpaqueSecret();
+      const rotated=await rotateRefreshToken(db,{
+        token:form.get("refresh_token")||"",
+        newAccessToken:nextAccessToken,
+        newRefreshToken:nextRefreshToken,
+        clientId:client.clientId,
+        resource:requestedResource,
+        now:Math.floor(Date.now()/1000)
+      });
+      if(!rotated) return oauthError("invalid_grant","The refresh token is invalid, expired, revoked or already used.");
+      const now=Math.floor(Date.now()/1000);
+      return json({
+        access_token:nextAccessToken,
+        refresh_token:nextRefreshToken,
+        token_type:"Bearer",
+        expires_in:Math.max(0,rotated.accessExpiresAt-now),
+        scope:rotated.scopes.join(" ")
+      });
+    }
+    if(form.get("grant_type")!=="authorization_code") return oauthError("unsupported_grant_type","Only authorization_code and refresh_token are supported.");
     const client=await findOAuthClient(db,form.get("client_id")||"");
     const redirectUri=form.get("redirect_uri")||"";
     const requestedResource=form.get("resource")||"";
@@ -212,8 +241,22 @@ export async function handleOAuthRequest(request,env) {
     const accessToken=generateOpaqueSecret();
     const now=Math.floor(Date.now()/1000);
     const stored=await storeAccessToken(db,{token:accessToken,ownerId:redeemed.owner_id,clientId:redeemed.client_id,scopes,resource:redeemed.resource,now,ttlSeconds:ACCESS_TOKEN_TTL});
+    let refreshToken;
+    if(scopes.includes("offline_access")) {
+      refreshToken=generateOpaqueSecret();
+      await storeRefreshToken(db,{
+        token:refreshToken,
+        familyId:generateOpaqueSecret(),
+        ownerId:redeemed.owner_id,
+        clientId:redeemed.client_id,
+        scopes,
+        resource:redeemed.resource,
+        now
+      });
+    }
     return json({
       access_token:accessToken,
+      ...(refreshToken?{refresh_token:refreshToken}:{}),
       token_type:"Bearer",
       expires_in:Math.max(0,stored.expiresAt-now),
       scope:scopes.join(" ")
