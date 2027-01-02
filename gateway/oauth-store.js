@@ -51,6 +51,38 @@ export async function redeemAuthorizationCode(db, input) {
   `).bind(now, codeHash, clientId, redirectUri, resource, now).first() || null;
 }
 
+export async function storeAccessToken(db, input) {
+  if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
+  const { token, ownerId, clientId, scopes, resource, now, ttlSeconds = 900 } = input || {};
+  if (!token || !ownerId || !clientId || !resource || !Number.isSafeInteger(now) ||
+      !Number.isSafeInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 3600) {
+    throw new TypeError("Access-token fields are incomplete or invalid.");
+  }
+  const normalizedScopes = normalizeRequestedScopes(scopes);
+  const consent = await db.prepare(`
+    SELECT scopes_json FROM oauth_consents
+    WHERE owner_id = ? AND client_id = ? AND revoked_at IS NULL
+      AND (expires_at IS NULL OR expires_at > ?)
+    LIMIT 1
+  `).bind(ownerId, clientId, now).first();
+  if (!consent) throw new Error("No active owner consent exists for this client.");
+  let grantedScopes;
+  try { grantedScopes = normalizeRequestedScopes(JSON.parse(consent.scopes_json)); }
+  catch { throw new Error("The stored consent record is invalid."); }
+  if (!normalizedScopes.every(scope => grantedScopes.includes(scope))) {
+    throw new Error("Requested token scopes exceed the owner's active consent.");
+  }
+  const tokenHash = await hashOpaqueSecret(token);
+  const expiresAt = now + ttlSeconds;
+  await db.prepare(`
+    INSERT INTO oauth_access_tokens
+      (token_hash, client_id, owner_id, scopes_json, resource, issued_at, expires_at, revoked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+  `).bind(tokenHash, clientId, ownerId, JSON.stringify(normalizedScopes),
+    resource, now, expiresAt).run();
+  return { expiresAt };
+}
+
 export async function findActiveAccessToken(db, token, resource, now) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
   if (!token || !resource || !Number.isSafeInteger(now)) return null;
