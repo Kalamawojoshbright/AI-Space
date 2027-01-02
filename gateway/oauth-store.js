@@ -5,7 +5,7 @@ import { generateOpaqueSecret, hashOpaqueSecret, normalizeRequestedScopes, verif
 export async function storeAuthorizationCode(db, input) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
   const { code, clientId, ownerId, redirectUri, codeChallenge, scopes, resource, now, ttlSeconds = 120 } = input || {};
-  if (!code || !clientId || !ownerId || !redirectUri || !codeChallenge || !resource ||
+  if (typeof code!=="string" || code.length<32 || code.length>256 || !clientId || !ownerId || !redirectUri || !codeChallenge || !resource ||
       !Number.isSafeInteger(now) || !Number.isSafeInteger(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 300) {
     throw new TypeError("Authorization-code fields are incomplete or invalid.");
   }
@@ -25,7 +25,7 @@ export async function storeAuthorizationCode(db, input) {
 export async function redeemAuthorizationCode(db, input) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
   const { code, clientId, redirectUri, resource, codeVerifier, now } = input || {};
-  if (!code || !clientId || !redirectUri || !resource || !codeVerifier || !Number.isSafeInteger(now)) {
+  if (typeof code!=="string" || code.length<32 || code.length>256 || !clientId || !redirectUri || !resource || !codeVerifier || !Number.isSafeInteger(now)) {
     throw new TypeError("Authorization-code redemption fields are incomplete.");
   }
   const codeHash = await hashOpaqueSecret(code);
@@ -85,7 +85,7 @@ export async function storeAccessToken(db, input) {
 
 export async function findActiveAccessToken(db, token, resource, now) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
-  if (!token || !resource || !Number.isSafeInteger(now)) return null;
+  if (typeof token!=="string" || token.length<32 || token.length>256 || !resource || !Number.isSafeInteger(now)) return null;
   const tokenHash = await hashOpaqueSecret(token);
   const row = await db.prepare(`
     SELECT t.owner_id, t.client_id, t.scopes_json, t.resource, t.expires_at,
@@ -188,7 +188,7 @@ export async function listOwnerOAuthConnections(db, ownerId, now = Math.floor(Da
 }
 
 export async function storeRefreshToken(db, { token, familyId, ownerId, clientId, scopes, resource, now, ttlSeconds = 2592000 }) {
-  if (!db?.prepare || !token || !familyId || !ownerId || !clientId || !resource ||
+  if (!db?.prepare || typeof token!=="string" || token.length<32 || token.length>256 || !familyId || !ownerId || !clientId || !resource ||
       !Number.isSafeInteger(now) || !Number.isSafeInteger(ttlSeconds) || ttlSeconds < 3600 || ttlSeconds > 7776000) {
     throw new TypeError("Refresh-token fields are incomplete or invalid.");
   }
@@ -218,7 +218,10 @@ export async function rotateRefreshToken(db, {
   token,newAccessToken,newRefreshToken,clientId,resource,now,
   accessTtlSeconds=900,refreshTtlSeconds=2592000
 }) {
-  if(!db?.prepare || !token || !newAccessToken || !newRefreshToken || !clientId || !resource || !Number.isSafeInteger(now)) {
+  if(!db?.prepare || typeof token!=="string" || token.length<32 || token.length>256 ||
+     typeof newAccessToken!=="string" || newAccessToken.length<32 || newAccessToken.length>256 ||
+     typeof newRefreshToken!=="string" || newRefreshToken.length<32 || newRefreshToken.length>256 ||
+     !clientId || !resource || !Number.isSafeInteger(now)) {
     throw new TypeError("Refresh-token rotation fields are incomplete.");
   }
   const oldHash=await hashOpaqueSecret(token);
