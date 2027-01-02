@@ -43,6 +43,7 @@ function createD1() {
 }
 
 async function mcpCall(env,toolName,args={},token="") {
+  const testEnv={GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret",...env};
   const headers={
     "content-type":"application/json",
     accept:"application/json, text/event-stream",
@@ -52,7 +53,7 @@ async function mcpCall(env,toolName,args={},token="") {
   return gateway.fetch(new Request("https://gateway.example/mcp",{
     method:"POST",headers,
     body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:toolName,arguments:args}})
-  }),env);
+  }),testEnv);
 }
 
 test("GitHub owner session → OAuth consent → PKCE token → private MCP tools → revocation",async()=>{
@@ -79,11 +80,18 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
         response_types:["code"],
         token_endpoint_auth_method:"none"
       })
-    }),{LOGIN_BRIDGE_DB:d1});
+    }),{LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret"});
     assert.equal(registrationResponse.status,201);
     const registration=await registrationResponse.json();
     const clientId=registration.client_id;
     assert.match(clientId,/^[A-Za-z0-9_-]{43}$/);
+    const healthResponse=await gateway.fetch(new Request("https://gateway.example/health"),{
+      LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret"
+    });
+    assert.equal(healthResponse.status,200);
+    assert.equal((await healthResponse.json()).loginBridge.privateToolsAvailable,true);
+    const unconfiguredHealth=await gateway.fetch(new Request("https://gateway.example/health"),{LOGIN_BRIDGE_DB:d1});
+    assert.equal((await unconfiguredHealth.json()).loginBridge.privateToolsAvailable,false);
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
@@ -186,7 +194,7 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
       method:"POST",
       headers:{"content-type":"application/json",accept:"application/json, text/event-stream","mcp-protocol-version":"2025-11-25",authorization:"Bearer "+tokenData.access_token},
       body:JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"ai_space_get_my_workspace_summary",arguments:{}}})
-    }),{LOGIN_BRIDGE_DB:d1});
+    }),{LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret"});
     assert.equal(wrongAudience.status,401);
     assert.equal(await findActiveAccessToken(d1,tokenData.access_token,resource,tokenData.expires_in+now+1),null);
     const privateProjectProposal=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_propose_task",{title:"Wrong project",project_id:privateProject},tokenData.access_token);
