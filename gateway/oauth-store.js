@@ -183,3 +183,115 @@ export async function listOwnerOAuthConnections(db, ownerId, now = Math.floor(Da
     return {clientId:row.client_id,clientName:row.client_name,clientUri:row.client_uri,scopes,grantedAt:row.granted_at};
   });
 }
+
+export async function storeRefreshToken(db, { token, familyId, ownerId, clientId, scopes, resource, now, ttlSeconds = 2592000 }) {
+  if (!db?.prepare || !token || !familyId || !ownerId || !clientId || !resource ||
+      !Number.isSafeInteger(now) || !Number.isSafeInteger(ttlSeconds) || ttlSeconds < 3600 || ttlSeconds > 7776000) {
+    throw new TypeError("Refresh-token fields are incomplete or invalid.");
+  }
+  const normalizedScopes=normalizeRequestedScopes(scopes);
+  if (!normalizedScopes.includes("offline_access")) throw new Error("offline_access consent is required for refresh tokens.");
+  const consent=await db.prepare(\`
+    SELECT scopes_json FROM oauth_consents
+    WHERE owner_id=? AND client_id=? AND revoked_at IS NULL
+      AND (expires_at IS NULL OR expires_at>?) LIMIT 1
+  \`).bind(ownerId,clientId,now).first();
+  if(!consent) throw new Error("No active owner consent exists for this client.");
+  let grantedScopes;
+  try { grantedScopes=normalizeRequestedScopes(JSON.parse(consent.scopes_json)); }
+  catch { throw new Error("The stored consent record is invalid."); }
+  if(!normalizedScopes.every(scope=>grantedScopes.includes(scope))) throw new Error("Refresh-token scopes exceed owner consent.");
+  const tokenHash=await hashOpaqueSecret(token);
+  const expiresAt=now+ttlSeconds;
+  await db.prepare(\`
+    INSERT INTO oauth_refresh_tokens
+      (token_hash,family_id,client_id,owner_id,scopes_json,resource,issued_at,expires_at,revoked_at,replaced_by_hash,reuse_detected_at)
+    VALUES (?,?,?,?,?,?,?,?,NULL,NULL,NULL)
+  \`).bind(tokenHash,familyId,clientId,ownerId,JSON.stringify(normalizedScopes),resource,now,expiresAt).run();
+  return {expiresAt};
+}
+
+export async function rotateRefreshToken(db, {
+  token,newAccessToken,newRefreshToken,clientId,resource,now,
+  accessTtlSeconds=900,refreshTtlSeconds=2592000
+}) {
+  if(!db?.prepare || !token || !newAccessToken || !newRefreshToken || !clientId || !resource || !Number.isSafeInteger(now)) {
+    throw new TypeError("Refresh-token rotation fields are incomplete.");
+  }
+  const oldHash=await hashOpaqueSecret(token);
+  const old=await db.prepare(\`
+    SELECT token_hash,family_id,client_id,owner_id,scopes_json,resource,expires_at,revoked_at,replaced_by_hash,reuse_detected_at
+    FROM oauth_refresh_tokens
+    WHERE token_hash=? AND client_id=? AND resource=? LIMIT 1
+  \`).bind(oldHash,clientId,resource).first();
+  if(!old) return null;
+  if(old.replaced_by_hash) {
+    if(!old.reuse_detected_at) {
+      await db.batch([
+        db.prepare(\`UPDATE oauth_refresh_tokens
+          SET revoked_at=COALESCE(revoked_at,?),reuse_detected_at=?
+          WHERE family_id=? AND owner_id=? AND client_id=?\`)
+          .bind(now,now,old.family_id,old.owner_id,old.client_id),
+        db.prepare(\`UPDATE oauth_access_tokens SET revoked_at=COALESCE(revoked_at,?)
+          WHERE owner_id=? AND client_id=?\`)
+          .bind(now,old.owner_id,old.client_id),
+        db.prepare(\`INSERT INTO oauth_audit_events
+          (event_id,owner_id,client_id,event_type,details_json,created_at)
+          VALUES (?,?,?,'refresh_token_reuse_detected','{}',?)\`)
+          .bind(generateOpaqueSecret(),old.owner_id,old.client_id,now)
+      ]);
+    }
+    return null;
+  }
+  if(old.revoked_at || old.expires_at<=now) return null;
+  let scopes;
+  try { scopes=normalizeRequestedScopes(JSON.parse(old.scopes_json)); }
+  catch { return null; }
+  if(!scopes.includes("offline_access")) return null;
+  const consent=await db.prepare(\`
+    SELECT scopes_json FROM oauth_consents
+    WHERE owner_id=? AND client_id=? AND revoked_at IS NULL
+      AND (expires_at IS NULL OR expires_at>?) LIMIT 1
+  \`).bind(old.owner_id,old.client_id,now).first();
+  if(!consent) return null;
+  let consentScopes;
+  try { consentScopes=normalizeRequestedScopes(JSON.parse(consent.scopes_json)); }
+  catch { return null; }
+  if(!scopes.every(scope=>consentScopes.includes(scope))) return null;
+
+  const accessHash=await hashOpaqueSecret(newAccessToken);
+  const newRefreshHash=await hashOpaqueSecret(newRefreshToken);
+  const accessExpiresAt=now+accessTtlSeconds;
+  const refreshExpiresAt=now+refreshTtlSeconds;
+  const results=await db.batch([
+    db.prepare(\`UPDATE oauth_refresh_tokens
+      SET revoked_at=?,replaced_by_hash=?
+      WHERE token_hash=? AND client_id=? AND resource=?
+        AND revoked_at IS NULL AND replaced_by_hash IS NULL AND expires_at>?\`)
+      .bind(now,newRefreshHash,oldHash,clientId,resource,now),
+    db.prepare(\`INSERT INTO oauth_access_tokens
+      (token_hash,client_id,owner_id,scopes_json,resource,issued_at,expires_at,revoked_at)
+      SELECT ?,client_id,owner_id,scopes_json,resource,?,?,NULL
+      FROM oauth_refresh_tokens
+      WHERE token_hash=? AND replaced_by_hash=? AND revoked_at=?\`)
+      .bind(accessHash,now,accessExpiresAt,oldHash,newRefreshHash,now),
+    db.prepare(\`INSERT INTO oauth_refresh_tokens
+      (token_hash,family_id,client_id,owner_id,scopes_json,resource,issued_at,expires_at,revoked_at,replaced_by_hash,reuse_detected_at)
+      SELECT ?,family_id,client_id,owner_id,scopes_json,resource,?,?,NULL,NULL,NULL
+      FROM oauth_refresh_tokens
+      WHERE token_hash=? AND replaced_by_hash=? AND revoked_at=?\`)
+      .bind(newRefreshHash,now,refreshExpiresAt,oldHash,newRefreshHash,now)
+  ]);
+  if(!results?.[0]?.meta?.changes || !results?.[1]?.meta?.changes || !results?.[2]?.meta?.changes) return null;
+  return {scopes,accessExpiresAt,refreshExpiresAt};
+}
+
+export async function revokeOAuthRefreshToken(db, token, clientId, now) {
+  if(!db?.prepare || typeof token!=="string" || token.length<32 || token.length>256 || !clientId || !Number.isSafeInteger(now)) return false;
+  const tokenHash=await hashOpaqueSecret(token);
+  await db.prepare(\`
+    UPDATE oauth_refresh_tokens SET revoked_at=?
+    WHERE token_hash=? AND client_id=? AND revoked_at IS NULL
+  \`).bind(now,tokenHash,clientId).run();
+  return true;
+}
