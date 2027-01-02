@@ -47,8 +47,8 @@ function validateAuthorizationParams(params,client,resource) {
   catch { return null; }
   return {redirectUri,state,challenge,scopes,resource:requestedResource};
 }
-function oauthError(error,description,status=400) {
-  return json({error,error_description:description},status);
+function oauthError(error,description,status=400,headers={}) {
+  return json({error,error_description:description},status,headers);
 }
 
 export async function handleOAuthRequest(request,env) {
