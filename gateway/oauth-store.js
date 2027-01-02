@@ -290,11 +290,24 @@ export async function rotateRefreshToken(db, {
 }
 
 export async function revokeOAuthRefreshToken(db, token, clientId, now) {
-  if(!db?.prepare || typeof token!=="string" || token.length<32 || token.length>256 || !clientId || !Number.isSafeInteger(now)) return false;
+  if(!db?.prepare || !db?.batch || typeof token!=="string" || token.length<32 || token.length>256 || !clientId || !Number.isSafeInteger(now)) return false;
   const tokenHash=await hashOpaqueSecret(token);
-  await db.prepare(`
-    UPDATE oauth_refresh_tokens SET revoked_at=?
-    WHERE token_hash=? AND client_id=? AND revoked_at IS NULL
-  `).bind(now,tokenHash,clientId).run();
+  const row=await db.prepare(`
+    SELECT family_id,owner_id FROM oauth_refresh_tokens
+    WHERE token_hash=? AND client_id=? LIMIT 1
+  `).bind(tokenHash,clientId).first();
+  if(!row) return true;
+  await db.batch([
+    db.prepare(`UPDATE oauth_refresh_tokens SET revoked_at=COALESCE(revoked_at,?)
+      WHERE family_id=? AND owner_id=? AND client_id=?`)
+      .bind(now,row.family_id,row.owner_id,clientId),
+    db.prepare(`UPDATE oauth_access_tokens SET revoked_at=COALESCE(revoked_at,?)
+      WHERE owner_id=? AND client_id=?`)
+      .bind(now,row.owner_id,clientId),
+    db.prepare(`INSERT INTO oauth_audit_events
+      (event_id,owner_id,client_id,event_type,details_json,created_at)
+      VALUES (?,?,?,'refresh_token_revoked','{}',?)`)
+      .bind(generateOpaqueSecret(),row.owner_id,clientId,now)
+  ]);
   return true;
 }
