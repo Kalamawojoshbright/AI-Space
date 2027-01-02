@@ -1,3 +1,5 @@
+import { findActiveAccessToken } from "./oauth-store.js";
+import { generateOpaqueSecret } from "./oauth-security.js";
 import { listOwnerOAuthConnections, revokeClientAccess } from "./oauth-store.js";
 import { handleOAuthRequest } from "./oauth-server.js";
 import { registerPublicOAuthClient, consumeOAuthRegistrationQuota } from "./oauth-clients.js";
@@ -67,7 +69,8 @@ function cors(origin) {
   return {
     "access-control-allow-origin": origin || "*",
     "access-control-allow-methods":"POST, OPTIONS",
-    "access-control-allow-headers":"content-type, accept, mcp-protocol-version, mcp-method, mcp-name",
+    "access-control-allow-headers":"authorization, content-type, accept, mcp-protocol-version, mcp-method, mcp-name",
+    "access-control-expose-headers":"WWW-Authenticate, MCP-Protocol-Version",
     "access-control-allow-credentials":"true",
     "access-control-max-age":"86400",
     "vary":"Origin"
@@ -86,6 +89,11 @@ const tools=[
   {name:"ai_space_get_capabilities",description:"Get the published capabilities and explicit limitations of AI Space. Published capabilities are not proof of successful execution.",inputSchema:{type:"object",properties:{},additionalProperties:false}},
   {name:"ai_space_get_network",description:"Read the public AI Space agent network definition. This returns network data; it does not execute the network or expose a visitor's private workspace.",inputSchema:{type:"object",properties:{},additionalProperties:false}},
   {name:"ai_space_get_connection_guide",description:"Get safe, provider-neutral instructions for connecting an MCP-capable AI assistant to the public AI Space discovery gateway. This does not connect the caller or grant private access.",inputSchema:{type:"object",properties:{},additionalProperties:false}}
+];
+const privateTools=[
+  {name:"ai_space_get_my_workspace_summary",description:"Read only project summaries that the owner explicitly shared with connected assistants. Requires workspace:read consent.",inputSchema:{type:"object",properties:{},additionalProperties:false},requiredScope:"workspace:read"},
+  {name:"ai_space_list_my_tasks",description:"List tasks only inside projects the owner explicitly shared with connected assistants. Requires workspace:read consent.",inputSchema:{type:"object",properties:{},additionalProperties:false},requiredScope:"workspace:read"},
+  {name:"ai_space_propose_task",description:"Create a draft task in the owner's AI Space workspace. It remains proposed and is never executed automatically. Requires tasks:propose consent.",inputSchema:{type:"object",properties:{title:{type:"string",minLength:1,maxLength:200},description:{type:"string",maxLength:12000},project_id:{type:"string",maxLength:128}},required:["title"],additionalProperties:false},requiredScope:"tasks:propose"}
 ];
 const prompts=[{name:"collaborate_with_ai_space",description:"Learn what AI Space can share and how to collaborate through its public MCP discovery gateway.",arguments:[]}];
 
@@ -250,7 +258,7 @@ export default {
         return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,{...headers,"mcp-protocol-version":PROTOCOL_VERSION});
       }
       if (body.method==="ping") return json(rpc(id,{}),200,headers);
-      if (body.method==="tools/list") return json(rpc(id,{tools}),200,headers);
+      if (body.method==="tools/list") return json(rpc(id,{tools:env?.LOGIN_BRIDGE_DB?[...tools,...privateTools]:tools}),200,headers);
       if (body.method==="prompts/list") return json(rpc(id,{prompts}),200,headers);
       if (body.method==="prompts/get") {
         if (body.params?.name!=="collaborate_with_ai_space") return json(error(id,-32602,"Unknown prompt"),400,headers);
@@ -298,31 +306,77 @@ export default {
         if (!params || typeof params!=="object" || Array.isArray(params) || typeof params.name!=="string") {
           return json(error(id,-32602,"tools/call requires a tool name and object arguments."),400,headers);
         }
+        const name=params.name;
         const args=params.arguments ?? {};
-        if (!args || typeof args!=="object" || Array.isArray(args) || Object.keys(args).length!==0) {
+        if (!args || typeof args!=="object" || Array.isArray(args)) {
+          return json(error(id,-32602,"Tool arguments must be an object."),400,headers);
+        }
+        const privateTool=env?.LOGIN_BRIDGE_DB?privateTools.find(t=>t.name===name):null;
+        const publicTool=tools.some(t=>t.name===name);
+        if (!publicTool && !privateTool) return json(error(id,-32602,"Unknown tool"),400,headers);
+        let principal=null;
+        if (privateTool) {
+          const authorization=request.headers.get("authorization")||"";
+          const bearer=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(authorization);
+          const metadataUrl=new URL("/.well-known/oauth-protected-resource/mcp",request.url).href;
+          if (!bearer) {
+            return json({error:"authentication_required"},401,{...headers,"www-authenticate":'Bearer resource_metadata="'+metadataUrl+'", scope="'+privateTool.requiredScope+'"'});
+          }
+          principal=await findActiveAccessToken(env.LOGIN_BRIDGE_DB,bearer[1],endpoint,Math.floor(Date.now()/1000));
+          if (!principal) {
+            return json({error:"invalid_token"},401,{...headers,"www-authenticate":'Bearer error="invalid_token", resource_metadata="'+metadataUrl+'", scope="'+privateTool.requiredScope+'"'});
+          }
+          if (!principal.scopes.includes(privateTool.requiredScope)) {
+            return json({error:"insufficient_scope"},403,{...headers,"www-authenticate":'Bearer error="insufficient_scope", scope="'+privateTool.requiredScope+'"'});
+          }
+          const allowedArgs=privateTool.name==="ai_space_propose_task"?new Set(["title","description","project_id"]):new Set();
+          if (Object.keys(args).some(key=>!allowedArgs.has(key))) return json(error(id,-32602,"Unexpected tool argument."),400,headers);
+        } else if (Object.keys(args).length!==0) {
           return json(error(id,-32602,"This public discovery tool accepts no arguments."),400,headers);
         }
-        const name=params.name;
-        if (!tools.some(t=>t.name===name)) return json(error(id,-32602,"Unknown tool"),400,headers);
+
         let data;
         if (name==="ai_space_get_identity") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
           data={name:"AI Space",description:manifest.networks?.[0]?.description || "An agentic AI workspace.",website:base,manifestUrl:base+"/agent-manifest.json",networkUrl:base+"/ai_space.network.json",mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery"};
         } else if (name==="ai_space_get_capabilities") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
-          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery",limitations:["This gateway exposes public discovery data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway."]};
+          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:"public-read-only-discovery",limitations:["Public discovery tools are available without sign-in.","Private workspace tools require an owner-approved OAuth token.","The gateway does not access provider passwords, API keys or private chats."]};
         } else if (name==="ai_space_get_connection_guide") {
           data={
             endpoint,
             protocol:"MCP Streamable HTTP",
-            authentication:"No AI Space API key is required for this public read-only discovery gateway.",
-            setup:"Add the endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. The AI client may require its own sign-in or connector approval.",
-            exposedTools:tools.map(t=>t.name),
+            authentication:"Public discovery is open. Private workspace tools require OAuth 2.1 authorization-code flow with PKCE and explicit owner consent.",
+            setup:"Add this endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. The client may open a browser sign-in and consent flow when a private tool is called.",
+            exposedTools:(env?.LOGIN_BRIDGE_DB?[...tools,...privateTools]:tools).map(t=>t.name),
             providerGuide:base+"/docs/ai-client-connections.md",
-            limitations:["This endpoint is public and read-only.","It does not connect to or control the caller's model.","It does not expose private AI Space sessions, browser data, local memory, GitHub credentials or user accounts.","A pasted URL in a chat app without MCP or website-tool support is not a live connection.","Authenticated pairing is required before private or state-changing collaboration can be offered."]
+            limitations:["Public discovery is read-only.","Private workspace tools are only available after the owner signs in and grants the required scope.","No provider API key or subscription is borrowed or bypassed."]
           };
-        } else {
+        } else if (name==="ai_space_get_network") {
           data=await readPublicAsset(base,"ai_space.network.json",MAX_NETWORK);
+        } else if (name==="ai_space_get_my_workspace_summary") {
+          const projects=await env.LOGIN_BRIDGE_DB.prepare("SELECT project_id,title,summary,updated_at\nFROM workspace_projects\nWHERE owner_id=? AND visibility='shared_with_connected_agents'\nORDER BY updated_at DESC LIMIT 50").bind(principal.ownerId).all();
+          const tasks=await env.LOGIN_BRIDGE_DB.prepare("SELECT task_id,project_id,title,status,updated_at\nFROM workspace_tasks\nWHERE owner_id=? AND project_id IN (\n  SELECT project_id FROM workspace_projects\n  WHERE owner_id=? AND visibility='shared_with_connected_agents'\n)\nORDER BY updated_at DESC LIMIT 100").bind(principal.ownerId,principal.ownerId).all();
+          data={projects:projects.results||[],tasks:tasks.results||[],sharingRule:"Only projects explicitly marked shared_with_connected_agents are included."};
+        } else if (name==="ai_space_list_my_tasks") {
+          const tasks=await env.LOGIN_BRIDGE_DB.prepare("SELECT t.task_id,t.project_id,t.title,t.description,t.status,t.created_at,t.updated_at\nFROM workspace_tasks AS t\nJOIN workspace_projects AS p ON p.project_id=t.project_id AND p.owner_id=t.owner_id\nWHERE t.owner_id=? AND p.visibility='shared_with_connected_agents'\nORDER BY t.updated_at DESC LIMIT 100").bind(principal.ownerId).all();
+          data={tasks:tasks.results||[]};
+        } else if (name==="ai_space_propose_task") {
+          const title=typeof args.title==="string"?args.title.trim():"";
+          const description=args.description===undefined?"":args.description;
+          const projectId=args.project_id===undefined?null:args.project_id;
+          if (!title || title.length>200 || typeof description!=="string" || description.length>12000 ||
+              (projectId!==null && (typeof projectId!=="string" || !projectId || projectId.length>128))) {
+            return json(error(id,-32602,"Task title, description or project ID is invalid."),400,headers);
+          }
+          if (projectId) {
+            const project=await env.LOGIN_BRIDGE_DB.prepare("SELECT project_id FROM workspace_projects\nWHERE project_id=? AND owner_id=? AND visibility='shared_with_connected_agents'\nLIMIT 1").bind(projectId,principal.ownerId).first();
+            if (!project) return json(rpc(id,{content:[{type:"text",text:"The selected project is not shared with connected assistants."}],isError:true}),200,headers);
+          }
+          const taskId=generateOpaqueSecret();
+          const now=Math.floor(Date.now()/1000);
+          await env.LOGIN_BRIDGE_DB.prepare("INSERT INTO workspace_tasks\n(task_id,owner_id,project_id,title,description,status,created_by_client_id,created_at,updated_at)\nVALUES (?,?,?,?,?,'proposed',?,?,?)").bind(taskId,principal.ownerId,projectId,title,description,principal.clientId,now,now).run();
+          data={taskId,title,description,status:"proposed",requiresOwnerApproval:true,executed:false};
         }
         return json(rpc(id,{content:[{type:"text",text:JSON.stringify(data)}],isError:false}),200,headers);
       }
