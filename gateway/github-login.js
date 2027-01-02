@@ -5,6 +5,13 @@ const GITHUB_TOKEN = "https://github.com/login/oauth/access_token";
 const GITHUB_USER = "https://api.github.com/user";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14;
 
+function safeCallbackUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash && url.pathname === "/auth/github/callback";
+  } catch { return false; }
+}
+
 function safeReturnPath(value) {
   if (typeof value !== "string" || !value.startsWith("/") ||
       value.startsWith("//") || value.includes("\\") ||
@@ -16,9 +23,10 @@ function safeReturnPath(value) {
 }
 
 export async function startGitHubLogin(db, { clientId, callbackUrl, returnPath = "/", now, fetchImpl = fetch }) {
-  if (!db?.prepare || !clientId || !callbackUrl || !Number.isSafeInteger(now)) {
+  if (!db?.prepare || !clientId || !safeCallbackUrl(callbackUrl) || !Number.isSafeInteger(now)) {
     throw new TypeError("GitHub login configuration or D1 binding is missing.");
   }
+  await db.prepare("DELETE FROM github_oauth_states WHERE expires_at <= ?").bind(now).run();
   const state = generateOpaqueSecret();
   const stateHash = await hashOpaqueSecret(state);
   const expiresAt = now + 600;
@@ -39,7 +47,7 @@ export async function startGitHubLogin(db, { clientId, callbackUrl, returnPath =
 export async function completeGitHubLogin(db, {
   state, code, clientId, clientSecret, callbackUrl, now, fetchImpl = fetch
 }) {
-  if (!db?.prepare || !state || !code || !clientId || !clientSecret || !callbackUrl ||
+  if (!db?.prepare || !state || state.length > 128 || !code || code.length > 1024 || !clientId || !clientSecret || !safeCallbackUrl(callbackUrl) ||
       !Number.isSafeInteger(now)) throw new TypeError("GitHub callback configuration or parameters are incomplete.");
 
   const stateHash = await hashOpaqueSecret(state);
