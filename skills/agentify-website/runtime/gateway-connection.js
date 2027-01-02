@@ -50,5 +50,5 @@ export async function verifyAiSpaceGateway(endpointValue){
       !capabilities.limitations?.some(item=>item.includes("changes external systems"))){
     throw new Error("The gateway did not confirm its public and owner-authorized access boundaries.");
   }
-  return {endpoint,protocol:client.protocolVersion,toolCount:names.length,connectionMode:identity.connectionMode,readOnly:true,privateWorkspaceToolsAvailable:privateAvailable};
+  return {endpoint,protocol:client.protocolVersion,toolCount:names.length,connectionMode:identity.connectionMode,readOnly:!privateAvailable,publicDiscoveryReadOnly:true,privateWorkspaceToolsAvailable:privateAvailable};
 }
