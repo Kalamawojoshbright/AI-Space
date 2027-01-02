@@ -97,6 +97,12 @@ function cookieValue(request, name) {
 function sessionCookie(value, maxAge) {
   return "aispace_session=" + value + "; Path=/; Max-Age=" + maxAge + "; HttpOnly; Secure; SameSite=None";
 }
+function oauthStateCookie(value) {
+  return "aispace_oauth_state=" + value + "; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=None";
+}
+function clearOAuthStateCookie() {
+  return "aispace_oauth_state=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None";
+}
 function clearSessionCookie() {
   return "aispace_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None";
 }
@@ -112,12 +118,12 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
   if (!db || !clientId || !clientSecret) return authUnavailable("AI Space sign-in is not configured yet.");
   if (url.pathname==="/auth/github/start" && request.method==="GET") {
     const started=await startGitHubLogin(db,{clientId,callbackUrl,returnPath:url.searchParams.get("return_to")||"/",now});
-    return new Response(null,{status:302,headers:{"location":started.authorizationUrl,"cache-control":"no-store","referrer-policy":"no-referrer"}});
+    return new Response(null,{status:302,headers:{"location":started.authorizationUrl,"cache-control":"no-store","referrer-policy":"no-referrer","set-cookie":oauthStateCookie(new URL(started.authorizationUrl).searchParams.get("state"))}});
   }
   if (url.pathname==="/auth/github/callback" && request.method==="GET") {
     const code=url.searchParams.get("code");
     const state=url.searchParams.get("state");
-    if (!code || !state) return json({error:"GitHub sign-in was not completed."},400,corsHeaders);
+    if (!code || !state || state !== cookieValue(request,"aispace_oauth_state")) return new Response(JSON.stringify({error:"GitHub sign-in was not completed."}),{status:400,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearOAuthStateCookie(),...corsHeaders}});
     try {
       const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
       const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
@@ -125,12 +131,12 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
         location:new URL(result.returnPath,site).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
-        "set-cookie":sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now)),
+        "set-cookie":[sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now)),clearOAuthStateCookie()],
         ...corsHeaders
       });
       return new Response(null,{status:302,headers});
     } catch {
-      return json({error:"GitHub sign-in could not be verified. Please start again."},400,corsHeaders);
+      return new Response(JSON.stringify({error:"GitHub sign-in could not be verified. Please start again."}),{status:400,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearOAuthStateCookie(),...corsHeaders}});
     }
   }
   if (url.pathname==="/auth/me" && request.method==="GET") {
