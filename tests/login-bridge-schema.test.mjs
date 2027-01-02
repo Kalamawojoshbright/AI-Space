@@ -11,6 +11,7 @@ test("Login Bridge schema separates owner, OAuth client, consent, code and token
     "oauth_consents",
     "oauth_authorization_codes",
     "oauth_access_tokens",
+    "oauth_refresh_tokens",
     "workspace_projects",
     "workspace_tasks",
     "oauth_audit_events",
