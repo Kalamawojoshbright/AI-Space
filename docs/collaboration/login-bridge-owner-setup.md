@@ -76,3 +76,19 @@ The Worker source now includes these OAuth routes, but none is active on product
 - `POST /auth/connections/revoke` — revoke a client's consent and tokens, with an audit event.
 
 The public MCP tool list remains read-only. The current token flow does not yet expose private workspace tools or authorize actions against GitHub. A valid token is not proof that a private tool has been implemented.
+
+
+## Owner workspace controls
+
+After the Worker has been configured and deployed, open:
+
+`https://ai-space-connection-gateway.ugaecho.workers.dev/auth/manage`
+
+Sign in with GitHub. From this page you can:
+
+1. Create a project (it starts **private**).
+2. Explicitly change a project to **shared with connected assistants** before an assistant can read its summary or tasks.
+3. Review connected assistants and revoke their consent/tokens.
+4. Review draft tasks proposed by an assistant and approve the draft. Approval only changes its status; it does not execute code or contact an external service.
+
+The management forms use a browser-bound CSRF token. The project sharing switch is the owner's explicit permission boundary.
