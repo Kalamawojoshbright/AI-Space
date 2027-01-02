@@ -35,51 +35,49 @@ Add secrets through Cloudflare's Worker secrets interface or authenticated Wrang
 
 ## 4. Bind and migrate D1
 
-After creating the database, add this binding to \`gateway/wrangler.toml\` using the database ID from Cloudflare:
+After creating the database, add this binding to `gateway/wrangler.toml` using the database ID from Cloudflare:
 
-\`\`\`toml
+```toml
 [[d1_databases]]
 binding = "LOGIN_BRIDGE_DB"
 database_name = "ai-space-login-bridge"
 database_id = "YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
-\`\`\`
+```
 
-Add the GitHub OAuth App client ID and exact callback URL as Worker variables (the ID is not secret):
+Extend the existing `[vars]` section in `gateway/wrangler.toml` with the GitHub OAuth App client ID and exact callback URL (the ID is not secret):
 
-\`\`\`toml
+```toml
 [vars]
 AI_SPACE_SITE_URL = "https://ai-space-6xp.pages.dev"
 GITHUB_OAUTH_CLIENT_ID = "YOUR_GITHUB_OAUTH_CLIENT_ID"
 GITHUB_OAUTH_CALLBACK_URL = "https://ai-space-connection-gateway.ugaecho.workers.dev/auth/github/callback"
-\`\`\`
+```
 
 Store only the GitHub OAuth App client secret as a Worker secret:
 
-\`\`\`bash
+```bash
 npx wrangler secret put GITHUB_OAUTH_CLIENT_SECRET --config gateway/wrangler.toml
-\`\`\`
+```
 
 Apply the migration and deploy only after reviewing the changes:
 
-\`\`\`bash
+```bash
 npx wrangler d1 migrations apply ai-space-login-bridge --remote --config gateway/wrangler.toml
 npx wrangler deploy --config gateway/wrangler.toml
-\`\`\`
+```
 
 Do not run these commands against a paid plan or enable paid billing. Keep the D1 database within the Cloudflare Free allowance.
 
 ## 5. Release gates
 
-The public gateway must remain read-only for anonymous clients. Private tools are only advertised when the D1 binding exists, and must remain disabled until all of these are complete:
+The public gateway remains read-only for anonymous clients. Private tools are only advertised when the D1 binding exists. The source-level checks below are already implemented; the remaining live release gates are:
 
-- GitHub callback state validation and secure identity lookup.
-- AI Space OAuth authorization-code + PKCE flow.
-- exact redirect URI and resource audience validation.
-- atomic one-time code redemption and token revocation.
-- owner-isolation tests, scope tests, and a real Claude OAuth connector test.
-- D1 migration and Worker binding verification.
-- Android Chrome and desktop browser checks of the owner management page and consent flow.
+- Apply the D1 migration and verify the binding in the Cloudflare account.
+- Configure the GitHub OAuth App ID/secret and exact callback URL.
+- Verify D1 atomic redemption, revocation and owner isolation in the deployed Worker.
+- Complete a real Claude OAuth connector round-trip and private tool call.
+- Test the owner management and consent pages on Android Chrome and desktop browsers.
 
 No model API key or paid model API is needed for this bridge. Cloudflare free quotas still apply, and the bridge must fail closed if storage or authentication is unavailable.
 
