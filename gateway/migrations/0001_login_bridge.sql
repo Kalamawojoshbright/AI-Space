@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS workspace_projects (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (owner_id) REFERENCES aispace_owners(owner_id) ON DELETE CASCADE,
+  UNIQUE (project_id, owner_id),
   CHECK (length(title) BETWEEN 1 AND 200),
   CHECK (length(summary) <= 12000)
 );
@@ -107,7 +108,7 @@ CREATE TABLE IF NOT EXISTS workspace_tasks (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (owner_id) REFERENCES aispace_owners(owner_id) ON DELETE CASCADE,
-  FOREIGN KEY (project_id) REFERENCES workspace_projects(project_id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id, owner_id) REFERENCES workspace_projects(project_id, owner_id) ON DELETE CASCADE,
   FOREIGN KEY (created_by_client_id) REFERENCES oauth_clients(client_id) ON DELETE SET NULL,
   CHECK (length(title) BETWEEN 1 AND 200),
   CHECK (length(description) <= 12000)
