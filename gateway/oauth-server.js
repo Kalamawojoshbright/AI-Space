@@ -1,7 +1,7 @@
 import { generateOpaqueSecret, normalizeRequestedScopes, validateRedirectUri, isAllowedResource } from "./oauth-security.js";
 import { startGitHubLogin, findOwnerSession } from "./github-login.js";
 import { findOAuthClient } from "./oauth-clients.js";
-import { grantOAuthConsent, storeAuthorizationCode, redeemAuthorizationCode, storeAccessToken } from "./oauth-store.js";
+import { grantOAuthConsent, storeAuthorizationCode, redeemAuthorizationCode, storeAccessToken, revokeOAuthAccessToken } from "./oauth-store.js";
 
 const ACCESS_TOKEN_TTL = 900;
 const SCOPE_LABELS = {
@@ -62,6 +62,7 @@ export async function handleOAuthRequest(request,env) {
       issuer:origin,
       authorization_endpoint:origin+"/oauth/authorize",
       token_endpoint:origin+"/oauth/token",
+      revocation_endpoint:origin+"/oauth/revoke",
       registration_endpoint:origin+"/oauth/register",
       resource_parameter_supported:true,
       authorization_response_iss_parameter_supported:true,
@@ -135,6 +136,7 @@ export async function handleOAuthRequest(request,env) {
       const denied=new URL(auth.redirectUri);
       denied.searchParams.set("error","access_denied");
       denied.searchParams.set("state",auth.state);
+      denied.searchParams.set("iss",origin);
       const headers=new Headers({location:denied.href,"cache-control":"no-store","set-cookie":clearConsentCookie()});
       return new Response(null,{status:302,headers});
     }
@@ -145,8 +147,22 @@ export async function handleOAuthRequest(request,env) {
     const callback=new URL(auth.redirectUri);
     callback.searchParams.set("code",code);
     callback.searchParams.set("state",auth.state);
+    callback.searchParams.set("iss",origin);
     const headers=new Headers({location:callback.href,"cache-control":"no-store","set-cookie":clearConsentCookie()});
     return new Response(null,{status:302,headers});
+  }
+
+  if(url.pathname==="/oauth/revoke" && request.method==="POST") {
+    if(!db) return oauthError("server_error","AI Space token service is not configured.",503);
+    if((request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded") return oauthError("invalid_request","Revocation requests must use application/x-www-form-urlencoded.",415);
+    const length=Number(request.headers.get("content-length")||0);
+    if(length>8192) return oauthError("invalid_request","Revocation request is too large.",413);
+    let form;
+    try { form=new URLSearchParams(await request.text()); }
+    catch { return oauthError("invalid_request","Could not read revocation request."); }
+    const client=await findOAuthClient(db,form.get("client_id")||"");
+    if(client && form.get("token")) await revokeOAuthAccessToken(db,form.get("token"),client.clientId,Math.floor(Date.now()/1000));
+    return new Response(null,{status:200,headers:{"cache-control":"no-store","pragma":"no-cache"}});
   }
 
   if(url.pathname==="/oauth/token" && request.method==="POST") {
