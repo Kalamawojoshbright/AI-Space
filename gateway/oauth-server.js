@@ -14,6 +14,25 @@ const SCOPE_LABELS = {
 function json(data,status=200,headers={}) {
   return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","pragma":"no-cache",...headers}});
 }
+async function readLimitedText(request,maxBytes) {
+  if (!request.body) return "";
+  const reader=request.body.getReader();
+  const decoder=new TextDecoder();
+  let text="",size=0;
+  try {
+    while(true) {
+      const {done,value}=await reader.read();
+      if(done) break;
+      size+=value.byteLength;
+      if(size>maxBytes) {
+        await reader.cancel();
+        throw new Error("Request body exceeded the OAuth size limit.");
+      }
+      text+=decoder.decode(value,{stream:true});
+    }
+    return text+decoder.decode();
+  } finally { reader.releaseLock(); }
+}
 function cookieValue(request,name) {
   for(const part of (request.headers.get("cookie")||"").split(";")) {
     const [key,...rest]=part.trim().split("=");
@@ -123,7 +142,7 @@ export async function handleOAuthRequest(request,env) {
     const length=Number(request.headers.get("content-length")||0);
     if(length>16*1024) return oauthError("invalid_request","Authorization form is too large.",413);
     let form;
-    try { form=new URLSearchParams(await request.text()); }
+    try { form=new URLSearchParams(await readLimitedText(request,16*1024)); }
     catch { return oauthError("invalid_request","Could not read authorization form."); }
     const nonce=form.get("decision_nonce")||"";
     if(!nonce || nonce!==cookieValue(request,"aispace_consent_state")) return oauthError("access_denied","The consent form expired. Start the connection again.",403,{"set-cookie":clearConsentCookie()});
@@ -158,7 +177,7 @@ export async function handleOAuthRequest(request,env) {
     const length=Number(request.headers.get("content-length")||0);
     if(length>8192) return oauthError("invalid_request","Revocation request is too large.",413);
     let form;
-    try { form=new URLSearchParams(await request.text()); }
+    try { form=new URLSearchParams(await readLimitedText(request,8192)); }
     catch { return oauthError("invalid_request","Could not read revocation request."); }
     const client=await findOAuthClient(db,form.get("client_id")||"");
     if(client && form.get("token")) await revokeOAuthAccessToken(db,form.get("token"),client.clientId,Math.floor(Date.now()/1000));
@@ -171,7 +190,7 @@ export async function handleOAuthRequest(request,env) {
     const length=Number(request.headers.get("content-length")||0);
     if(length>8192) return oauthError("invalid_request","Token request is too large.",413);
     let form;
-    try { form=new URLSearchParams(await request.text()); }
+    try { form=new URLSearchParams(await readLimitedText(request,8192)); }
     catch { return oauthError("invalid_request","Could not read token request."); }
     if(form.get("grant_type")!=="authorization_code") return oauthError("unsupported_grant_type","Only authorization_code is supported.");
     const client=await findOAuthClient(db,form.get("client_id")||"");
