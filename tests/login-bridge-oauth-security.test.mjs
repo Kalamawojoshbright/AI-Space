@@ -47,6 +47,7 @@ test("redirect URI validation requires exact registration and safe URI form",()=
 
 test("scope requests are allowlisted, deduplicated and normalized",()=>{
   assert.deepEqual(normalizeRequestedScopes("tools:read workspace:read tools:read"),["tools:read","workspace:read"]);
+  assert.deepEqual(normalizeRequestedScopes("offline_access workspace:read"),["offline_access","workspace:read"]);
   assert.throws(()=>normalizeRequestedScopes("admin:*"),/not allowed/);
   assert.throws(()=>normalizeRequestedScopes(""),/not allowed/);
 });
