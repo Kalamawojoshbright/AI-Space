@@ -131,9 +131,10 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
         location:new URL(result.returnPath,site).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
-        "set-cookie":[sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now)),clearOAuthStateCookie()],
         ...corsHeaders
       });
+      headers.append("set-cookie",sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now)));
+      headers.append("set-cookie",clearOAuthStateCookie());
       return new Response(null,{status:302,headers});
     } catch {
       return new Response(JSON.stringify({error:"GitHub sign-in could not be verified. Please start again."}),{status:400,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearOAuthStateCookie(),...corsHeaders}});
