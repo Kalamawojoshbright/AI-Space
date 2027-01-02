@@ -1654,6 +1654,27 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       button.textContent = originalLabel;
     }
   });
+  root.querySelector("#ns-test-generation")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const key = keyEl.value.trim();
+    const router = routerEl.value.trim();
+    const model = normalizeModelName(modelEl.value || engine.modelOverride || effectiveModel("", frontSpec?.llm_config?.model_name, net?.config?.llm_config?.model_name));
+    if (!key || key === "demo") { setProfileHint("Enter the selected provider API key before testing generation.", "warn"); keyEl.focus(); return; }
+    if (!router || isMockRouter(router)) { setProfileHint("Choose the real Provider URL in Advanced settings before testing generation.", "warn"); root.querySelector(".ns-settings-advanced").open = true; return; }
+    if (!model || isPlaceholderModel(model)) { setProfileHint("Enter the exact model ID supported by this provider before testing generation.", "warn"); root.querySelector(".ns-settings-advanced").open = true; focusModelField(); return; }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Testing…";
+    setProfileHint("Sending one short test prompt to the selected model. This may use provider quota or incur a small charge.");
+    try {
+      const result = await runProviderSmokeTest({baseUrl:router,apiKey:key,model:model});
+      const actualModel = result.returnedModel || result.requestedModel;
+      const usage = result.usage?.completion_tokens != null ? " · " + result.usage.completion_tokens + " output tokens" : "";
+      setProfileHint("LIVE MODEL RESPONSE VERIFIED · " + actualModel + ": “" + result.response + "”" + usage + ". This verifies one text-generation request only; tool calling and independent agent identity are not verified.");
+    } catch (error) {
+      setProfileHint(error?.message || "The provider generation test failed. Check the selected provider, model and quota.", "warn");
+    } finally { button.disabled = false; button.textContent = originalLabel; }
+  });
   saveProfileBtn.addEventListener("click", () => {
     saveCurrentProfile();
   });
