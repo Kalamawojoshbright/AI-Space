@@ -26,10 +26,13 @@ export function validateClientMetadata(input) {
   const grantTypes = input.grant_types ?? ["authorization_code"];
   const responseTypes = input.response_types ?? ["code"];
   const authMethod = input.token_endpoint_auth_method ?? "none";
-  if (!Array.isArray(grantTypes) || grantTypes.length !== 1 || grantTypes[0] !== "authorization_code" ||
+  if (!Array.isArray(grantTypes) || grantTypes.length < 1 || grantTypes.length > 2 ||
+      !grantTypes.includes("authorization_code") ||
+      grantTypes.some(grant => !["authorization_code","refresh_token"].includes(grant)) ||
+      new Set(grantTypes).size !== grantTypes.length ||
       !Array.isArray(responseTypes) || responseTypes.length !== 1 || responseTypes[0] !== "code" ||
       authMethod !== "none") {
-    throw new TypeError("Only public authorization-code clients using PKCE are supported.");
+    throw new TypeError("Only public authorization-code clients with optional refresh-token rotation are supported.");
   }
   const clientUri = safeClientUri(input.client_uri);
   if (clientUri === false) throw new TypeError("client_uri must be a valid HTTPS URL.");
