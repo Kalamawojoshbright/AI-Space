@@ -46,3 +46,16 @@ The public MCP gateway must remain read-only until all of these are complete:
 - D1 migration and Worker binding verification.
 
 No model API key or paid model API is needed for this bridge. Cloudflare free quotas still apply, and the bridge must fail closed if storage or authentication is unavailable.
+
+
+## Browser session integration note
+
+The Worker routes are implemented in source, but they are not live until the D1 binding and GitHub OAuth settings are configured and deployed. The current Pages site (`pages.dev`) and gateway (`workers.dev`) are different sites. The browser session cookie is therefore marked `SameSite=None; Secure` and the Pages frontend must use credentialed requests to `/auth/me` and `/auth/logout`. Some browsers or privacy settings may block third-party cookies. Before calling the browser login experience production-ready, test on Android Chrome and desktop browsers; if cookies are blocked, the next step is a same-origin proxy or a popup + origin-checked `postMessage` handoff. Do not weaken cookie flags or move bearer tokens into URLs/localStorage to work around this.
+
+Available source routes after configuration:
+- `GET /auth/github/start?return_to=/` — begin GitHub sign-in.
+- `GET /auth/github/callback` — fixed GitHub OAuth callback.
+- `GET /auth/me` — return the current owner's display name and session expiry.
+- `POST /auth/logout` — revoke the current session and clear its cookie.
+
+The frontend must use `credentials: "include"` when calling the gateway from the Pages origin. The current public MCP tools remain read-only; these browser sessions do not yet authorize private MCP workspace tools.
