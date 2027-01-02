@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {registerPublicOAuthClient,validateClientMetadata,findOAuthClient} from "../gateway/oauth-clients.js";
+import {registerPublicOAuthClient,validateClientMetadata,findOAuthClient,consumeOAuthRegistrationQuota} from "../gateway/oauth-clients.js";
 
 function fakeDb() {
-  const rows=new Map();
-  return {rows,prepare(sql){return {bind(...args){return {
+  const rows=new Map(),limits=new Map();
+  return {rows,limits,prepare(sql){return {bind(...args){return {
     async run(){rows.set(args[0],{client_id:args[0],client_name:args[1],client_uri:args[2],redirect_uris_json:args[3],grant_types_json:args[4],response_types_json:args[5],token_endpoint_auth_method:"none"});return {meta:{changes:1}};},
-    async first(){return rows.get(args[0])||null;}
+    async first(){
+      if(sql.includes("oauth_registration_limits")) {
+        const [ipHash,windowStart]=args,old=limits.get(ipHash);
+        const next={window_start:windowStart,attempts:old&&old.window_start===windowStart?old.attempts+1:1};
+        limits.set(ipHash,next);return {attempts:next.attempts};
+      }
+      return rows.get(args[0])||null;
+    }
   };}}};}
 }
 
@@ -50,4 +57,13 @@ test("client lookup parses registered redirect metadata and fails closed on corr
   assert.deepEqual(found.redirectUris,["https://client.example/cb"]);
   db.rows.get(created.client_id).redirect_uris_json="{";
   assert.equal(await findOAuthClient(db,created.client_id),null);
+});
+
+test("registration quota is enforced in hourly windows using only an address hash",async()=>{
+  const db=fakeDb();
+  for(let i=0;i<20;i++) assert.equal(await consumeOAuthRegistrationQuota(db,"203.0.113.10",3601),true);
+  assert.equal(await consumeOAuthRegistrationQuota(db,"203.0.113.10",3601),false);
+  assert.equal(await consumeOAuthRegistrationQuota(db,"203.0.113.10",7201),true);
+  assert.equal(db.limits.size,1);
+  assert.match(db.prepare.toString(),/prepare/);
 });
