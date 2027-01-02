@@ -151,7 +151,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
   if (url.pathname==="/auth/connections" && request.method==="GET") {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
     if (!session) return json({error:"Sign in is required."},401,corsHeaders);
-    const connections=await listOwnerOAuthConnections(db,session.ownerId);
+    const connections=await listOwnerOAuthConnections(db,session.ownerId,now);
     return json({connections},200,corsHeaders);
   }
   if (url.pathname==="/auth/connections/revoke" && request.method==="POST") {
@@ -165,8 +165,8 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     const form=new URLSearchParams(await request.text());
     const clientId=form.get("client_id")||"";
     if (!clientId || clientId.length>128) return json({error:"A valid client ID is required."},400,corsHeaders);
-    await revokeClientAccess(db,session.ownerId,clientId,now);
-    return json({success:true},200,corsHeaders);
+    const revoked=await revokeClientAccess(db,session.ownerId,clientId,now);
+    return revoked ? json({success:true},200,corsHeaders) : json({error:"Connected client not found."},404,corsHeaders);
   }
   if (url.pathname==="/auth/logout" && request.method==="POST") {
     await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
