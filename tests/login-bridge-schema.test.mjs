@@ -47,3 +47,8 @@ test("consent is explicit, client-specific and independently revocable",()=>{
   assert.match(schema,/revoked_at INTEGER/);
   assert.match(schema,/purpose TEXT NOT NULL/);
 });
+
+test("a task cannot link to another owner's project",()=>{
+  assert.match(schema,/UNIQUE \(project_id, owner_id\)/);
+  assert.match(schema,/FOREIGN KEY \(project_id, owner_id\) REFERENCES workspace_projects\(project_id, owner_id\)/);
+});
