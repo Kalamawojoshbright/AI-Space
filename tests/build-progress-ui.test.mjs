@@ -15,6 +15,8 @@ test("overview shows current evidence-backed build progress without stale deploy
   assert.match(html, /One-tap specialist handoff/);
   assert.match(html, /Project Factory sample preset/);
   assert.match(html, /Provider readiness guide/);
+  assert.match(html, /Zero-budget build guide/);
+  assert.match(html, /docs\/zero-budget-build\.md/);
   assert.match(html, /MCP connection evidence/);
   assert.match(html, /Cloudflare Worker build/);
   assert.match(html, /Cloudflare Pages and Workers Builds checks on 2 January 2027/);
