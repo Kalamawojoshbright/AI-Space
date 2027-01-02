@@ -172,14 +172,12 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     assert.equal(storedTask.owner_id,ownerId);
     assert.equal(storedTask.created_by_client_id,clientId);
 
-    await assert.rejects(async()=>{
-      const replay=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
-        method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:tokenForm.toString()
-      }),{LOGIN_BRIDGE_DB:d1});
-      assert.equal(replay.status,400);
-      const body=await replay.json();
-      assert.equal(body.error,"invalid_grant");
-    });
+    const replay=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:tokenForm.toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(replay.status,400);
+    const replayBody=await replay.json();
+    assert.equal(replayBody.error,"invalid_grant");
 
     await revokeClientAccess(d1,ownerId,clientId,now+1);
     const revokedCall=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary",{},tokenData.access_token);
