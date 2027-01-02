@@ -102,6 +102,27 @@ Claude currently documents remote custom MCP connectors and OAuth options. Start
 - [Claude remote MCP connector setup](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 - [Claude custom connector options](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities)
 
+
+## Zero-budget implementation choice
+
+The initial owner sign-in adapter will use **GitHub OAuth** as the external identity source, while AI Space remains the OAuth authorization server for MCP clients. These are separate roles:
+
+- GitHub proves which human account signed in to AI Space.
+- AI Space displays its own consent screen and issues its own short-lived, audience-bound MCP access tokens.
+- A GitHub access token is used only to obtain the signed-in GitHub user's identity; it is never accepted as an AI Space MCP bearer token and is not passed to the MCP client.
+
+This route avoids a paid identity provider, but it still requires one owner-operated GitHub OAuth App and its client secret stored as a Cloudflare Worker secret. The secret must never be committed or pasted into a chat. The app callback URL will be fixed to the deployed gateway's GitHub callback route.
+
+Cloudflare currently lists D1 on its Workers Free plan with 5 million rows read/day, 100,000 rows written/day and 5 GB total account storage; free databases are limited to 500 MB each and 10 databases per account. D1 is therefore the selected MVP store for atomic one-time code redemption and revocation, subject to confirming the account is on the Free plan and has not exhausted its quota. Exceeding free daily query limits causes D1 queries to fail until reset; do not upgrade or enable paid billing for this project.
+
+Before enabling the live bridge, the owner must create the GitHub OAuth App, store its client ID and secret in Worker configuration/secrets, and create or select a free D1 database. No account resources or secrets are provisioned by source-code commits alone.
+
+References:
+- [GitHub: Create an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+- [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+- [MCP authorization specification, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+
 ## Acceptance criteria
 
 - Existing public discovery tools still work without sign-in.
