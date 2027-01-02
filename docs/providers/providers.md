@@ -31,6 +31,14 @@ site's default router. This only works for providers that allow browser calls (C
 
 Things to know for every provider:
 
+- **Test real AI response.** In AI model settings, open Advanced settings and select
+  **Test real AI response** to send one short, non-streaming Chat Completions request to
+  the selected model. It may use provider quota or incur a small charge. A successful
+  result proves that this browser could obtain one text completion from that configured
+  endpoint at that moment; it does not prove tool calling, agent identity, reliability,
+  or multi-agent collaboration. The test does not save the key and does not include it
+  in the displayed result.
+
 - **Model check.** If the router lists its models, the panel refuses a model that isn't
   on the list with `Model "X" is not published by this upstream`. If the list can't be
   read, there is no check, so type the exact model ID.
