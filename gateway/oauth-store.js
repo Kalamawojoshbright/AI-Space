@@ -131,3 +131,23 @@ export async function revokeClientAccess(db, ownerId, clientId, now) {
       .bind(now, ownerId, clientId)
   ]);
 }
+
+export async function grantOAuthConsent(db, { ownerId, clientId, scopes, purpose, now }) {
+  if (!db?.prepare || !ownerId || !clientId || typeof purpose !== "string" ||
+      !purpose.trim() || purpose.length > 500 || !Number.isSafeInteger(now)) {
+    throw new TypeError("Consent fields are incomplete or invalid.");
+  }
+  const normalizedScopes = normalizeRequestedScopes(scopes);
+  await db.prepare(`
+    INSERT INTO oauth_consents
+      (owner_id, client_id, scopes_json, purpose, granted_at, expires_at, revoked_at)
+    VALUES (?, ?, ?, ?, ?, NULL, NULL)
+    ON CONFLICT(owner_id, client_id) DO UPDATE SET
+      scopes_json = excluded.scopes_json,
+      purpose = excluded.purpose,
+      granted_at = excluded.granted_at,
+      expires_at = NULL,
+      revoked_at = NULL
+  `).bind(ownerId, clientId, JSON.stringify(normalizedScopes), purpose.trim(), now).run();
+  return normalizedScopes;
+}
