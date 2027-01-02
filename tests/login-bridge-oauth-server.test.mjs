@@ -10,6 +10,9 @@ test("authorization server metadata publishes only authorization-code with PKCE 
   assert.equal(data.issuer,"https://gateway.example");
   assert.equal(data.authorization_endpoint,"https://gateway.example/oauth/authorize");
   assert.equal(data.token_endpoint,"https://gateway.example/oauth/token");
+  assert.equal(data.revocation_endpoint,"https://gateway.example/oauth/revoke");
+  assert.equal(data.resource_parameter_supported,true);
+  assert.equal(data.authorization_response_iss_parameter_supported,true);
   assert.equal(data.registration_endpoint,"https://gateway.example/oauth/register");
   assert.deepEqual(data.grant_types_supported,["authorization_code"]);
   assert.deepEqual(data.code_challenge_methods_supported,["S256"]);
@@ -41,4 +44,6 @@ test("authorization server uses one-time code, PKCE, owner consent and resource-
   assert.match(source,/isAllowedResource\(requestedResource,resource\)/);
   assert.match(source,/code_challenge_method/);
   assert.match(source,/access_token:accessToken/);
+  assert.match(source,/callback.searchParams.set\("iss",origin\)/);
+  assert.match(source,/revokeOAuthAccessToken\(db/);
 });
