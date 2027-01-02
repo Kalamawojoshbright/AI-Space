@@ -4,7 +4,7 @@ This guide describes provider capabilities checked on 31 December 2026. Provider
 
 ## Before connecting
 
-After the AI Space MCP Worker is deployed, use its exact HTTPS endpoint ending in `/mcp`. The current public gateway needs no AI Space API key and exposes only four read-only discovery tools. It does not run another provider's model, share private chats, or grant GitHub/browser access.
+After the AI Space MCP Worker is deployed, use its exact HTTPS endpoint ending in `/mcp`. The deployed production gateway currently needs no AI Space API key and exposes four read-only discovery tools. The OAuth Login Bridge and private workspace tools are implemented in PR #79 but are not deployed yet; production does not currently offer authenticated workspace access. The bridge does not run another provider's model, share private chats, or grant GitHub/browser access.
 
 A provider account or subscription may still be required. The connection uses internet data, and it does not bypass provider authentication, regional restrictions, rate limits or usage quotas.
 
@@ -43,11 +43,33 @@ endpoint to that provider's connector settings.
 2. Open Claude's Connectors settings.
 3. Choose **Add** → **Add custom connector**.
 4. Paste the Worker URL ending in `/mcp`.
-5. Select **No sign-in** if Claude asks for authentication; the public discovery tools do not require an AI Space credential.
+5. For the currently deployed public gateway, select **No sign-in** if Claude asks; public discovery tools need no AI Space credential. Do not expect private workspace access until the Login Bridge is deployed and configured.
 6. Add the connector and enable it in the conversation's Connectors menu.
 7. Ask Claude to call `ai_space_get_identity` and `ai_space_get_capabilities`. Confirm it describes the gateway as public and read-only.
 
 Claude's cloud connects to the endpoint, even when you use Claude Desktop or mobile. The Worker must be publicly reachable over HTTPS on port 443.
+
+## Authenticated AI Space workspace connection
+
+The development branch now contains an OAuth 2.1 Authorization Code + PKCE Login Bridge. It is **not live in production yet**: the owner must create the free D1 database, apply the migration, configure the GitHub OAuth App and deploy the Worker.
+
+After that release gate is complete, a supported remote MCP client will be able to:
+
+1. Register as a public OAuth client using its exact callback URL.
+2. Open AI Space's authorization page and sign in with the owner's GitHub account.
+3. Show the requested scopes for approval; the owner can deny or revoke the connection.
+4. Receive a short-lived bearer token bound to the AI Space MCP resource.
+5. Call private workspace tools only within the approved scopes.
+
+The initial private tools are:
+
+- `ai_space_get_my_workspace_summary` — reads only projects the owner marked **shared with connected assistants**.
+- `ai_space_list_my_tasks` — reads tasks in those shared projects.
+- `ai_space_propose_task` — creates a draft; it remains proposed until the owner approves it in `/auth/manage`. Approval does not execute the task.
+
+The owner management page at `https://ai-space-connection-gateway.ugaecho.workers.dev/auth/manage` lets the owner create private projects, selectively share them, review proposals and revoke assistants. Projects start private. No model API key is required for this OAuth connection: Claude continues using the owner's existing Claude account and plan. Internet data and the provider's normal usage limits still apply.
+
+Until the Worker has D1 and GitHub OAuth configured and is deployed, keep using the public **No sign-in** connector only. A passing static preview or source test is not proof that the OAuth connector is live.
 
 ## Connect Kimi Code CLI
 
@@ -70,7 +92,7 @@ Kimi Code treats a URL entry without a `transport` field as HTTP. Start Kimi Cod
 - Pasting the URL into an ordinary chat message does not create an MCP connection.
 - MCP does not let AI Space secretly use Claude, Gemini, Kimi, DeepSeek or Grok's paid model/API.
 - The public gateway cannot access your private AI Space browser session, local memory, GitHub account, credentials or team rooms.
-- It cannot dispatch specialist tasks or make external changes. Authenticated pairing, per-user authorization and a separate security review are required before those capabilities can be added.
+- It cannot execute proposed tasks or make external changes. The authenticated workspace tools can read explicitly shared project data and create drafts only; external writes and autonomous execution remain disabled.
 - A successful MCP handshake proves transport and public-tool discovery only; it does not prove a provider can perform a useful task.
 
 ## Official references
