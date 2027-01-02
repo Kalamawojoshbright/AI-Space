@@ -186,6 +186,8 @@ jobs:
           echo "Cloudflare Pages preview was not reachable after five minutes." >&2
           exit 1
       - name: Run official Open Agentic Web conformance check on the preview
+        env:
+          CONFORMANCE_OTARI_API_KEY: ${{ secrets.CONFORMANCE_OTARI_API_KEY }}
         run: |
           set -o pipefail
           node conformance/check_site.mjs "$TARGET_URL" --json | tee conformance-preview-report.json
