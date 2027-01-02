@@ -1,4 +1,4 @@
-import { generateOpaqueSecret, validateRedirectUri } from "./oauth-security.js";
+import { generateOpaqueSecret, validateRedirectUri, sha256Base64Url } from "./oauth-security.js";
 
 function safeClientUri(value) {
   if (value === undefined || value === null || value === "") return null;
@@ -90,4 +90,29 @@ export async function findOAuthClient(db, clientId) {
       responseTypes
     };
   } catch { return null; }
+}
+
+export async function consumeOAuthRegistrationQuota(db, clientAddress, now, limit = 20) {
+  if (!db?.prepare || typeof clientAddress !== "string" || !clientAddress ||
+      clientAddress.length > 128 || !Number.isSafeInteger(now) ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw new TypeError("A D1 binding, client address and valid rate limit are required.");
+  }
+  const ipHash = await sha256Base64Url(clientAddress);
+  const windowStart = Math.floor(now / 3600) * 3600;
+  const row = await db.prepare(`
+    INSERT INTO oauth_registration_limits (ip_hash, window_start, attempts)
+    VALUES (?, ?, 1)
+    ON CONFLICT(ip_hash) DO UPDATE SET
+      window_start = CASE
+        WHEN oauth_registration_limits.window_start <> excluded.window_start THEN excluded.window_start
+        ELSE oauth_registration_limits.window_start
+      END,
+      attempts = CASE
+        WHEN oauth_registration_limits.window_start <> excluded.window_start THEN 1
+        ELSE oauth_registration_limits.attempts + 1
+      END
+    RETURNING attempts
+  `).bind(ipHash, windowStart).first();
+  return Boolean(row && row.attempts <= limit);
 }
