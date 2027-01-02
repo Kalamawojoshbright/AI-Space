@@ -29,9 +29,9 @@ Open Discover and show the agent directory and task-fit explanations. Explain th
 
 ### 4. Show the connection boundary (30 seconds)
 
-In the assistant connection panel, paste the deployed Worker URL if it differs from the prefilled value and press **Test live gateway**.
+In the assistant connection panel, use `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` and press **Test live gateway**.
 
-If the test passes, show that the public MCP endpoint negotiates its protocol and confirms the fixed read-only tools, identity and capability limits. If it has not been deployed yet, say so and show the verifier workflow and passing automated tests instead. Do not present an unrun live check as success.
+The public MCP Worker has been deployed and passed direct HTTP verification plus interoperability testing with the pinned official MCP SDK. Run **Test live gateway** during the demo and show its current result; if the live check fails at demo time, say so and fall back to the saved verifier evidence rather than claiming it is live.
 
 Explain that the gateway exposes public discovery only. It does not expose private browser state, private chat, GitHub credentials or write-capable tools.
 
