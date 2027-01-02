@@ -4,7 +4,7 @@ This directory contains the Cloudflare Worker source for a public, read-only MCP
 
 ## Current deployment status
 
-As of 1 January 2027, the known Worker URL `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` is reachable and accepts MCP requests, but it is running an older deployment: its live `ai_space_get_capabilities` response reports `mcpAvailable: false`. The official MCP SDK can reach the server, but the live contract checks correctly fail. Do not describe the gateway as verified or connected until the gated deployment workflow publishes this source and both post-deployment verifiers pass.
+As of 2 January 2027, the production Worker URL `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` has been redeployed. The direct HTTP verifier and pinned official MCP SDK interoperability check both passed after deployment. This verifies the public read-only discovery gateway and protocol contract only; it does not prove that Claude or another provider is authenticated, paired to a private session, or able to exchange a live mission.
 
 The deployment workflow now runs the direct HTTP verifier and the pinned official MCP SDK verifier immediately after a manually confirmed deployment. It requires the Cloudflare credentials already described below; adding this automation does not deploy anything by itself.
 
