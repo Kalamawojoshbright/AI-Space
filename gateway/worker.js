@@ -1,3 +1,4 @@
+import { handleOAuthRequest } from "./oauth-server.js";
 import { registerPublicOAuthClient, consumeOAuthRegistrationQuota } from "./oauth-clients.js";
 import { startGitHubLogin, completeGitHubLogin, findOwnerSession, revokeOwnerSession } from "./github-login.js";
 const PROTOCOL_VERSION = "2025-11-25";
@@ -129,7 +130,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
       const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
       const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
       const headers=new Headers({
-        location:new URL(result.returnPath,site).href,
+        location:(result.returnPath.startsWith("/oauth/") ? new URL(result.returnPath,requestUrl.origin) : new URL(result.returnPath,site)).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
         ...corsHeaders
@@ -160,6 +161,14 @@ export default {
     const headers=cors(origin);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
     const requestUrl=new URL(request.url);
+    if (requestUrl.pathname.startsWith("/.well-known/") || requestUrl.pathname.startsWith("/oauth/")) {
+      try {
+        const oauthResponse=await handleOAuthRequest(request,env);
+        if (oauthResponse) return oauthResponse;
+      } catch {
+        return json({error:"AI Space authorization service is temporarily unavailable."},503,headers);
+      }
+    }
     if (requestUrl.pathname==="/oauth/register") {
       if (request.method!=="POST") return json({error:"Use POST for OAuth client registration."},405,{...headers,allow:"POST, OPTIONS"});
       const db=env?.LOGIN_BRIDGE_DB;
