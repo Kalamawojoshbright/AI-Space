@@ -128,6 +128,9 @@ export async function revokeClientAccess(db, ownerId, clientId, now) {
     db.prepare(`UPDATE oauth_access_tokens SET revoked_at = ?
       WHERE owner_id = ? AND client_id = ? AND revoked_at IS NULL`)
       .bind(now, ownerId, clientId),
+    db.prepare(`UPDATE oauth_refresh_tokens SET revoked_at = ?
+      WHERE owner_id = ? AND client_id = ? AND revoked_at IS NULL`)
+      .bind(now, ownerId, clientId),
     db.prepare(`INSERT INTO oauth_audit_events
       (event_id, owner_id, client_id, event_type, details_json, created_at)
       VALUES (?, ?, ?, 'owner_revoked_client', '{}', ?)`)
