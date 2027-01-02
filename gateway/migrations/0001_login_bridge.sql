@@ -41,6 +41,29 @@ CREATE TABLE IF NOT EXISTS oauth_consents (
   CHECK (length(purpose) BETWEEN 1 AND 500)
 );
 
+
+-- Browser sessions and GitHub OAuth state are server-side only; store hashes, not raw values.
+CREATE TABLE IF NOT EXISTS github_oauth_states (
+  state_hash TEXT PRIMARY KEY,
+  return_path TEXT NOT NULL DEFAULT '/',
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  consumed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS github_oauth_states_expiry
+  ON github_oauth_states(expires_at);
+
+CREATE TABLE IF NOT EXISTS owner_sessions (
+  session_hash TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  FOREIGN KEY (owner_id) REFERENCES aispace_owners(owner_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS owner_sessions_owner
+  ON owner_sessions(owner_id, expires_at);
+
 -- Store only SHA-256 hashes of one-time authorization codes, never raw codes.
 CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
   code_hash TEXT PRIMARY KEY,
