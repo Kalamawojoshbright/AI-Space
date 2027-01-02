@@ -131,7 +131,7 @@ export async function revokeClientAccess(db, ownerId, clientId, now) {
     db.prepare(`INSERT INTO oauth_audit_events
       (event_id, owner_id, client_id, event_type, details_json, created_at)
       VALUES (?, ?, ?, 'owner_revoked_client', '{}', ?)`)
-      .bind(generateOpaqueSecret(24), ownerId, clientId, now)
+      .bind(generateOpaqueSecret(), ownerId, clientId, now)
   ]);
 }
 
