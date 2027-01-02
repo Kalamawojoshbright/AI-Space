@@ -107,7 +107,7 @@ The Worker source now includes these OAuth routes, but none is active on product
 - `POST /oauth/register` — public-client registration with an hourly per-address limit.
 - `GET /oauth/authorize` — owner sign-in and human-readable scope consent.
 - `POST /oauth/authorize/decision` — approve or deny the requested scopes.
-- `POST /oauth/token` — one-time authorization-code + PKCE exchange for a 15-minute, resource-bound opaque bearer token.
+- `POST /oauth/token` — one-time authorization-code + PKCE exchange for a 15-minute, resource-bound opaque bearer token and (when `offline_access` is approved) a 30-day rotating refresh token with replay detection.
 - `POST /oauth/revoke` — revoke a client-bound access token.
 - `GET /auth/connections` — list the signed-in owner's connected clients.
 - `POST /auth/connections/revoke` — revoke a client's consent and tokens, with an audit event.
