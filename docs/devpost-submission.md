@@ -40,11 +40,15 @@ AI Space uses the Open Agentic Web browser runtime, a public JSON agent manifest
 
 ## Verification and current limitations
 
-- The latest main build passed **288 automated tests**, compiled the Worker with Wrangler's dry-run check, and passed both Cloudflare Pages production deployment and Cloudflare Workers Builds on 1 January 2027.
-- The latest production deployment passed the official Open Agentic Web Stage 1 conformance checker on 1 January 2027 ([run](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53143847817)). The checker skipped its real model request because no conformance provider key was configured.
-- The public MCP endpoint is reachable, but the deployed Worker is stale and reports `mcpAvailable: false`. It must be redeployed and pass the post-deployment verifiers before it is described as live and verified.
-- No Claude, Gemini, DeepSeek, Kimi or Grok provider connection is claimed. The Project Factory provides suggested routing, an editable sample-project preset, and one-tap manual handoffs that open the selected provider chat while copying a task-bound prompt. This is not a live API connection; a real provider connection and useful end-to-end task must be tested before claiming integration.
+- The latest PR preview (commit `1035200`, 2 January 2027) passed the official Open Agentic Web Stage 1 conformance checker. The report confirms the public manifest, links and network files load successfully and the tested page behaviours meet Stage 1 criteria.
+- The same PR revision passed 295 automated unit and integration tests, production bundle validation, Wrangler dry-run compilation for both the static site and MCP Worker, and Cloudflare Pages preview deployment.
+- Cloudflare Workers Builds also passed for commit `1035200`; the previous missing Wrangler `previews` configuration has been fixed.
+- The public read-only MCP Worker at `https://ai-space-connection-gateway.ugaecho.workers.dev/mcp` was deployed and passed both direct HTTP verification and interoperability testing with the pinned official MCP SDK (deployment workflow run [53205061427](https://github.com/Kalamawojoshbright/AI-Space/actions/runs/53205061427)). This exposes public identity, capability and connection-guide tools only; it does not expose private workspace data or GitHub write access.
+- The Stage 1 conformance run skipped its real Otari model request because `CONFORMANCE_OTARI_API_KEY` was not configured. Therefore the report does **not** prove that a live model accepted a request.
+- The owner has reported successful Claude MCP calls to the public identity and capability tools. This demonstrates public discovery in that client, not a live Claude–ChatGPT mission exchange or an active provider connection inside the workspace.
+- No Claude, Gemini, DeepSeek, Kimi or Grok model-provider integration is claimed as live. Project Factory routing suggestions and manual handoffs are not equivalent to provider API connections. Returned work must be independently reviewed.
 - Desktop and Android companion features still need real-device validation. Static inspection does not certify an agent as safe.
+
 
 ## Who benefits
 
