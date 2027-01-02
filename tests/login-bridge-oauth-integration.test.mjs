@@ -5,7 +5,7 @@ import {DatabaseSync} from "node:sqlite";
 import gateway from "../gateway/worker.js";
 import {handleOAuthRequest} from "../gateway/oauth-server.js";
 import {generateOpaqueSecret,hashOpaqueSecret,sha256Base64Url} from "../gateway/oauth-security.js";
-import {revokeClientAccess} from "../gateway/oauth-store.js";
+import {revokeClientAccess,storeAuthorizationCode,redeemAuthorizationCode,findActiveAccessToken} from "../gateway/oauth-store.js";
 
 function createD1() {
   const sqlite=new DatabaseSync(":memory:");
@@ -76,6 +76,9 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
+    const sharedTaskId=generateOpaqueSecret(),privateTaskId=generateOpaqueSecret();
+    sqlite.prepare("INSERT INTO workspace_tasks (task_id,owner_id,project_id,title,description,status,created_at,updated_at) VALUES (?,?,?,?,?,'proposed',?,?)").run(sharedTaskId,ownerId,sharedProject,"Shared task","Visible task",now,now);
+    sqlite.prepare("INSERT INTO workspace_tasks (task_id,owner_id,project_id,title,description,status,created_at,updated_at) VALUES (?,?,?,?,?,'proposed',?,?)").run(privateTaskId,ownerId,privateProject,"Private task","Hidden task",now,now);
 
     const authorizeUrl=new URL("https://gateway.example/oauth/authorize");
     for(const [key,value] of Object.entries({
@@ -156,6 +159,20 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const workspace=JSON.parse(summary.result.content[0].text);
     assert.deepEqual(workspace.projects.map(project=>project.project_id),[sharedProject]);
     assert.equal(workspace.projects.some(project=>project.project_id===privateProject),false);
+    assert.deepEqual(workspace.tasks.map(task=>task.task_id),[sharedTaskId]);
+    const listTasksResponse=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_list_my_tasks",{},tokenData.access_token);
+    const listedTasks=JSON.parse((await listTasksResponse.json()).result.content[0].text).tasks;
+    assert.deepEqual(listedTasks.map(task=>task.task_id),[sharedTaskId]);
+    const wrongAudience=await gateway.fetch(new Request("https://other-gateway.example/mcp",{
+      method:"POST",
+      headers:{"content-type":"application/json",accept:"application/json, text/event-stream","mcp-protocol-version":"2025-11-25",authorization:"Bearer "+tokenData.access_token},
+      body:JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"ai_space_get_my_workspace_summary",arguments:{}}})
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(wrongAudience.status,401);
+    assert.equal(await findActiveAccessToken(d1,tokenData.access_token,resource,tokenData.expires_in+now+1),null);
+    const privateProjectProposal=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_propose_task",{title:"Wrong project",project_id:privateProject},tokenData.access_token);
+    assert.equal((await privateProjectProposal.json()).result.isError,true);
+
 
     const proposalResponse=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_propose_task",{
       title:"Review shared project",
@@ -171,6 +188,16 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     assert.equal(storedTask.status,"proposed");
     assert.equal(storedTask.owner_id,ownerId);
     assert.equal(storedTask.created_by_client_id,clientId);
+
+
+    const concurrencyCode=generateOpaqueSecret();
+    await storeAuthorizationCode(d1,{code:concurrencyCode,clientId,ownerId,redirectUri,codeChallenge:challenge,scopes:["workspace:read"],resource,now});
+    const redeemArgs={code:concurrencyCode,clientId,redirectUri,resource,codeVerifier:verifier,now:now+1};
+    const simultaneous=await Promise.all([
+      redeemAuthorizationCode(d1,redeemArgs),
+      redeemAuthorizationCode(d1,redeemArgs)
+    ]);
+    assert.equal(simultaneous.filter(Boolean).length,1,"authorization code must be redeemed exactly once under concurrency");
 
     const replay=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
       method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:tokenForm.toString()
