@@ -1,3 +1,4 @@
+import { startGitHubLogin, completeGitHubLogin, findOwnerSession, revokeOwnerSession } from "./github-login.js";
 const PROTOCOL_VERSION = "2025-11-25";
 const SERVER = {name:"AI Space Connection Gateway",version:"0.1.0"};
 const MAX_BODY = 64 * 1024;
@@ -84,13 +85,80 @@ const tools=[
 ];
 const prompts=[{name:"collaborate_with_ai_space",description:"Learn what AI Space can share and how to collaborate through its public MCP discovery gateway.",arguments:[]}];
 
+function cookieValue(request, name) {
+  const cookie = request.headers.get("cookie") || "";
+  for (const part of cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return rest.join("=");
+  }
+  return "";
+}
+function sessionCookie(value, maxAge) {
+  return "aispace_session=" + value + "; Path=/; Max-Age=" + maxAge + "; HttpOnly; Secure; SameSite=Lax";
+}
+function clearSessionCookie() {
+  return "aispace_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
+}
+function authUnavailable(message) {
+  return json({error:message},503);
+}
+async function handleBrowserAuth(request,env,url) {
+  const db=env?.LOGIN_BRIDGE_DB;
+  const clientId=env?.GITHUB_OAUTH_CLIENT_ID;
+  const clientSecret=env?.GITHUB_OAUTH_CLIENT_SECRET;
+  const callbackUrl=env?.GITHUB_OAUTH_CALLBACK_URL || "https://ai-space-connection-gateway.ugaecho.workers.dev/auth/github/callback";
+  const now=Math.floor(Date.now()/1000);
+  if (!db || !clientId || !clientSecret) return authUnavailable("AI Space sign-in is not configured yet.");
+  if (url.pathname==="/auth/github/start" && request.method==="GET") {
+    const started=await startGitHubLogin(db,{clientId,callbackUrl,returnPath:url.searchParams.get("return_to")||"/",now});
+    return new Response(null,{status:302,headers:{"location":started.authorizationUrl,"cache-control":"no-store","referrer-policy":"no-referrer"}});
+  }
+  if (url.pathname==="/auth/github/callback" && request.method==="GET") {
+    const code=url.searchParams.get("code");
+    const state=url.searchParams.get("state");
+    if (!code || !state) return json({error:"GitHub sign-in was not completed."},400);
+    try {
+      const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
+      const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
+      const headers=new Headers({
+        location:new URL(result.returnPath,site).href,
+        "cache-control":"no-store",
+        "referrer-policy":"no-referrer",
+        "set-cookie":sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now))
+      });
+      return new Response(null,{status:302,headers});
+    } catch {
+      return json({error:"GitHub sign-in could not be verified. Please start again."},400);
+    }
+  }
+  if (url.pathname==="/auth/me" && request.method==="GET") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    return session ? json({authenticated:true,displayName:session.displayName,expiresAt:session.expiresAt}) :
+      json({authenticated:false},401);
+  }
+  if (url.pathname==="/auth/logout" && request.method==="POST") {
+    await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    return new Response(JSON.stringify({success:true}),{status:200,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearSessionCookie()}});
+  }
+  return null;
+}
+
 export default {
   async fetch(request,env) {
     const origin=request.headers.get("Origin") || "";
     if (!safeOrigin(origin) || !allowedOrigin(origin,request,env)) return json({error:"Forbidden origin."},403);
     const headers=cors(origin);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if (new URL(request.url).pathname!=="/mcp") return json({error:"Not found. MCP endpoint is /mcp."},404,headers);
+    const requestUrl=new URL(request.url);
+    if (requestUrl.pathname.startsWith("/auth/")) {
+      try {
+        const authResponse=await handleBrowserAuth(request,env,requestUrl);
+        if (authResponse) return authResponse;
+      } catch {
+        return authUnavailable("AI Space sign-in is temporarily unavailable.");
+      }
+    }
+    if (requestUrl.pathname!=="/mcp") return json({error:"Not found."},404,headers);
     if (request.method!=="POST") return json({error:"Use POST for MCP JSON-RPC requests."},405,{...headers,allow:"POST, OPTIONS"});
     const contentType=(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
     if (contentType!=="application/json") return json({error:"MCP POST requests must use application/json."},415,headers);
