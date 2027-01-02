@@ -91,6 +91,28 @@ CREATE TABLE IF NOT EXISTS oauth_authorization_codes (
 CREATE INDEX IF NOT EXISTS oauth_authorization_codes_expiry
   ON oauth_authorization_codes(expires_at);
 
+
+-- Rotating refresh tokens are opaque, hashed, client-bound and grouped by family.
+CREATE TABLE IF NOT EXISTS oauth_refresh_tokens (
+  token_hash TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL,
+  client_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  scopes_json TEXT NOT NULL,
+  resource TEXT NOT NULL,
+  issued_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  replaced_by_hash TEXT,
+  reuse_detected_at INTEGER,
+  FOREIGN KEY (client_id) REFERENCES oauth_clients(client_id) ON DELETE CASCADE,
+  FOREIGN KEY (owner_id) REFERENCES aispace_owners(owner_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS oauth_refresh_tokens_family
+  ON oauth_refresh_tokens(family_id, expires_at);
+CREATE INDEX IF NOT EXISTS oauth_refresh_tokens_owner
+  ON oauth_refresh_tokens(owner_id, client_id, expires_at);
+
 -- Opaque bearer tokens are random, short-lived and stored only as hashes.
 CREATE TABLE IF NOT EXISTS oauth_access_tokens (
   token_hash TEXT PRIMARY KEY,
