@@ -129,6 +129,13 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const authorizationCode=callback.searchParams.get("code");
     assert.ok(authorizationCode);
 
+    const malformedCode=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({grant_type:"authorization_code",client_id:clientId,code:"x",redirect_uri:redirectUri,code_verifier:verifier,resource}).toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(malformedCode.status,400);
+    assert.equal((await malformedCode.json()).error,"invalid_grant");
+
     const tokenForm=new URLSearchParams({
       grant_type:"authorization_code",
       client_id:clientId,
@@ -214,6 +221,13 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
       refresh_token:tokenData.refresh_token,
       resource
     });
+    const malformedRefresh=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({grant_type:"refresh_token",client_id:clientId,refresh_token:"x",resource}).toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(malformedRefresh.status,400);
+    assert.equal((await malformedRefresh.json()).error,"invalid_grant");
+
     const refreshed=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
       method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:refreshForm.toString()
     }),{LOGIN_BRIDGE_DB:d1});
