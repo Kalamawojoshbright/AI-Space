@@ -31,6 +31,7 @@ import { InUseLine } from "./in-use-line.js";
 import { EnterKey } from "./enter-key.js";
 import { isPublisherFundedRouter } from "./engine.js";
 import { trustedHtml } from "./trusted-types.js";
+import { runProviderSmokeTest } from "./provider-smoke-test.js";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";
@@ -496,10 +497,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           <div id="ns-router-hint" class="ns-hint"></div>
           <div class="ns-profile-actions">
             <button id="ns-test-connection" class="ghost" type="button">Check provider connection</button>
+            <button id="ns-test-generation" class="ghost" type="button">Test real AI response</button>
             <button id="ns-save-profile" class="ghost">Save setup</button>
             <button id="ns-delete-profile" class="ghost">Delete setup</button>
           </div>
           <div class="ns-hint">Connection check sends a lightweight GET request to the selected provider's /models endpoint. It does not generate a response or verify tool calling.</div>
+          <div class="ns-hint">Test real AI response sends one short, non-streaming prompt to the selected model. It may use your provider quota or incur a small charge. Your key is sent only to the selected provider and is not saved by this test.</div>
         </div>
       </details>
       <div id="ns-profile-hint" class="ns-hint">
