@@ -246,6 +246,14 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     assert.equal(await findActiveAccessToken(d1,refreshData.access_token,resource,now+3),null);
     assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM oauth_audit_events WHERE event_type='refresh_token_reuse_detected'").get().n,1);
     await revokeClientAccess(d1,ownerId,clientId,now+1);
+    const revokeEndpoint=await handleOAuthRequest(new Request("https://gateway.example/oauth/revoke",{
+      method:"POST",
+      headers:{"content-type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({client_id:clientId,token:tokenData.refresh_token}).toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(revokeEndpoint.status,200);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM oauth_audit_events WHERE event_type='refresh_token_revoked'").get().n,1);
+
     const revokedCall=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary",{},tokenData.access_token);
     assert.equal(revokedCall.status,401);
     assert.equal(JSON.parse(await revokedCall.text()).error,"invalid_token");
