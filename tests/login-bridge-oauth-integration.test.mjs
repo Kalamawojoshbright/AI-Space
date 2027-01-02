@@ -60,7 +60,6 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
   try {
     const now=Math.floor(Date.now()/1000);
     const ownerId=generateOpaqueSecret();
-    const clientId=generateOpaqueSecret();
     const sessionToken=generateOpaqueSecret();
     const sessionHash=await hashOpaqueSecret(sessionToken);
     const redirectUri="https://client.example/callback";
@@ -70,9 +69,21 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
 
     sqlite.prepare("INSERT INTO aispace_owners (owner_id,identity_issuer,identity_subject,display_name,created_at) VALUES (?,'https://github.com','123456','owner-test',?)").run(ownerId,now);
     sqlite.prepare("INSERT INTO owner_sessions (session_hash,owner_id,created_at,expires_at,revoked_at) VALUES (?,?,?, ?,NULL)").run(sessionHash,ownerId,now,now+3600);
-    sqlite.prepare("INSERT INTO oauth_clients (client_id,client_name,redirect_uris_json,grant_types_json,response_types_json,token_endpoint_auth_method,registration_source,created_at) VALUES (?,?,?, ?,?,'none','operator',?)").run(
-      clientId,"Test MCP Client",JSON.stringify([redirectUri]),JSON.stringify(["authorization_code","refresh_token"]),JSON.stringify(["code"]),now
-    );
+    const registrationResponse=await gateway.fetch(new Request("https://gateway.example/oauth/register",{
+      method:"POST",
+      headers:{"content-type":"application/json","cf-connecting-ip":"203.0.113.42"},
+      body:JSON.stringify({
+        client_name:"Test MCP Client",
+        redirect_uris:[redirectUri],
+        grant_types:["authorization_code","refresh_token"],
+        response_types:["code"],
+        token_endpoint_auth_method:"none"
+      })
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(registrationResponse.status,201);
+    const registration=await registrationResponse.json();
+    const clientId=registration.client_id;
+    assert.match(clientId,/^[A-Za-z0-9_-]{43}$/);
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
