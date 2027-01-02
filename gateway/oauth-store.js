@@ -25,9 +25,7 @@ export async function storeAuthorizationCode(db, input) {
 export async function redeemAuthorizationCode(db, input) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
   const { code, clientId, redirectUri, resource, codeVerifier, now } = input || {};
-  if (typeof code!=="string" || code.length<32 || code.length>256 || !clientId || !redirectUri || !resource || !codeVerifier || !Number.isSafeInteger(now)) {
-    throw new TypeError("Authorization-code redemption fields are incomplete.");
-  }
+  if (typeof code!=="string" || code.length<32 || code.length>256 || !clientId || !redirectUri || !resource || !codeVerifier || !Number.isSafeInteger(now)) return null;
   const codeHash = await hashOpaqueSecret(code);
   const candidate = await db.prepare(`
     SELECT code_hash, client_id, owner_id, redirect_uri, code_challenge,
@@ -54,7 +52,7 @@ export async function redeemAuthorizationCode(db, input) {
 export async function storeAccessToken(db, input) {
   if (!db?.prepare) throw new TypeError("A D1 database binding is required.");
   const { token, ownerId, clientId, scopes, resource, now, ttlSeconds = 900 } = input || {};
-  if (!token || !ownerId || !clientId || !resource || !Number.isSafeInteger(now) ||
+  if (typeof token!=="string" || token.length<32 || token.length>256 || !ownerId || !clientId || !resource || !Number.isSafeInteger(now) ||
       !Number.isSafeInteger(ttlSeconds) || ttlSeconds < 60 || ttlSeconds > 3600) {
     throw new TypeError("Access-token fields are incomplete or invalid.");
   }
@@ -218,11 +216,11 @@ export async function rotateRefreshToken(db, {
   token,newAccessToken,newRefreshToken,clientId,resource,now,
   accessTtlSeconds=900,refreshTtlSeconds=2592000
 }) {
-  if(!db?.prepare || typeof token!=="string" || token.length<32 || token.length>256 ||
-     typeof newAccessToken!=="string" || newAccessToken.length<32 || newAccessToken.length>256 ||
-     typeof newRefreshToken!=="string" || newRefreshToken.length<32 || newRefreshToken.length>256 ||
-     !clientId || !resource || !Number.isSafeInteger(now)) {
-    throw new TypeError("Refresh-token rotation fields are incomplete.");
+  if(!db?.prepare) throw new TypeError("A D1 database binding is required.");
+  if(typeof token!=="string" || token.length<32 || token.length>256 || !clientId || !resource || !Number.isSafeInteger(now)) return null;
+  if(typeof newAccessToken!=="string" || newAccessToken.length<32 || newAccessToken.length>256 ||
+     typeof newRefreshToken!=="string" || newRefreshToken.length<32 || newRefreshToken.length>256) {
+    throw new TypeError("New refresh-token credentials are invalid.");
   }
   const oldHash=await hashOpaqueSecret(token);
   const old=await db.prepare(`
