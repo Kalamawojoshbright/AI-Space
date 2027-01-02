@@ -119,3 +119,14 @@ test("registration quota is enforced in hourly windows using only an address has
   assert.equal(await consumeOAuthRegistrationQuota(db, "203.0.113.10", 7201), true);
   assert.equal(db.limits.size, 1);
 });
+
+test("accepts a public client that explicitly registers rotating refresh tokens",()=>{
+  const metadata=validateClientMetadata({
+    client_name:"Claude MCP",
+    redirect_uris:["https://claude.ai/api/mcp/auth_callback"],
+    grant_types:["authorization_code","refresh_token"],
+    response_types:["code"],
+    token_endpoint_auth_method:"none"
+  });
+  assert.deepEqual(metadata.grantTypes,["authorization_code","refresh_token"]);
+});
