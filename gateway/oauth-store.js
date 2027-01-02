@@ -160,11 +160,11 @@ export async function revokeOAuthAccessToken(db, token, clientId, now) {
   if (!db?.prepare || typeof token !== "string" || token.length < 32 ||
       token.length > 256 || !clientId || !Number.isSafeInteger(now)) return false;
   const tokenHash = await hashOpaqueSecret(token);
-  await db.prepare(`
+  const result=await db.prepare(`
     UPDATE oauth_access_tokens SET revoked_at = ?
     WHERE token_hash = ? AND client_id = ? AND revoked_at IS NULL
   `).bind(now, tokenHash, clientId).run();
-  return true;
+  return Boolean(result?.meta?.changes);
 }
 
 export async function listOwnerOAuthConnections(db, ownerId, now = Math.floor(Date.now()/1000)) {
@@ -297,7 +297,7 @@ export async function revokeOAuthRefreshToken(db, token, clientId, now) {
     SELECT family_id,owner_id FROM oauth_refresh_tokens
     WHERE token_hash=? AND client_id=? LIMIT 1
   `).bind(tokenHash,clientId).first();
-  if(!row) return true;
+  if(!row) return false;
   await db.batch([
     db.prepare(`UPDATE oauth_refresh_tokens SET revoked_at=COALESCE(revoked_at,?)
       WHERE family_id=? AND owner_id=? AND client_id=?`)
