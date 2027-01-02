@@ -448,19 +448,19 @@ export default {
         } else if (name==="ai_space_get_capabilities") {
           const manifest=await readPublicAsset(base,"agent-manifest.json",MAX_NETWORK);
           const bridgeStatus=await getLoginBridgeStatus(env);
-          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],authenticatedTools:bridgeStatus.privateToolsAvailable?privateTools.map(t=>t.name):[],privateWorkspaceToolsAvailable:bridgeStatus.privateToolsAvailable,mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:bridgeStatus.privateToolsAvailable?"public-discovery-plus-owner-authorized-workspace":"public-read-only-discovery",limitations:["Anonymous discovery exposes public data only.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through the public discovery surface.","Authenticated workspace tools require owner-approved OAuth and are available only when the D1 migration and GitHub sign-in are configured."]};
+          data={description:manifest.networks?.[0]?.description || "",publishedTools:manifest.actions?.agentTools || [],authenticatedTools:bridgeStatus.privateToolsAvailable?privateTools.map(t=>t.name):[],privateWorkspaceToolsAvailable:bridgeStatus.privateToolsAvailable,mcpAvailable:true,mcpEndpoint:endpoint,connectionMode:bridgeStatus.privateToolsAvailable?"public-discovery-plus-owner-authorized-workspace":"public-read-only-discovery",limitations:["This gateway exposes public discovery data only to anonymous callers.","It does not run AI Space's private browser workspace or model.","It cannot access a visitor's local memory, API keys, GitHub account or private chats.","Tool execution that changes external systems is not exposed through this public gateway.","Authenticated workspace tools require owner-approved OAuth and are available only when the D1 migration and GitHub sign-in are configured."]};
         } else if (name==="ai_space_get_connection_guide") {
           const bridgeStatus=await getLoginBridgeStatus(env);
           data={
             endpoint,
             protocol:"MCP Streamable HTTP",
-            authentication:"No AI Space model API key is required for public discovery.",
+            authentication:"No AI Space API key is required for this public read-only discovery gateway.",
             privateAuthentication:bridgeStatus.privateToolsAvailable?"OAuth 2.1 Authorization Code + PKCE is enabled; the owner signs in with GitHub and approves each assistant's scopes.":"Not enabled yet; the D1 migration and GitHub OAuth Worker settings are not complete.",
             privateWorkspaceToolsAvailable:bridgeStatus.privateToolsAvailable,
             setup:"Add this endpoint as a remote MCP server in an AI client that supports Streamable HTTP MCP. Once the Login Bridge is configured, choose OAuth with automatic client registration (DCR) and approve the requested scopes.",
             exposedTools:(bridgeStatus.privateToolsAvailable?[...tools,...privateTools]:tools).map(t=>t.name),
             providerGuide:base+"/docs/ai-client-connections.md",
-            limitations:["This endpoint is public for discovery.","It does not connect to or control the caller's model.","It does not expose private AI Space sessions, browser data, local memory, GitHub credentials or user accounts.","A pasted URL in a chat app without MCP or website-tool support is not a live connection.","Private workspace tools require owner sign-in and scope consent.","No provider API key or subscription is borrowed or bypassed."]
+            limitations:["This endpoint is public and read-only for anonymous discovery.","It does not connect to or control the caller's model.","It does not expose private AI Space sessions, browser data, local memory, GitHub credentials or user accounts.","A pasted URL in a chat app without MCP or website-tool support is not a live connection.","Private workspace tools require owner sign-in and scope consent.","No provider API key or subscription is borrowed or bypassed."]
           };
         } else if (name==="ai_space_get_network") {
           data=await readPublicAsset(base,"ai_space.network.json",MAX_NETWORK);
