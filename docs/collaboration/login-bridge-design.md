@@ -1,6 +1,6 @@
 # AI Space Login Bridge — authenticated MCP design
 
-**Status:** design approved for implementation; public gateway remains unchanged and read-only until each security gate is complete.
+**Status:** OAuth and owner-management implementation is present in PR #79; production remains unchanged until D1, GitHub OAuth secrets, and deployment are configured and end-to-end tests pass.
 
 ## Product promise
 
@@ -140,3 +140,8 @@ The first D1 schema is now checked in at `gateway/migrations/0001_login_bridge.s
 **Not deployed:** the SQL file is a source migration only. No D1 database has been created, no binding has been added to the Worker, and no OAuth endpoint is live. This is intentional until the identity provider, D1 resource and secret/key configuration are selected and tested. The migration must be validated against a disposable SQLite/D1 database before application.
 
 The first protected MCP tools must always derive the owner from the validated bearer token. They must never accept an owner ID supplied by the model as authorization. Code redemption must be a single atomic conditional update so a code cannot be redeemed twice; access-token lookup must check resource, expiry, revocation, client, owner and scopes on every request.
+
+
+## Current implementation evidence
+
+The development branch now contains the GitHub owner sign-in adapter, hashed browser sessions, OAuth public-client registration, authorization-server and protected-resource metadata, consent UI, PKCE code exchange, short-lived audience-bound opaque tokens, revocation, owner connection management, and three private MCP tools gated by D1 and scopes. Private reads are limited to projects explicitly marked `shared_with_connected_agents`; task proposals remain `proposed` until the owner approves them in the management page. This is source-code implementation only: no D1 database is bound, no GitHub OAuth secret is configured, no OAuth endpoint is live, and no Claude OAuth round-trip has yet been verified.
