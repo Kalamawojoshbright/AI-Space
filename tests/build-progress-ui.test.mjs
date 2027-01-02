@@ -28,6 +28,8 @@ test("overview shows current evidence-backed build progress without stale deploy
   assert.match(html, /latest PR preview passed the official Stage 1 check/);
   assert.match(html, /no real Otari request was made/);
   assert.match(html, /No provider is marked connected yet/);
+  assert.match(html, /one-prompt live generation check/);
+  assert.match(html, /has not yet been run against an owner-connected provider/);
   assert.doesNotMatch(html, /LIVE · STALE DEPLOYMENT/);
   assert.doesNotMatch(html, /mcpAvailable=false/);
 });
