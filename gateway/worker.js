@@ -1,3 +1,4 @@
+import { registerPublicOAuthClient, consumeOAuthRegistrationQuota } from "./oauth-clients.js";
 import { startGitHubLogin, completeGitHubLogin, findOwnerSession, revokeOwnerSession } from "./github-login.js";
 const PROTOCOL_VERSION = "2025-11-25";
 const SERVER = {name:"AI Space Connection Gateway",version:"0.1.0"};
@@ -159,6 +160,27 @@ export default {
     const headers=cors(origin);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
     const requestUrl=new URL(request.url);
+    if (requestUrl.pathname==="/oauth/register") {
+      if (request.method!=="POST") return json({error:"Use POST for OAuth client registration."},405,{...headers,allow:"POST, OPTIONS"});
+      const db=env?.LOGIN_BRIDGE_DB;
+      if (!db) return json({error:"OAuth registration is not configured yet."},503,headers);
+      if ((request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/json") {
+        return json({error:"OAuth registration requires application/json."},415,headers);
+      }
+      const contentLength=Number(request.headers.get("content-length")||0);
+      if (contentLength>16*1024) return json({error:"Client metadata is too large."},413,headers);
+      try {
+        const raw=await readLimited(request,16*1024);
+        const metadata=JSON.parse(raw);
+        const allowed=await consumeOAuthRegistrationQuota(db,request.headers.get("cf-connecting-ip")||"unknown",Math.floor(Date.now()/1000));
+        if (!allowed) return json({error:"OAuth client registration limit reached. Try again later."},429,headers);
+        const client=await registerPublicOAuthClient(db,metadata,Math.floor(Date.now()/1000));
+        return json(client,201,headers);
+      } catch (e) {
+        const message=e instanceof SyntaxError?"Invalid JSON client metadata.":"Invalid or unavailable client registration.";
+        return json({error:message},400,headers);
+      }
+    }
     if (requestUrl.pathname.startsWith("/auth/")) {
       try {
         const authResponse=await handleBrowserAuth(request,env,requestUrl,headers);
