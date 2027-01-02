@@ -65,6 +65,7 @@ function cors(origin) {
     "access-control-allow-origin": origin || "*",
     "access-control-allow-methods":"POST, OPTIONS",
     "access-control-allow-headers":"content-type, accept, mcp-protocol-version, mcp-method, mcp-name",
+    "access-control-allow-credentials":"true",
     "access-control-max-age":"86400",
     "vary":"Origin"
   };
@@ -94,15 +95,15 @@ function cookieValue(request, name) {
   return "";
 }
 function sessionCookie(value, maxAge) {
-  return "aispace_session=" + value + "; Path=/; Max-Age=" + maxAge + "; HttpOnly; Secure; SameSite=Lax";
+  return "aispace_session=" + value + "; Path=/; Max-Age=" + maxAge + "; HttpOnly; Secure; SameSite=None";
 }
 function clearSessionCookie() {
-  return "aispace_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
+  return "aispace_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None";
 }
 function authUnavailable(message) {
   return json({error:message},503);
 }
-async function handleBrowserAuth(request,env,url) {
+async function handleBrowserAuth(request,env,url,corsHeaders) {
   const db=env?.LOGIN_BRIDGE_DB;
   const clientId=env?.GITHUB_OAUTH_CLIENT_ID;
   const clientSecret=env?.GITHUB_OAUTH_CLIENT_SECRET;
@@ -116,7 +117,7 @@ async function handleBrowserAuth(request,env,url) {
   if (url.pathname==="/auth/github/callback" && request.method==="GET") {
     const code=url.searchParams.get("code");
     const state=url.searchParams.get("state");
-    if (!code || !state) return json({error:"GitHub sign-in was not completed."},400);
+    if (!code || !state) return json({error:"GitHub sign-in was not completed."},400,corsHeaders);
     try {
       const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
       const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
@@ -124,21 +125,22 @@ async function handleBrowserAuth(request,env,url) {
         location:new URL(result.returnPath,site).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
-        "set-cookie":sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now))
+        "set-cookie":sessionCookie(result.sessionToken,Math.max(0,result.expiresAt-now)),
+        ...corsHeaders
       });
       return new Response(null,{status:302,headers});
     } catch {
-      return json({error:"GitHub sign-in could not be verified. Please start again."},400);
+      return json({error:"GitHub sign-in could not be verified. Please start again."},400,corsHeaders);
     }
   }
   if (url.pathname==="/auth/me" && request.method==="GET") {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
-    return session ? json({authenticated:true,displayName:session.displayName,expiresAt:session.expiresAt}) :
-      json({authenticated:false},401);
+    return session ? json({authenticated:true,displayName:session.displayName,expiresAt:session.expiresAt},200,corsHeaders) :
+      json({authenticated:false},401,corsHeaders);
   }
   if (url.pathname==="/auth/logout" && request.method==="POST") {
     await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
-    return new Response(JSON.stringify({success:true}),{status:200,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearSessionCookie()}});
+    return new Response(JSON.stringify({success:true}),{status:200,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearSessionCookie(),...corsHeaders}});
   }
   return null;
 }
@@ -152,7 +154,7 @@ export default {
     const requestUrl=new URL(request.url);
     if (requestUrl.pathname.startsWith("/auth/")) {
       try {
-        const authResponse=await handleBrowserAuth(request,env,requestUrl);
+        const authResponse=await handleBrowserAuth(request,env,requestUrl,headers);
         if (authResponse) return authResponse;
       } catch {
         return authUnavailable("AI Space sign-in is temporarily unavailable.");
