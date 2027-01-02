@@ -10,6 +10,29 @@ const SERVER = {name:"AI Space Connection Gateway",version:"0.1.0"};
 const MAX_BODY = 64 * 1024;
 const MAX_NETWORK = 1024 * 1024;
 
+const LOGIN_BRIDGE_TABLES=[
+  "aispace_owners","owner_sessions","github_oauth_states","oauth_clients",
+  "oauth_consents","oauth_authorization_codes","oauth_access_tokens",
+  "oauth_refresh_tokens","oauth_audit_events","workspace_projects",
+  "workspace_tasks","oauth_registration_limits"
+];
+async function getLoginBridgeStatus(env) {
+  const d1Bound=Boolean(env?.LOGIN_BRIDGE_DB);
+  const githubOAuthConfigured=Boolean(env?.GITHUB_OAUTH_CLIENT_ID && env?.GITHUB_OAUTH_CLIENT_SECRET);
+  let schemaReady=false;
+  if(d1Bound) {
+    try {
+      const rows=await env.LOGIN_BRIDGE_DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ("+LOGIN_BRIDGE_TABLES.map(()=>"?").join(",")+")"
+      ).bind(...LOGIN_BRIDGE_TABLES).all();
+      const present=new Set((rows.results||[]).map(row=>row.name));
+      schemaReady=LOGIN_BRIDGE_TABLES.every(name=>present.has(name));
+    } catch {}
+  }
+  const privateToolsAvailable=d1Bound && schemaReady && githubOAuthConfigured;
+  return {d1Bound,githubOAuthConfigured,schemaReady,privateToolsAvailable};
+}
+
 function json(data,status=200,headers={}) {
   return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
 }
@@ -258,6 +281,14 @@ export default {
     const headers=cors(origin);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers});
     const requestUrl=new URL(request.url);
+    if (requestUrl.pathname==="/health" && request.method==="GET") {
+      const status=await getLoginBridgeStatus(env);
+      return json({service:"AI Space Connection Gateway",publicMcp:true,loginBridge:status},200,headers);
+    }
+    if (requestUrl.pathname.startsWith("/oauth/")) {
+      const status=await getLoginBridgeStatus(env);
+      if(!status.privateToolsAvailable) return json({error:"The Login Bridge is not configured or its database migration is incomplete.",loginBridge:status},503,headers);
+    }
     if (requestUrl.pathname.startsWith("/.well-known/") || requestUrl.pathname.startsWith("/oauth/")) {
       try {
         const oauthResponse=await handleOAuthRequest(request,env);
@@ -289,6 +320,8 @@ export default {
       }
     }
     if (requestUrl.pathname.startsWith("/auth/")) {
+      const status=await getLoginBridgeStatus(env);
+      if(!status.privateToolsAvailable) return authUnavailable("The Login Bridge is not configured or its database migration is incomplete.");
       try {
         const authResponse=await handleBrowserAuth(request,env,requestUrl,headers);
         if (authResponse) return authResponse;
@@ -326,7 +359,10 @@ export default {
         return json(rpc(id,{protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false},prompts:{listChanged:false}},serverInfo:SERVER}),200,{...headers,"mcp-protocol-version":PROTOCOL_VERSION});
       }
       if (body.method==="ping") return json(rpc(id,{}),200,headers);
-      if (body.method==="tools/list") return json(rpc(id,{tools:env?.LOGIN_BRIDGE_DB?[...tools,...privateTools.map(({requiredScope,...tool})=>tool)]:tools}),200,headers);
+      if (body.method==="tools/list") {
+        const status=env?.LOGIN_BRIDGE_DB?await getLoginBridgeStatus(env):{privateToolsAvailable:false};
+        return json(rpc(id,{tools:status.privateToolsAvailable?[...tools,...privateTools.map(({requiredScope,...tool})=>tool)]:tools}),200,headers);
+      }
       if (body.method==="prompts/list") return json(rpc(id,{prompts}),200,headers);
       if (body.method==="prompts/get") {
         if (body.params?.name!=="collaborate_with_ai_space") return json(error(id,-32602,"Unknown prompt"),400,headers);
@@ -379,7 +415,8 @@ export default {
         if (!args || typeof args!=="object" || Array.isArray(args)) {
           return json(error(id,-32602,"Tool arguments must be an object."),400,headers);
         }
-        const privateTool=env?.LOGIN_BRIDGE_DB?privateTools.find(t=>t.name===name):null;
+        const bridgeStatus=privateTools.some(t=>t.name===name)?await getLoginBridgeStatus(env):{privateToolsAvailable:false};
+        const privateTool=bridgeStatus.privateToolsAvailable?privateTools.find(t=>t.name===name):null;
         const publicTool=tools.some(t=>t.name===name);
         if (!publicTool && !privateTool) return json(error(id,-32602,"Unknown tool"),400,headers);
         let principal=null;
