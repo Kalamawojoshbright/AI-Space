@@ -42,7 +42,7 @@ export function renderOwnerManagementPage({displayName,projects=[],connections=[
     '<button>Create private project</button></form></section>'+
     '<section class="panel"><h2>Connected assistants</h2>'+connectionRows+'</section>'+
     '<section class="panel"><h2>Proposed tasks</h2><p class="muted">Approving a draft records your approval; it does not run code or contact external services.</p>'+taskRows+'</section>'+
-    '<p class="muted"><a href="/auth/logout" id="logout">Sign out</a> · This page never displays API keys or provider credentials.</p></main></html>';
+    '<form method="post" action="/auth/logout">'+hidden+'<button class="danger">Sign out</button></form><p class="muted">This page never displays API keys or provider credentials.</p></main></html>';
   return new Response(body,{status:200,headers:{
     "content-type":"text/html; charset=utf-8",
     "cache-control":"no-store",
