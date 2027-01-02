@@ -24,10 +24,14 @@ test("browser sessions are HttpOnly and use explicit credentialed CORS",()=>{
   assert.match(worker,/findOwnerSession\(db,cookieValue\(request,"aispace_session"\),now\)/);
 });
 
-test("login endpoints do not expose private MCP tools before authorization is implemented",()=>{
+test("private workspace tools are gated by D1, bearer tokens, owner scope and sharing state",()=>{
   assert.match(worker,/const tools=\[/);
-  assert.doesNotMatch(worker,/ai_space_get_my_workspace_summary/);
-  assert.doesNotMatch(worker,/ai_space_list_my_tasks/);
+  assert.match(worker,/const privateTools=\[/);
+  assert.match(worker,/env\?\.LOGIN_BRIDGE_DB\?\[\.\.\.tools,\.\.\.privateTools\]:tools/);
+  assert.match(worker,/findActiveAccessToken\(env\.LOGIN_BRIDGE_DB,bearer\[1\],endpoint/);
+  assert.match(worker,/principal\.scopes\.includes\(privateTool\.requiredScope\)/);
+  assert.match(worker,/visibility='shared_with_connected_agents'/);
+  assert.match(worker,/requiresOwnerApproval:true,executed:false/);
 });
 
 test("migration stores only hashes for login state and browser sessions",()=>{
@@ -52,4 +56,10 @@ test("GitHub callback redirects OAuth clients to the gateway origin without an u
   const handler=worker.slice(worker.indexOf("async function handleBrowserAuth"),worker.indexOf("export default"));
   assert.match(handler,/new URL\(result\.returnPath,url\.origin\)/);
   assert.doesNotMatch(handler,/requestUrl\.origin/);
+});
+
+test("private MCP tools are protected by an OAuth WWW-Authenticate challenge",()=>{
+  assert.match(worker,/www-authenticate/);
+  assert.match(worker,/oauth-protected-resource\/mcp/);
+  assert.match(worker,/access-control-expose-headers":"WWW-Authenticate, MCP-Protocol-Version"/);
 });
