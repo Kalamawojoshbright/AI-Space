@@ -26,6 +26,7 @@ test("token lookup binds resource, expiry, revocation, owner and client consent"
 test("client revocation is owner-scoped and batches consent and token updates",()=>{
   assert.match(source,/UPDATE oauth_consents SET revoked_at = \?[\s\S]*?owner_id = \? AND client_id = \?/);
   assert.match(source,/UPDATE oauth_access_tokens SET revoked_at = \?[\s\S]*?owner_id = \? AND client_id = \?/);
+  assert.match(source,/UPDATE oauth_refresh_tokens SET revoked_at = \?[\s\S]*?owner_id = \? AND client_id = \?/);
   assert.match(source,/return db\.batch\(\[/);
 });
 
@@ -43,4 +44,11 @@ test("owner connection listing is scoped to the authenticated owner and active g
 
 test("OAuth token revocation is bound to the registered client and token hash",()=>{
   assert.match(source,/UPDATE oauth_access_tokens SET revoked_at = \?[\s\S]*?token_hash = \? AND client_id = \?/);
+});
+
+test("refresh-token rotation is atomic and detects reuse of a consumed token family",()=>{
+  assert.match(source,/SET revoked_at=\?,replaced_by_hash=\?/);
+  assert.match(source,/replaced_by_hash IS NULL AND expires_at>\?/);
+  assert.match(source,/refresh_token_reuse_detected/);
+  assert.match(source,/reuse_detected_at/);
 });
