@@ -51,7 +51,7 @@ function htmlPage(title,body) {
 }
 function resourceFor(url) { return new URL("/mcp",url.origin).href; }
 function validateAuthorizationParams(params,client,resource) {
-  if(!client || !params || params.get("response_type")!=="code") return null;
+  if(!client || !Array.isArray(client.grantTypes) || !client.grantTypes.includes("authorization_code") || !Array.isArray(client.responseTypes) || !client.responseTypes.includes("code") || !params || params.get("response_type")!=="code") return null;
   const redirectUri=params.get("redirect_uri")||"";
   const state=params.get("state")||"";
   const challenge=params.get("code_challenge")||"";
