@@ -121,14 +121,17 @@ export async function revokeClientAccess(db, ownerId, clientId, now) {
   if (!ownerId || !clientId || !Number.isSafeInteger(now)) {
     throw new TypeError("Owner, client and revocation time are required.");
   }
-  // D1 batch executes the two updates transactionally.
   return db.batch([
     db.prepare(`UPDATE oauth_consents SET revoked_at = ?
       WHERE owner_id = ? AND client_id = ? AND revoked_at IS NULL`)
       .bind(now, ownerId, clientId),
     db.prepare(`UPDATE oauth_access_tokens SET revoked_at = ?
       WHERE owner_id = ? AND client_id = ? AND revoked_at IS NULL`)
-      .bind(now, ownerId, clientId)
+      .bind(now, ownerId, clientId),
+    db.prepare(`INSERT INTO oauth_audit_events
+      (event_id, owner_id, client_id, event_type, details_json, created_at)
+      VALUES (?, ?, ?, 'owner_revoked_client', '{}', ?)`)
+      .bind(generateOpaqueSecret(24), ownerId, clientId, now)
   ]);
 }
 
@@ -165,7 +168,7 @@ export async function revokeOAuthAccessToken(db, token, clientId, now) {
 
 export async function listOwnerOAuthConnections(db, ownerId) {
   if (!db?.prepare || !ownerId) throw new TypeError("An authenticated owner and D1 binding are required.");
-  const result = await db.prepare(\`
+  const result = await db.prepare(`
     SELECT c.client_id, c.client_name, c.client_uri, g.scopes_json, g.granted_at
     FROM oauth_consents AS g
     JOIN oauth_clients AS c ON c.client_id = g.client_id
@@ -173,7 +176,7 @@ export async function listOwnerOAuthConnections(db, ownerId) {
       AND (g.expires_at IS NULL OR g.expires_at > ?)
     ORDER BY g.granted_at DESC
     LIMIT 100
-  \`).bind(ownerId, Math.floor(Date.now()/1000)).all();
+  `).bind(ownerId, Math.floor(Date.now()/1000)).all();
   return (result?.results || []).map(row => {
     let scopes=[];
     try { scopes=normalizeRequestedScopes(JSON.parse(row.scopes_json)); } catch {}
