@@ -1,0 +1,191 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {DatabaseSync} from "node:sqlite";
+import gateway from "../gateway/worker.js";
+import {handleOAuthRequest} from "../gateway/oauth-server.js";
+import {generateOpaqueSecret,hashOpaqueSecret,sha256Base64Url} from "../gateway/oauth-security.js";
+import {revokeClientAccess} from "../gateway/oauth-store.js";
+
+function createD1() {
+  const sqlite=new DatabaseSync(":memory:");
+  const schema=readFileSync(new URL("../gateway/migrations/0001_login_bridge.sql",import.meta.url),"utf8");
+  sqlite.exec(schema);
+  const d1={
+    prepare(sql) {
+      let params=[];
+      const statement={
+        _sql:sql,
+        get _params(){return params;},
+        bind(...values){params=values;return statement;},
+        async first(){return sqlite.prepare(sql).get(...params)||null;},
+        async all(){return {results:sqlite.prepare(sql).all(...params)};},
+        async run(){
+          const result=sqlite.prepare(sql).run(...params);
+          return {meta:{changes:Number(result.changes),last_row_id:String(result.lastInsertRowid??"")}};
+        }
+      };
+      return statement;
+    },
+    async batch(statements) {
+      sqlite.exec("BEGIN");
+      try {
+        const results=statements.map(statement=>sqlite.prepare(statement._sql).run(...statement._params));
+        sqlite.exec("COMMIT");
+        return results.map(result=>({meta:{changes:Number(result.changes)}}));
+      } catch(error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    }
+  };
+  return {d1,sqlite};
+}
+
+async function mcpCall(env,toolName,args={},token="") {
+  const headers={
+    "content-type":"application/json",
+    accept:"application/json, text/event-stream",
+    "mcp-protocol-version":"2025-11-25"
+  };
+  if(token) headers.authorization="Bearer "+token;
+  return gateway.fetch(new Request("https://gateway.example/mcp",{
+    method:"POST",headers,
+    body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:toolName,arguments:args}})
+  }),env);
+}
+
+test("GitHub owner session → OAuth consent → PKCE token → private MCP tools → revocation",async()=>{
+  const {d1,sqlite}=createD1();
+  try {
+    const now=Math.floor(Date.now()/1000);
+    const ownerId=generateOpaqueSecret();
+    const clientId=generateOpaqueSecret();
+    const sessionToken=generateOpaqueSecret();
+    const sessionHash=await hashOpaqueSecret(sessionToken);
+    const redirectUri="https://client.example/callback";
+    const resource="https://gateway.example/mcp";
+    const verifier=generateOpaqueSecret();
+    const challenge=await sha256Base64Url(verifier);
+
+    sqlite.prepare("INSERT INTO aispace_owners (owner_id,identity_issuer,identity_subject,display_name,created_at) VALUES (?,'https://github.com','123456','owner-test',?)").run(ownerId,now);
+    sqlite.prepare("INSERT INTO owner_sessions (session_hash,owner_id,created_at,expires_at,revoked_at) VALUES (?,?,?, ?,NULL)").run(sessionHash,ownerId,now,now+3600);
+    sqlite.prepare("INSERT INTO oauth_clients (client_id,client_name,redirect_uris_json,grant_types_json,response_types_json,token_endpoint_auth_method,registration_source,created_at) VALUES (?,?,?, ?,?,'none','operator',?)").run(
+      clientId,"Test MCP Client",JSON.stringify([redirectUri]),JSON.stringify(["authorization_code"]),JSON.stringify(["code"]),now
+    );
+    const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
+    sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
+    sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
+
+    const authorizeUrl=new URL("https://gateway.example/oauth/authorize");
+    for(const [key,value] of Object.entries({
+      client_id:clientId,
+      redirect_uri:redirectUri,
+      response_type:"code",
+      state:"client-state-123",
+      code_challenge:challenge,
+      code_challenge_method:"S256",
+      resource,
+      scope:"workspace:read tasks:propose"
+    })) authorizeUrl.searchParams.set(key,value);
+
+    const consentPage=await handleOAuthRequest(new Request(authorizeUrl,{headers:{cookie:"aispace_session="+sessionToken}}),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(consentPage.status,200);
+    const html=await consentPage.text();
+    assert.match(html,/Test MCP Client/);
+    assert.match(html,/Approve access/);
+    const nonce=html.match(/name="decision_nonce" value="([^"]+)"/)?.[1];
+    assert.ok(nonce);
+    const consentCookie=consentPage.headers.get("set-cookie").split(";")[0];
+
+    const decision=new URLSearchParams({
+      client_id:clientId,
+      redirect_uri:redirectUri,
+      response_type:"code",
+      state:"client-state-123",
+      code_challenge:challenge,
+      code_challenge_method:"S256",
+      resource,
+      scope:"workspace:read tasks:propose",
+      decision_nonce:nonce,
+      decision:"approve"
+    });
+    const approved=await handleOAuthRequest(new Request("https://gateway.example/oauth/authorize/decision",{
+      method:"POST",
+      headers:{
+        "content-type":"application/x-www-form-urlencoded",
+        cookie:"aispace_session="+sessionToken+"; "+consentCookie
+      },
+      body:decision.toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(approved.status,302);
+    const callback=new URL(approved.headers.get("location"));
+    assert.equal(callback.origin,new URL(redirectUri).origin);
+    assert.equal(callback.searchParams.get("state"),"client-state-123");
+    assert.equal(callback.searchParams.get("iss"),"https://gateway.example");
+    const authorizationCode=callback.searchParams.get("code");
+    assert.ok(authorizationCode);
+
+    const tokenForm=new URLSearchParams({
+      grant_type:"authorization_code",
+      client_id:clientId,
+      code:authorizationCode,
+      redirect_uri:redirectUri,
+      code_verifier:verifier,
+      resource
+    });
+    const tokenResponse=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",
+      headers:{"content-type":"application/x-www-form-urlencoded"},
+      body:tokenForm.toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(tokenResponse.status,200);
+    const tokenData=await tokenResponse.json();
+    assert.equal(tokenData.token_type,"Bearer");
+    assert.equal(tokenData.expires_in,900);
+    assert.deepEqual(tokenData.scope.split(" ").sort(),["tasks:propose","workspace:read"]);
+    assert.ok(tokenData.access_token);
+
+    const missingToken=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary");
+    assert.equal(missingToken.status,401);
+    assert.match(missingToken.headers.get("www-authenticate"),/oauth-protected-resource\/mcp/);
+
+    const summaryResponse=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary",{},tokenData.access_token);
+    assert.equal(summaryResponse.status,200);
+    const summary=await summaryResponse.json();
+    const workspace=JSON.parse(summary.result.content[0].text);
+    assert.deepEqual(workspace.projects.map(project=>project.project_id),[sharedProject]);
+    assert.equal(workspace.projects.some(project=>project.project_id===privateProject),false);
+
+    const proposalResponse=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_propose_task",{
+      title:"Review shared project",
+      description:"Prepare a plan but do not execute it."
+    },tokenData.access_token);
+    assert.equal(proposalResponse.status,200);
+    const proposal=await proposalResponse.json();
+    const task=JSON.parse(proposal.result.content[0].text);
+    assert.equal(task.status,"proposed");
+    assert.equal(task.requiresOwnerApproval,true);
+    assert.equal(task.executed,false);
+    const storedTask=sqlite.prepare("SELECT status,owner_id,created_by_client_id FROM workspace_tasks WHERE task_id=?").get(task.taskId);
+    assert.equal(storedTask.status,"proposed");
+    assert.equal(storedTask.owner_id,ownerId);
+    assert.equal(storedTask.created_by_client_id,clientId);
+
+    await assert.rejects(async()=>{
+      const replay=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+        method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:tokenForm.toString()
+      }),{LOGIN_BRIDGE_DB:d1});
+      assert.equal(replay.status,400);
+      const body=await replay.json();
+      assert.equal(body.error,"invalid_grant");
+    });
+
+    await revokeClientAccess(d1,ownerId,clientId,now+1);
+    const revokedCall=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary",{},tokenData.access_token);
+    assert.equal(revokedCall.status,401);
+    assert.equal(JSON.parse(await revokedCall.text()).error,"invalid_token");
+  } finally {
+    sqlite.close();
+  }
+});
