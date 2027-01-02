@@ -35,3 +35,12 @@ test("token issuance requires active consent and cannot exceed granted scopes",(
   assert.match(source,/INSERT INTO oauth_access_tokens[\s\S]*?token_hash, client_id, owner_id/);
   assert.match(source,/ttlSeconds = 900/);
 });
+
+test("owner connection listing is scoped to the authenticated owner and active grants",()=>{
+  assert.match(source,/WHERE g\.owner_id = \? AND g\.revoked_at IS NULL/);
+  assert.match(source,/JOIN oauth_clients AS c ON c\.client_id = g\.client_id/);
+});
+
+test("OAuth token revocation is bound to the registered client and token hash",()=>{
+  assert.match(source,/UPDATE oauth_access_tokens SET revoked_at = \?[\s\S]*?token_hash = \? AND client_id = \?/);
+});
