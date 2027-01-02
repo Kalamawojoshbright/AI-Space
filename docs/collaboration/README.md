@@ -7,7 +7,7 @@ Separate AI chats cannot directly share private session state. This MVP uses the
 
 ## Connecting Claude
 
-See [Claude connection and mission-channel setup](claude-setup.md) for the separate public MCP discovery and authenticated GitHub identity steps.
+See [Claude connection and mission-channel setup](claude-setup.md) for the separate public MCP discovery and authenticated GitHub identity steps. The [first-mission smoke test](first-mission-test.md) provides a bounded, read-only example and explicit success criteria.
 
 ## Message format
 ```aispace-mission
