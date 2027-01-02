@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const worker=readFileSync(new URL("../gateway/worker.js",import.meta.url),"utf8");
+const migration=readFileSync(new URL("../gateway/migrations/0001_login_bridge.sql",import.meta.url),"utf8");
+
+test("browser auth routes fail closed until D1 and GitHub OAuth are configured",()=>{
+  assert.match(worker,/if \(!db \|\| !clientId \|\| !clientSecret\) return authUnavailable/);
+  assert.match(worker,/AI Space sign-in is not configured yet/);
+});
+
+test("GitHub callback requires the initiating browser's HttpOnly state cookie",()=>{
+  assert.match(worker,/state !== cookieValue\(request,"aispace_oauth_state"\)/);
+  assert.match(worker,/SameSite=None/);
+  assert.match(worker,/HttpOnly; Secure/);
+  assert.match(worker,/clearOAuthStateCookie/);
+});
+
+test("browser sessions are HttpOnly and use explicit credentialed CORS",()=>{
+  assert.match(worker,/aispace_session=/);
+  assert.match(worker,/access-control-allow-credentials":"true"/);
+  assert.match(worker,/access-control-allow-origin": origin \|\| "\*"/);
+  assert.match(worker,/findOwnerSession\(db,cookieValue\(request,"aispace_session"\),now\)/);
+});
+
+test("login endpoints do not expose private MCP tools before authorization is implemented",()=>{
+  assert.match(worker,/const tools=\[/);
+  assert.doesNotMatch(worker,/ai_space_get_my_workspace_summary/);
+  assert.doesNotMatch(worker,/ai_space_list_my_tasks/);
+});
+
+test("migration stores only hashes for login state and browser sessions",()=>{
+  assert.match(migration,/CREATE TABLE IF NOT EXISTS github_oauth_states \([\s\S]*?state_hash TEXT PRIMARY KEY/);
+  assert.match(migration,/CREATE TABLE IF NOT EXISTS owner_sessions \([\s\S]*?session_hash TEXT PRIMARY KEY/);
+  assert.match(migration,/FOREIGN KEY \(owner_id\) REFERENCES aispace_owners\(owner_id\)/);
+});
