@@ -22,7 +22,7 @@ The gateway's anonymous public surface currently implements:
 PR #79 adds an OAuth 2.1 Authorization Code + PKCE server and owner workspace controls. These routes are in source but remain unavailable in production until a free D1 database is bound, its migration is applied, the GitHub OAuth App is configured as Worker variables/secrets, and the Worker is deployed:
 
 - OAuth discovery: `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`.
-- Public-client registration, owner GitHub login, scope consent, 15-minute resource-bound opaque bearer tokens, and token revocation.
+- Public-client registration, owner GitHub login, scope consent, 15-minute resource-bound opaque bearer tokens, rotating 30-day refresh tokens with reuse detection, and token revocation.
 - Owner management page at `/auth/manage` for creating private projects, explicitly sharing selected projects, reviewing assistant proposals, and revoking assistants.
 - Authenticated MCP tools, advertised only when `LOGIN_BRIDGE_DB` is bound: `ai_space_get_my_workspace_summary`, `ai_space_list_my_tasks`, and `ai_space_propose_task`.
 - Workspace reads are owner-filtered and limited to projects with visibility `shared_with_connected_agents`. Task proposals remain `proposed` until the owner approves them. Approval does not execute code or trigger external actions.
