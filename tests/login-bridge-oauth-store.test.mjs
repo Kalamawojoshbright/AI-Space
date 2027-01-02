@@ -28,3 +28,10 @@ test("client revocation is owner-scoped and batches consent and token updates",(
   assert.match(source,/UPDATE oauth_access_tokens SET revoked_at = \?[\s\S]*?owner_id = \? AND client_id = \?/);
   assert.match(source,/return db\.batch\(\[/);
 });
+
+test("token issuance requires active consent and cannot exceed granted scopes",()=>{
+  assert.match(source,/SELECT scopes_json FROM oauth_consents[\s\S]*?revoked_at IS NULL/);
+  assert.match(source,/normalizedScopes\.every\(scope => grantedScopes\.includes\(scope\)\)/);
+  assert.match(source,/INSERT INTO oauth_access_tokens[\s\S]*?token_hash, client_id, owner_id/);
+  assert.match(source,/ttlSeconds = 900/);
+});
