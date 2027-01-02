@@ -2,5 +2,11 @@ name = "ai-space-connection-gateway"
 main = "worker.js"
 compatibility_date = "2026-12-28"
 
+[[d1_databases]]
+binding = "LOGIN_BRIDGE_DB"
+database_name = "ai-space-login-bridge"
+database_id = "9a4db328-de46-4bf7-9ae7-aae82427a278"
+migrations_dir = "migrations"
+
 [vars]
 AI_SPACE_SITE_URL = "https://ai-space-6xp.pages.dev"
