@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
-test("overview shows an honest build progress board with completed and blocked work", () => {
+test("overview shows current evidence-backed build progress without stale deployment claims", () => {
   assert.match(html, /id="build-progress-title">AI Space build progress/);
   assert.match(html, /Agent discovery foundation/);
   assert.match(html, /Team missions and handoffs/);
@@ -17,19 +17,20 @@ test("overview shows an honest build progress board with completed and blocked w
   assert.match(html, /Provider readiness guide/);
   assert.match(html, /MCP connection evidence/);
   assert.match(html, /Cloudflare Worker build/);
+  assert.match(html, /Cloudflare Pages and Workers Builds checks on 2 January 2027/);
   assert.match(html, /Real external AI connection/);
-  assert.match(html, /Remote MCP gateway/);
-  assert.match(html, /LIVE · STALE DEPLOYMENT/);
-  assert.match(html, /mcpAvailable=false/);
+  assert.match(html, /LIVE · VERIFIED/);
+  assert.match(html, /Direct HTTP verification and the official MCP SDK interoperability check passed/);
   assert.match(html, /Official competition conformance/);
-  assert.match(html, /latest main production deployment \(commit a8a06f3\) passed Stage 1 conformance/);
-  assert.match(html, /Cloudflare Workers Builds check, Wrangler dry-run compile and Cloudflare Pages production deployment all passed/);
-  assert.match(html, /Download Stage 1 conformance report/);
-  assert.match(html, /artifacts\/18403436708/);
+  assert.match(html, /latest PR preview passed the official Stage 1 check/);
+  assert.match(html, /no real Otari request was made/);
+  assert.match(html, /No provider is marked connected yet/);
+  assert.doesNotMatch(html, /LIVE · STALE DEPLOYMENT/);
+  assert.doesNotMatch(html, /mcpAvailable=false/);
 });
 
 test("progress board distinguishes preview evidence from production connection", () => {
-  assert.match(html, /Cloudflare Pages production deployment/);
+  assert.match(html, /static-site preview is not a production release/);
   assert.match(html, /No provider is marked connected yet/);
   assert.match(html, /draft PRs are merged/);
   assert.match(html, /pull\/73/);
