@@ -6,7 +6,8 @@ const ALLOWED_SCOPES = new Set([
   "workspace:read",
   "tasks:propose",
   "tools:read",
-  "tools:execute"
+  "tools:execute",
+  "offline_access"
 ]);
 
 function toBase64Url(bytes) {
