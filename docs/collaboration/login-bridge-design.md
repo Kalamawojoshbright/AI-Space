@@ -110,3 +110,12 @@ Claude currently documents remote custom MCP connectors and OAuth options. Start
 - Revocation blocks subsequent requests.
 - All security tests above pass.
 - No paid model API is required for implementation or automated testing. Cloud hosting/storage quotas and user internet data still apply.
+
+
+## Database schema milestone
+
+The first D1 schema is now checked in at `gateway/migrations/0001_login_bridge.sql`. It defines separate owner identities, registered OAuth clients, owner-approved consent grants, hashed one-time authorization codes, hashed opaque access tokens, minimal project/task records and audit events. It deliberately stores no provider API keys, browser cookies or private chat transcripts.
+
+**Not deployed:** the SQL file is a source migration only. No D1 database has been created, no binding has been added to the Worker, and no OAuth endpoint is live. This is intentional until the identity provider, D1 resource and secret/key configuration are selected and tested. The migration must be validated against a disposable SQLite/D1 database before application.
+
+The first protected MCP tools must always derive the owner from the validated bearer token. They must never accept an owner ID supplied by the model as authorization. Code redemption must be a single atomic conditional update so a code cannot be redeemed twice; access-token lookup must check resource, expiry, revocation, client, owner and scopes on every request.
