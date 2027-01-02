@@ -69,6 +69,15 @@ npx wrangler deploy --config gateway/wrangler.toml
 
 Do not run these commands against a paid plan or enable paid billing. Keep the D1 database within the Cloudflare Free allowance.
 
+Verify readiness without exposing secrets:
+
+```bash
+curl https://ai-space-connection-gateway.ugaecho.workers.dev/health
+```
+
+The `loginBridge.privateToolsAvailable` field must be `true`. The response reports only booleans for the D1 binding, required migration tables and GitHub OAuth configuration; it never returns the client secret or database ID. If it is `false`, do not try the Claude connector yet—check the Worker binding, applied migration, client ID variable and secret in Cloudflare.
+
+
 ## 5. Release gates
 
 The public gateway remains read-only for anonymous clients. Private tools are only advertised when the D1 binding exists. The source-level checks below are already implemented; the remaining live release gates are:
