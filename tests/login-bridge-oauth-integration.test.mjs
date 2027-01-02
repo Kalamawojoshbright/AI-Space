@@ -71,7 +71,7 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     sqlite.prepare("INSERT INTO aispace_owners (owner_id,identity_issuer,identity_subject,display_name,created_at) VALUES (?,'https://github.com','123456','owner-test',?)").run(ownerId,now);
     sqlite.prepare("INSERT INTO owner_sessions (session_hash,owner_id,created_at,expires_at,revoked_at) VALUES (?,?,?, ?,NULL)").run(sessionHash,ownerId,now,now+3600);
     sqlite.prepare("INSERT INTO oauth_clients (client_id,client_name,redirect_uris_json,grant_types_json,response_types_json,token_endpoint_auth_method,registration_source,created_at) VALUES (?,?,?, ?,?,'none','operator',?)").run(
-      clientId,"Test MCP Client",JSON.stringify([redirectUri]),JSON.stringify(["authorization_code"]),JSON.stringify(["code"]),now
+      clientId,"Test MCP Client",JSON.stringify([redirectUri]),JSON.stringify(["authorization_code","refresh_token"]),JSON.stringify(["code"]),now
     );
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
