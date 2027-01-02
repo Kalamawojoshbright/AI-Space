@@ -52,3 +52,21 @@ test("refresh-token rotation is atomic and detects reuse of a consumed token fam
   assert.match(source,/refresh_token_reuse_detected/);
   assert.match(source,/reuse_detected_at/);
 });
+
+test("owner revocation also invalidates refresh tokens",()=>{
+  assert.match(source,/UPDATE oauth_refresh_tokens SET revoked_at = \?[\s\S]*?owner_id = \? AND client_id = \?/);
+});
+
+test("refresh token issuance and rotation require offline_access and active owner consent",()=>{
+  assert.match(source,/normalizedScopes\.includes\("offline_access"\)/);
+  assert.match(source,/refresh-token scopes exceed owner consent/i);
+  assert.match(source,/UPDATE oauth_refresh_tokens[\s\S]*?replaced_by_hash=\?/);
+  assert.match(source,/INSERT INTO oauth_refresh_tokens[\s\S]*?SELECT \?,family_id/);
+  assert.match(source,/INSERT INTO oauth_access_tokens[\s\S]*?SELECT \?,client_id/);
+});
+
+test("refresh token reuse revokes the whole family and associated access tokens",()=>{
+  assert.match(source,/refresh_token_reuse_detected/);
+  assert.match(source,/reuse_detected_at/);
+  assert.match(source,/WHERE family_id=\? AND owner_id=\? AND client_id=\?/);
+});
