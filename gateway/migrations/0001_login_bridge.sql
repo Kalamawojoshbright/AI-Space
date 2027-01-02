@@ -42,6 +42,13 @@ CREATE TABLE IF NOT EXISTS oauth_consents (
 );
 
 
+-- Registration throttling stores only a hash of the connecting IP address.
+CREATE TABLE IF NOT EXISTS oauth_registration_limits (
+  ip_hash TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0)
+);
+
 -- Browser sessions and GitHub OAuth state are server-side only; store hashes, not raw values.
 CREATE TABLE IF NOT EXISTS github_oauth_states (
   state_hash TEXT PRIMARY KEY,
