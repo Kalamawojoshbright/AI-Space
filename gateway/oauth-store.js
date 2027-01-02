@@ -1,4 +1,4 @@
-import { hashOpaqueSecret, normalizeRequestedScopes, verifyPkceS256 } from "./oauth-security.js";
+import { generateOpaqueSecret, hashOpaqueSecret, normalizeRequestedScopes, verifyPkceS256 } from "./oauth-security.js";
 
 // D1-backed primitives. The caller must authenticate the human, validate consent,
 // and supply the exact canonical MCP resource before calling these functions.
@@ -161,4 +161,22 @@ export async function revokeOAuthAccessToken(db, token, clientId, now) {
     WHERE token_hash = ? AND client_id = ? AND revoked_at IS NULL
   `).bind(now, tokenHash, clientId).run();
   return true;
+}
+
+export async function listOwnerOAuthConnections(db, ownerId) {
+  if (!db?.prepare || !ownerId) throw new TypeError("An authenticated owner and D1 binding are required.");
+  const result = await db.prepare(\`
+    SELECT c.client_id, c.client_name, c.client_uri, g.scopes_json, g.granted_at
+    FROM oauth_consents AS g
+    JOIN oauth_clients AS c ON c.client_id = g.client_id
+    WHERE g.owner_id = ? AND g.revoked_at IS NULL
+      AND (g.expires_at IS NULL OR g.expires_at > ?)
+    ORDER BY g.granted_at DESC
+    LIMIT 100
+  \`).bind(ownerId, Math.floor(Date.now()/1000)).all();
+  return (result?.results || []).map(row => {
+    let scopes=[];
+    try { scopes=normalizeRequestedScopes(JSON.parse(row.scopes_json)); } catch {}
+    return {clientId:row.client_id,clientName:row.client_name,clientUri:row.client_uri,scopes,grantedAt:row.granted_at};
+  });
 }
