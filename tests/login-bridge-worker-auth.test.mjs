@@ -28,6 +28,8 @@ test("private workspace tools are gated by D1, bearer tokens, owner scope and sh
   assert.match(worker,/const tools=\[/);
   assert.match(worker,/const privateTools=\[/);
   assert.match(worker,/privateTools\.map\(\(\{requiredScope,\.\.\.tool\}\)=>tool\)/);
+  assert.match(worker,/status\.privateToolsAvailable\?\[\.\.\.tools/);
+  assert.match(worker,/getLoginBridgeStatus\(env\)/);
   assert.match(worker,/findActiveAccessToken\(env\.LOGIN_BRIDGE_DB,bearer\[1\],endpoint/);
   assert.match(worker,/principal\.scopes\.includes\(privateTool\.requiredScope\)/);
   assert.match(worker,/visibility='shared_with_connected_agents'/);
@@ -62,4 +64,11 @@ test("private MCP tools are protected by an OAuth WWW-Authenticate challenge",()
   assert.match(worker,/www-authenticate/);
   assert.match(worker,/oauth-protected-resource\/mcp/);
   assert.match(worker,/access-control-expose-headers":"WWW-Authenticate, MCP-Protocol-Version"/);
+});
+
+test("health endpoint reports D1, GitHub OAuth and migration readiness without exposing secrets",()=>{
+  assert.match(worker,/requestUrl\.pathname==="\/health"/);
+  assert.match(worker,/d1Bound,githubOAuthConfigured,schemaReady,privateToolsAvailable/);
+  assert.match(worker,/oauth_refresh_tokens/);
+  assert.doesNotMatch(worker,/GITHUB_OAUTH_CLIENT_SECRET[^\n]*JSON\.stringify/);
 });
