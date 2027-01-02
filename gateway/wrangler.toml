@@ -10,3 +10,5 @@ migrations_dir = "migrations"
 
 [vars]
 AI_SPACE_SITE_URL = "https://ai-space-6xp.pages.dev"
+GITHUB_OAUTH_CLIENT_ID = "Ov23lilZyf7CbBqJNOsE"
+GITHUB_OAUTH_CALLBACK_URL = "https://ai-space-connection-gateway.ugaecho.workers.dev/auth/github/callback"
