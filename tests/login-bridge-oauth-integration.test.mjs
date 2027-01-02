@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {DatabaseSync} from "node:sqlite";
 import gateway from "../gateway/worker.js";
+import {verifyAiSpaceGateway} from "../skills/agentify-website/runtime/gateway-connection.js";
 import {handleOAuthRequest} from "../gateway/oauth-server.js";
 import {generateOpaqueSecret,hashOpaqueSecret,sha256Base64Url} from "../gateway/oauth-security.js";
 import {revokeClientAccess,storeAuthorizationCode,redeemAuthorizationCode,findActiveAccessToken} from "../gateway/oauth-store.js";
@@ -109,6 +110,28 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
       body:JSON.stringify({jsonrpc:"2.0",id:10,method:"tools/list",params:{}})
     }),{LOGIN_BRIDGE_DB:d1});
     assert.equal((await notReadyToolsResponse.json()).result.tools.length,4);
+
+    const originalFetch=globalThis.fetch;
+    const readyEnv={LOGIN_BRIDGE_DB:d1,GITHUB_OAUTH_CLIENT_ID:"test-github-client",GITHUB_OAUTH_CLIENT_SECRET:"test-github-secret",AI_SPACE_SITE_URL:"https://site.example"};
+    globalThis.fetch=async(input,init)=>{
+      const target=new URL(typeof input==="string"?input:input.url);
+      if(target.origin==="https://gateway.example") return gateway.fetch(new Request(target,init),readyEnv);
+      if(target.origin==="https://site.example" && target.pathname==="/agent-manifest.json") {
+        return Response.json({networks:[{description:"AI Space test network"}],actions:{agentTools:["ai_space_get_identity"]}});
+      }
+      if(target.origin==="https://site.example" && target.pathname==="/ai_space.network.json") return Response.json({name:"AI Space network",agents:[]});
+      throw new Error("Unexpected test fetch: "+target.href);
+    };
+    try {
+      const verification=await verifyAiSpaceGateway("https://gateway.example/mcp");
+      assert.equal(verification.toolCount,7);
+      assert.equal(verification.privateWorkspaceToolsAvailable,true);
+      assert.equal(verification.publicDiscoveryReadOnly,true);
+      assert.equal(verification.readOnly,false);
+      assert.equal(verification.connectionMode,"public-discovery-plus-owner-authorized-workspace");
+    } finally {
+      globalThis.fetch=originalFetch;
+    }
     const sharedProject=generateOpaqueSecret(),privateProject=generateOpaqueSecret();
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(sharedProject,ownerId,"Shared project","Visible to approved agents","shared_with_connected_agents",now,now);
     sqlite.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(privateProject,ownerId,"Private project","Never shown to agents","private",now,now);
