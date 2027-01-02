@@ -186,8 +186,9 @@ export default {
         const client=await registerPublicOAuthClient(db,metadata,Math.floor(Date.now()/1000));
         return json(client,201,headers);
       } catch (e) {
-        const message=e instanceof SyntaxError?"Invalid JSON client metadata.":"Invalid or unavailable client registration.";
-        return json({error:message},400,headers);
+        if (e instanceof Error && e.message.includes("size limit")) return json({error:"Client metadata is too large."},413,headers);
+        if (e instanceof SyntaxError || e instanceof TypeError) return json({error:"Invalid OAuth client metadata."},400,headers);
+        return json({error:"OAuth client registration is temporarily unavailable."},503,headers);
       }
     }
     if (requestUrl.pathname.startsWith("/auth/")) {
