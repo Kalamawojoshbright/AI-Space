@@ -1,3 +1,4 @@
+import { renderOwnerManagementPage } from "./manage-ui.js";
 import { findActiveAccessToken } from "./oauth-store.js";
 import { generateOpaqueSecret } from "./oauth-security.js";
 import { listOwnerOAuthConnections, revokeClientAccess } from "./oauth-store.js";
@@ -114,6 +115,15 @@ function oauthStateCookie(value) {
 function clearOAuthStateCookie() {
   return "aispace_oauth_state=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None";
 }
+function manageCsrfCookie(value) {
+  return "aispace_manage_csrf="+value+"; Path=/auth; Max-Age=600; HttpOnly; Secure; SameSite=Lax";
+}
+function clearManageCsrfCookie() {
+  return "aispace_manage_csrf=; Path=/auth; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
+}
+function manageRedirect() {
+  return new Response(null,{status:303,headers:{"location":"/auth/manage","cache-control":"no-store","set-cookie":clearManageCsrfCookie()}});
+}
 function clearSessionCookie() {
   return "aispace_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None";
 }
@@ -139,7 +149,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
       const result=await completeGitHubLogin(db,{state,code,clientId,clientSecret,callbackUrl,now});
       const site=new URL(env?.AI_SPACE_SITE_URL || "https://ai-space-6xp.pages.dev");
       const headers=new Headers({
-        location:(result.returnPath.startsWith("/oauth/") ? new URL(result.returnPath,url.origin) : new URL(result.returnPath,site)).href,
+        location:((result.returnPath.startsWith("/oauth/") || result.returnPath.startsWith("/auth/")) ? new URL(result.returnPath,url.origin) : new URL(result.returnPath,site)).href,
         "cache-control":"no-store",
         "referrer-policy":"no-referrer",
         ...corsHeaders
@@ -150,6 +160,57 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     } catch {
       return new Response(JSON.stringify({error:"GitHub sign-in could not be verified. Please start again."}),{status:400,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearOAuthStateCookie(),...corsHeaders}});
     }
+  }
+  if (url.pathname==="/auth/manage" && request.method==="GET") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) {
+      const started=await startGitHubLogin(db,{clientId,callbackUrl,returnPath:"/auth/manage",now});
+      return new Response(null,{status:302,headers:{"location":started.authorizationUrl,"cache-control":"no-store","referrer-policy":"no-referrer","set-cookie":oauthStateCookie(new URL(started.authorizationUrl).searchParams.get("state"))}});
+    }
+    const [projectRows,connections,taskRows]=await Promise.all([
+      db.prepare("SELECT project_id,title,summary,visibility,updated_at FROM workspace_projects WHERE owner_id=? ORDER BY updated_at DESC LIMIT 100").bind(session.ownerId).all(),
+      listOwnerOAuthConnections(db,session.ownerId,now),
+      db.prepare("SELECT task_id,title,status,created_by_client_id,created_at FROM workspace_tasks WHERE owner_id=? ORDER BY updated_at DESC LIMIT 50").bind(session.ownerId).all()
+    ]);
+    const csrf=generateOpaqueSecret();
+    const page=renderOwnerManagementPage({displayName:session.displayName,projects:projectRows.results||[],connections,tasks:taskRows.results||[],csrf});
+    page.headers.append("set-cookie",manageCsrfCookie(csrf));
+    return page;
+  }
+  if (url.pathname==="/auth/projects/create" && request.method==="POST") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    const form=new URLSearchParams(await readLimited(request,16*1024));
+    if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
+    const title=(form.get("title")||"").trim(), summary=form.get("summary")||"";
+    if (!title || title.length>200 || summary.length>12000) return json({error:"Project title or summary is invalid."},400,corsHeaders);
+    const projectId=generateOpaqueSecret();
+    await db.prepare("INSERT INTO workspace_projects (project_id,owner_id,title,summary,visibility,created_at,updated_at) VALUES (?,?,?,?,'private',?,?)").bind(projectId,session.ownerId,title,summary,now,now).run();
+    return manageRedirect();
+  }
+  if (url.pathname==="/auth/projects/share" && request.method==="POST") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    const form=new URLSearchParams(await readLimited(request,4096));
+    if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
+    const projectId=form.get("project_id")||"", visibility=form.get("visibility")||"";
+    if (!projectId || projectId.length>128 || !["private","shared_with_connected_agents"].includes(visibility)) return json({error:"Project sharing selection is invalid."},400,corsHeaders);
+    const updated=await db.prepare("UPDATE workspace_projects SET visibility=?,updated_at=? WHERE project_id=? AND owner_id=?").bind(visibility,now,projectId,session.ownerId).run();
+    if (!updated?.meta?.changes) return json({error:"Project not found."},404,corsHeaders);
+    await db.prepare("INSERT INTO oauth_audit_events (event_id,owner_id,event_type,details_json,created_at) VALUES (?,?,'project_sharing_changed',?,?)").bind(generateOpaqueSecret(),session.ownerId,JSON.stringify({projectId,visibility}),now).run();
+    return manageRedirect();
+  }
+  if (url.pathname==="/auth/tasks/approve" && request.method==="POST") {
+    const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
+    if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    const form=new URLSearchParams(await readLimited(request,4096));
+    if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
+    const taskId=form.get("task_id")||"";
+    if (!taskId || taskId.length>128) return json({error:"Task ID is invalid."},400,corsHeaders);
+    const updated=await db.prepare("UPDATE workspace_tasks SET status='approved',updated_at=? WHERE task_id=? AND owner_id=? AND status='proposed'").bind(now,taskId,session.ownerId).run();
+    if (!updated?.meta?.changes) return json({error:"Proposed task not found."},404,corsHeaders);
+    await db.prepare("INSERT INTO oauth_audit_events (event_id,owner_id,event_type,details_json,created_at) VALUES (?,?,'task_proposal_approved',?,?)").bind(generateOpaqueSecret(),session.ownerId,JSON.stringify({taskId}),now).run();
+    return manageRedirect();
   }
   if (url.pathname==="/auth/me" && request.method==="GET") {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
@@ -171,14 +232,19 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
     if (!session) return json({error:"Sign in is required."},401,corsHeaders);
     const form=new URLSearchParams(await readLimited(request,4096));
+    if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
     const clientId=form.get("client_id")||"";
     if (!clientId || clientId.length>128) return json({error:"A valid client ID is required."},400,corsHeaders);
     const revoked=await revokeClientAccess(db,session.ownerId,clientId,now);
     return revoked ? json({success:true},200,corsHeaders) : json({error:"Connected client not found."},404,corsHeaders);
   }
   if (url.pathname==="/auth/logout" && request.method==="POST") {
+    const form=new URLSearchParams(await readLimited(request,4096));
+    if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
     await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
-    return new Response(JSON.stringify({success:true}),{status:200,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":clearSessionCookie(),...corsHeaders}});
+    const response=new Response(null,{status:303,headers:{"location":"/","cache-control":"no-store","set-cookie":clearSessionCookie()}});
+    response.headers.append("set-cookie",clearManageCsrfCookie());
+    return response;
   }
   return null;
 }
