@@ -67,7 +67,7 @@ No wildcard admin, all, or implicit write scope. The owner can revoke a client a
 
 1. Keep today's public discovery endpoint working unchanged. **Implemented and retained.**
 2. Add OAuth discovery and protected-resource metadata. **Implemented and covered by tests.**
-3. Implement authorization-code + PKCE, exact redirect allowlisting, browser-bound state/nonce validation, one-time authorization codes, 15-minute opaque resource-bound tokens and revocation. **Implemented and covered by unit/integration tests.**
+3. Implement authorization-code + PKCE, exact redirect allowlisting, browser-bound state/nonce validation, one-time authorization codes, 15-minute opaque resource-bound access tokens, 30-day rotating refresh tokens with replay detection and revocation. **Implemented and covered by unit/integration tests.**
 4. Add owner identity, explicit consent and a minimal workspace store without chat transcripts. **Implemented in the D1 migration.**
 5. Protect `ai_space_get_my_workspace_summary` and `ai_space_list_my_tasks`, filtered to projects the owner explicitly shared. **Implemented.**
 6. Add `ai_space_propose_task`, which stores a draft requiring owner approval and never executes it. **Implemented.**
@@ -75,9 +75,9 @@ No wildcard admin, all, or implicit write scope. The owner can revoke a client a
 
 ## Storage and key management
 
-- D1 is the selected store for atomic single-use authorization-code redemption, token revocation, owner records and workspace records. The migration and SQLite-backed integration test are in source; the production D1 database is not provisioned or bound yet. Confirm the Cloudflare Free plan and quota before provisioning.
+- D1 is the selected store for atomic single-use authorization-code redemption, refresh-token rotation/reuse detection, token revocation, owner records and workspace records. The migration and SQLite-backed integration test (including concurrent one-time code redemption and refresh-token replay) are in source; the production D1 database is not provisioned or bound yet. Confirm the Cloudflare Free plan and quota before provisioning.
 - The GitHub OAuth client secret must live in Cloudflare Worker secrets, never source control, static assets, browser storage or chat. No signing key is required for the current opaque-token design.
-- Store only hashes of opaque one-time authorization codes and bearer tokens.
+- Store only hashes of opaque one-time authorization codes, access tokens and refresh tokens.
 - Store consent grants as owner ID, client ID, exact scopes, creation/expiry/revocation timestamps and a human-readable purpose.
 - Do not store provider credentials or attempt to reuse provider browser sessions.
 - Add rate limits, abuse monitoring, bounded request bodies and no-store headers to auth endpoints.
@@ -144,4 +144,4 @@ The first protected MCP tools must always derive the owner from the validated be
 
 ## Current implementation evidence
 
-The development branch now contains the GitHub owner sign-in adapter, hashed browser sessions, OAuth public-client registration, authorization-server and protected-resource metadata, consent UI, PKCE code exchange, short-lived audience-bound opaque tokens, revocation, owner connection management, and three private MCP tools gated by D1 and scopes. Private reads are limited to projects explicitly marked `shared_with_connected_agents`; task proposals remain `proposed` until the owner approves them in the management page. This is source-code implementation only: no D1 database is bound, no GitHub OAuth secret is configured, no OAuth endpoint is live, and no Claude OAuth round-trip has yet been verified.
+The development branch now contains the GitHub owner sign-in adapter, hashed browser sessions, OAuth public-client registration, authorization-server and protected-resource metadata, DCR, consent UI, PKCE code exchange, short-lived audience-bound opaque access tokens, rotating 30-day refresh tokens with reuse detection, revocation, owner connection management, and three private MCP tools gated by D1 and scopes. Private reads are limited to projects explicitly marked `shared_with_connected_agents`; task proposals remain `proposed` until the owner approves them in the management page. This is source-code implementation only: no D1 database is bound, no GitHub OAuth secret is configured, no OAuth endpoint is live, and no Claude OAuth round-trip has yet been verified.
