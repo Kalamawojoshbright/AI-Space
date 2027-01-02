@@ -162,7 +162,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     if (length>4096) return json({error:"Revocation request is too large."},413,corsHeaders);
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
     if (!session) return json({error:"Sign in is required."},401,corsHeaders);
-    const form=new URLSearchParams(await request.text());
+    const form=new URLSearchParams(await readLimited(request,4096));
     const clientId=form.get("client_id")||"";
     if (!clientId || clientId.length>128) return json({error:"A valid client ID is required."},400,corsHeaders);
     const revoked=await revokeClientAccess(db,session.ownerId,clientId,now);
