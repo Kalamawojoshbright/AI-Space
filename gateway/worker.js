@@ -180,6 +180,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
   if (url.pathname==="/auth/projects/create" && request.method==="POST") {
     const session=await findOwnerSession(db,cookieValue(request,"aispace_session"),now);
     if (!session) return json({error:"Sign in is required."},401,corsHeaders);
+    if ((request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded") return json({error:"Use an HTML form submission."},415,corsHeaders);
     const form=new URLSearchParams(await readLimited(request,16*1024));
     if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
     const title=(form.get("title")||"").trim(), summary=form.get("summary")||"";
@@ -239,6 +240,7 @@ async function handleBrowserAuth(request,env,url,corsHeaders) {
     return revoked ? json({success:true},200,corsHeaders) : json({error:"Connected client not found."},404,corsHeaders);
   }
   if (url.pathname==="/auth/logout" && request.method==="POST") {
+    if ((request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded") return json({error:"Use an HTML form submission."},415,corsHeaders);
     const form=new URLSearchParams(await readLimited(request,4096));
     if (!cookieValue(request,"aispace_manage_csrf") || form.get("csrf")!==cookieValue(request,"aispace_manage_csrf")) return json({error:"The form expired. Reload and try again."},403,corsHeaders);
     await revokeOwnerSession(db,cookieValue(request,"aispace_session"),now);
