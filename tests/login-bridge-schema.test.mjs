@@ -14,6 +14,7 @@ test("Login Bridge schema separates owner, OAuth client, consent, code and token
     "workspace_projects",
     "workspace_tasks",
     "oauth_audit_events",
+    "oauth_registration_limits",
     "github_oauth_states",
     "owner_sessions"
   ]) assert.match(schema,new RegExp("CREATE TABLE IF NOT EXISTS "+table+"\\b"));
