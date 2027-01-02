@@ -89,7 +89,7 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
       code_challenge:challenge,
       code_challenge_method:"S256",
       resource,
-      scope:"workspace:read tasks:propose"
+      scope:"workspace:read tasks:propose offline_access"
     })) authorizeUrl.searchParams.set(key,value);
 
     const consentPage=await handleOAuthRequest(new Request(authorizeUrl,{headers:{cookie:"aispace_session="+sessionToken}}),{LOGIN_BRIDGE_DB:d1});
@@ -109,7 +109,7 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
       code_challenge:challenge,
       code_challenge_method:"S256",
       resource,
-      scope:"workspace:read tasks:propose",
+      scope:"workspace:read tasks:propose offline_access",
       decision_nonce:nonce,
       decision:"approve"
     });
@@ -146,7 +146,8 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const tokenData=await tokenResponse.json();
     assert.equal(tokenData.token_type,"Bearer");
     assert.equal(tokenData.expires_in,900);
-    assert.deepEqual(tokenData.scope.split(" ").sort(),["tasks:propose","workspace:read"]);
+    assert.deepEqual(tokenData.scope.split(" ").sort(),["offline_access","tasks:propose","workspace:read"]);
+    assert.ok(tokenData.refresh_token);
     assert.ok(tokenData.access_token);
 
     const missingToken=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary");
@@ -206,6 +207,30 @@ test("GitHub owner session → OAuth consent → PKCE token → private MCP tool
     const replayBody=await replay.json();
     assert.equal(replayBody.error,"invalid_grant");
 
+
+    const refreshForm=new URLSearchParams({
+      grant_type:"refresh_token",
+      client_id:clientId,
+      refresh_token:tokenData.refresh_token,
+      resource
+    });
+    const refreshed=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:refreshForm.toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(refreshed.status,200);
+    const refreshData=await refreshed.json();
+    assert.ok(refreshData.access_token);
+    assert.ok(refreshData.refresh_token);
+    assert.notEqual(refreshData.refresh_token,tokenData.refresh_token);
+    assert.equal(await findActiveAccessToken(d1,refreshData.access_token,resource,now+2)!==null,true);
+
+    const reused=await handleOAuthRequest(new Request("https://gateway.example/oauth/token",{
+      method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:refreshForm.toString()
+    }),{LOGIN_BRIDGE_DB:d1});
+    assert.equal(reused.status,400);
+    assert.equal((await reused.json()).error,"invalid_grant");
+    assert.equal(await findActiveAccessToken(d1,refreshData.access_token,resource,now+3),null);
+    assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM oauth_audit_events WHERE event_type='refresh_token_reuse_detected'").get().n,1);
     await revokeClientAccess(d1,ownerId,clientId,now+1);
     const revokedCall=await mcpCall({LOGIN_BRIDGE_DB:d1},"ai_space_get_my_workspace_summary",{},tokenData.access_token);
     assert.equal(revokedCall.status,401);
